@@ -370,6 +370,13 @@ describe('Procura: cotización por paquete, propuesta y confirmación (e2e)', ()
       expect(panel.compromisos[0]).toMatchObject({ id_paquete: pqObra, paquete: 'E2E PF OBRA', fase: null });
     });
 
+    it('el Meta vs Adjudicado del presupuesto compara solo lo confirmado y deja el resto pendiente', async () => {
+      const r = (await api().get(`/presupuestos/${idPpto}/meta-adjudicado`).expect(200)).body;
+      expect(r.totales).toMatchObject({ adjudicado: '115.20', meta_adjudicado: '128.00', diferencia: '-12.80', pendiente: '100.00' });
+      const items = r.fases.flatMap((f: { subfases: Array<{ items: unknown[] }> }) => f.subfases.flatMap((s) => s.items));
+      expect(items.filter((i: { adjudicado: boolean }) => i.adjudicado)).toHaveLength(4);
+    });
+
     it('el Adjudicado por categoría y por fase dan el mismo total (CF-09)', async () => {
       const porFase = (await api().get(ruta('/adjudicado')).expect(200)).body;
       const porPaquete = (await api().get(`/presupuestos/${CODIGO}/adjudicado?agrupar=paquete`).expect(200)).body;

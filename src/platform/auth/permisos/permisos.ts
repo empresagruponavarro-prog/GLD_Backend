@@ -54,7 +54,9 @@ export const CLAVES_MODULO = [
   // 42.º y 43.º: Valorizaciones de contratistas y sus condiciones/garantías (migración 20261124T0534_valorizaciones; plan 12).
   'valorizaciones',
   'valorizaciones.administracion',
-  // 44.º: Procura: paquetes, cotizaciones y confirmación del ganador (migración 20261128T1534_procura_paquetes; plan 13).
+  // 44.º: Proyectos › Catálogo de categorías (migración 20261124T1500_modulo_categorias).
+  'proyectos.categorias',
+  // 45.º: Procura: paquetes, cotizaciones y confirmación del ganador (migración 20261128T1534_procura_paquetes; plan 13).
   'procura',
 ] as const;
 
