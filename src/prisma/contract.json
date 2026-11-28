@@ -360,6 +360,10 @@
       "model": "ppto_cotizacion_detalle",
       "namespace": "public"
     },
+    "ppto_paquete": {
+      "model": "ppto_paquete",
+      "namespace": "public"
+    },
     "producto": {
       "model": "producto",
       "namespace": "public"
@@ -929,6 +933,23 @@
               {
                 "name": "OTRO",
                 "value": "OTRO"
+              }
+            ]
+          },
+          "modalidad_paquete": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "COTIZA",
+                "value": "COTIZA"
+              },
+              {
+                "name": "PERSONAL_PROPIO",
+                "value": "PERSONAL_PROPIO"
+              },
+              {
+                "name": "OTRA_AREA",
+                "value": "OTRA_AREA"
               }
             ]
           },
@@ -11547,6 +11568,21 @@
                   "namespace": "public"
                 }
               },
+              "paquetesPpto": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_area"
+                  ]
+                },
+                "to": {
+                  "model": "ppto_paquete",
+                  "namespace": "public"
+                }
+              },
               "requerimientos": {
                 "cardinality": "1:N",
                 "on": {
@@ -11766,6 +11802,21 @@
                 },
                 "to": {
                   "model": "OrdenCompra",
+                  "namespace": "public"
+                }
+              },
+              "paquetesPpto": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_categoria"
+                  ]
+                },
+                "to": {
+                  "model": "ppto_paquete",
                   "namespace": "public"
                 }
               },
@@ -17492,6 +17543,13 @@
                   "kind": "scalar"
                 }
               },
+              "id_paquete": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
               "id_ppto_cot_detalle_ganadora": {
                 "nullable": true,
                 "type": {
@@ -17572,6 +17630,21 @@
                 },
                 "to": {
                   "model": "ppto_DetalleItems",
+                  "namespace": "public"
+                }
+              },
+              "paquete": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_paquete"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "ppto_paquete",
                   "namespace": "public"
                 }
               },
@@ -17685,6 +17758,9 @@
                 },
                 "id_item_origen": {
                   "column": "id_item_origen"
+                },
+                "id_paquete": {
+                  "column": "id_paquete"
                 },
                 "id_ppto_cot_detalle_ganadora": {
                   "column": "id_ppto_cot_detalle_ganadora"
@@ -18858,6 +18934,21 @@
                   "namespace": "public"
                 }
               },
+              "paquetes": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_presupuesto"
+                  ]
+                },
+                "to": {
+                  "model": "ppto_paquete",
+                  "namespace": "public"
+                }
+              },
               "requerimientosPpto": {
                 "cardinality": "1:N",
                 "on": {
@@ -19216,7 +19307,14 @@
                 }
               },
               "id_detalle_fase": {
-                "nullable": false,
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_paquete": {
+                "nullable": true,
                 "type": {
                   "codecId": "pg/int4@1",
                   "kind": "scalar"
@@ -19366,6 +19464,36 @@
                   "namespace": "public"
                 }
               },
+              "paquete": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_paquete"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "ppto_paquete",
+                  "namespace": "public"
+                }
+              },
+              "paquetesPropuestos": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_cotizacion_propuesta"
+                  ]
+                },
+                "to": {
+                  "model": "ppto_paquete",
+                  "namespace": "public"
+                }
+              },
               "presupuesto": {
                 "cardinality": "N:1",
                 "on": {
@@ -19449,6 +19577,9 @@
                 },
                 "id_detalle_fase": {
                   "column": "id_detalle_fase"
+                },
+                "id_paquete": {
+                  "column": "id_paquete"
                 },
                 "id_presupuesto": {
                   "column": "id_presupuesto"
@@ -19642,6 +19773,397 @@
               },
               "namespaceId": "public",
               "table": "ppto_cotizacion_detalle"
+            }
+          },
+          "ppto_paquete": {
+            "fields": {
+              "codigo": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 10
+                  }
+                }
+              },
+              "comentario_propuesta": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "confirmado_en": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "kind": "scalar"
+                }
+              },
+              "confirmado_por": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 255
+                  }
+                }
+              },
+              "creado_por": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 255
+                  }
+                }
+              },
+              "created_at": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_area": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_categoria": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_cotizacion_propuesta": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_paquete_origen": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_presupuesto": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "modalidad": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "modalidad_paquete",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "motivo_observacion": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "nombre": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 120
+                  }
+                }
+              },
+              "observacion": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "observado_en": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "kind": "scalar"
+                }
+              },
+              "observado_por": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 255
+                  }
+                }
+              },
+              "orden": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "propuesto_en": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "kind": "scalar"
+                }
+              },
+              "propuesto_por": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 255
+                  }
+                }
+              },
+              "updated_at": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "area": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_area"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "area",
+                  "namespace": "public"
+                }
+              },
+              "categoria": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_categoria"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "categoria",
+                  "namespace": "public"
+                }
+              },
+              "cotizacionPropuesta": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_cotizacion_propuesta"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "ppto_cotizacion",
+                  "namespace": "public"
+                }
+              },
+              "cotizaciones": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_paquete"
+                  ]
+                },
+                "to": {
+                  "model": "ppto_cotizacion",
+                  "namespace": "public"
+                }
+              },
+              "items": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_paquete"
+                  ]
+                },
+                "to": {
+                  "model": "ppto_DetalleItems",
+                  "namespace": "public"
+                }
+              },
+              "paqueteOrigen": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_paquete_origen"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "ppto_paquete",
+                  "namespace": "public"
+                }
+              },
+              "paquetesDerivados": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_paquete_origen"
+                  ]
+                },
+                "to": {
+                  "model": "ppto_paquete",
+                  "namespace": "public"
+                }
+              },
+              "presupuesto": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_presupuesto"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "ppto_Principal",
+                  "namespace": "public"
+                }
+              },
+              "requerimientos": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_ppto_paquete"
+                  ]
+                },
+                "to": {
+                  "model": "requerimiento",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "codigo": {
+                  "column": "codigo"
+                },
+                "comentario_propuesta": {
+                  "column": "comentario_propuesta"
+                },
+                "confirmado_en": {
+                  "column": "confirmado_en"
+                },
+                "confirmado_por": {
+                  "column": "confirmado_por"
+                },
+                "creado_por": {
+                  "column": "creado_por"
+                },
+                "created_at": {
+                  "column": "created_at"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "id_area": {
+                  "column": "id_area"
+                },
+                "id_categoria": {
+                  "column": "id_categoria"
+                },
+                "id_cotizacion_propuesta": {
+                  "column": "id_cotizacion_propuesta"
+                },
+                "id_paquete_origen": {
+                  "column": "id_paquete_origen"
+                },
+                "id_presupuesto": {
+                  "column": "id_presupuesto"
+                },
+                "modalidad": {
+                  "column": "modalidad"
+                },
+                "motivo_observacion": {
+                  "column": "motivo_observacion"
+                },
+                "nombre": {
+                  "column": "nombre"
+                },
+                "observacion": {
+                  "column": "observacion"
+                },
+                "observado_en": {
+                  "column": "observado_en"
+                },
+                "observado_por": {
+                  "column": "observado_por"
+                },
+                "orden": {
+                  "column": "orden"
+                },
+                "propuesto_en": {
+                  "column": "propuesto_en"
+                },
+                "propuesto_por": {
+                  "column": "propuesto_por"
+                },
+                "updated_at": {
+                  "column": "updated_at"
+                }
+              },
+              "namespaceId": "public",
+              "table": "ppto_paquete"
             }
           },
           "producto": {
@@ -20416,6 +20938,13 @@
                   "kind": "scalar"
                 }
               },
+              "id_ppto_paquete": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
               "id_ppto_principal": {
                 "nullable": true,
                 "type": {
@@ -20625,6 +21154,21 @@
                   "namespace": "public"
                 }
               },
+              "pptoPaquete": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_ppto_paquete"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "ppto_paquete",
+                  "namespace": "public"
+                }
+              },
               "pptoPrincipal": {
                 "cardinality": "N:1",
                 "on": {
@@ -20702,6 +21246,9 @@
                 },
                 "id_fase": {
                   "column": "id_fase"
+                },
+                "id_ppto_paquete": {
+                  "column": "id_ppto_paquete"
                 },
                 "id_ppto_principal": {
                   "column": "id_ppto_principal"
@@ -34831,6 +35378,11 @@
                   "nativeType": "int4",
                   "nullable": true
                 },
+                "id_paquete": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                },
                 "id_ppto_cot_detalle_ganadora": {
                   "codecId": "pg/int4@1",
                   "nativeType": "int4",
@@ -34900,6 +35452,23 @@
                   }
                 },
                 {
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "id_paquete"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ppto_DetalleItems"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ppto_paquete"
+                  }
+                },
+                {
                   "source": {
                     "columns": [
                       "id_producto"
@@ -34955,6 +35524,14 @@
                   ],
                   "name": "ppto_DetalleItems_id_item_origen_idx_0ff49c6d",
                   "prefix": "ppto_DetalleItems_id_item_origen_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "id_paquete"
+                  ],
+                  "name": "ppto_DetalleItems_id_paquete_idx_8ad43c5c",
+                  "prefix": "ppto_DetalleItems_id_paquete_idx",
                   "unique": false
                 },
                 {
@@ -36161,7 +36738,12 @@
                 "id_detalle_fase": {
                   "codecId": "pg/int4@1",
                   "nativeType": "int4",
-                  "nullable": false
+                  "nullable": true
+                },
+                "id_paquete": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
                 },
                 "id_presupuesto": {
                   "codecId": "pg/int4@1",
@@ -36280,6 +36862,23 @@
                   "onDelete": "cascade",
                   "source": {
                     "columns": [
+                      "id_paquete"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ppto_cotizacion"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ppto_paquete"
+                  }
+                },
+                {
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
                       "id_detalle_fase"
                     ],
                     "namespaceId": "public",
@@ -36346,6 +36945,14 @@
                 },
                 {
                   "columns": [
+                    "id_paquete"
+                  ],
+                  "name": "ppto_cotizacion_id_paquete_idx_8ad43c5c",
+                  "prefix": "ppto_cotizacion_id_paquete_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
                     "id_presupuesto"
                   ],
                   "name": "ppto_cotizacion_id_presupuesto_idx_c44c4c50",
@@ -36375,6 +36982,12 @@
                 {
                   "columns": [
                     "id_detalle_categoria",
+                    "id_proveedor"
+                  ]
+                },
+                {
+                  "columns": [
+                    "id_paquete",
                     "id_proveedor"
                   ]
                 }
@@ -36503,6 +37116,313 @@
                   "columns": [
                     "id_cotizacion",
                     "id_ppto_item"
+                  ]
+                }
+              ]
+            },
+            "ppto_paquete": {
+              "checks": [
+                {
+                  "expression": "\"modalidad\" IN ('COTIZA', 'PERSONAL_PROPIO', 'OTRA_AREA')",
+                  "name": "ppto_paquete_modalidad_check_29b80e99",
+                  "prefix": "ppto_paquete_modalidad_check"
+                }
+              ],
+              "columns": {
+                "codigo": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 10
+                  }
+                },
+                "comentario_propuesta": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
+                "confirmado_en": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "nativeType": "timestamptz",
+                  "nullable": true
+                },
+                "confirmado_por": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 255
+                  }
+                },
+                "creado_por": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 255
+                  }
+                },
+                "created_at": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "id_area": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                },
+                "id_categoria": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                },
+                "id_cotizacion_propuesta": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                },
+                "id_paquete_origen": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                },
+                "id_presupuesto": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "modalidad": {
+                  "codecId": "pg/text@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": "COTIZA"
+                  },
+                  "nativeType": "text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "modalidad_paquete",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "motivo_observacion": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
+                "nombre": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 120
+                  }
+                },
+                "observacion": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
+                "observado_en": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "nativeType": "timestamptz",
+                  "nullable": true
+                },
+                "observado_por": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 255
+                  }
+                },
+                "orden": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "propuesto_en": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "nativeType": "timestamptz",
+                  "nullable": true
+                },
+                "propuesto_por": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 255
+                  }
+                },
+                "updated_at": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "id_presupuesto"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ppto_paquete"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ppto_Principal"
+                  }
+                },
+                {
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "id_categoria"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ppto_paquete"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "categoria"
+                  }
+                },
+                {
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "id_area"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ppto_paquete"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "area"
+                  }
+                },
+                {
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "id_cotizacion_propuesta"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ppto_paquete"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ppto_cotizacion"
+                  }
+                },
+                {
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "id_paquete_origen"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ppto_paquete"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ppto_paquete"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "id_area"
+                  ],
+                  "name": "ppto_paquete_id_area_idx_2da0f6a6",
+                  "prefix": "ppto_paquete_id_area_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "id_categoria"
+                  ],
+                  "name": "ppto_paquete_id_categoria_idx_dc879264",
+                  "prefix": "ppto_paquete_id_categoria_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "id_cotizacion_propuesta"
+                  ],
+                  "name": "ppto_paquete_id_cotizacion_propuesta_idx_be35d7e8",
+                  "prefix": "ppto_paquete_id_cotizacion_propuesta_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "id_paquete_origen"
+                  ],
+                  "name": "ppto_paquete_id_paquete_origen_idx_8b87f4ad",
+                  "prefix": "ppto_paquete_id_paquete_origen_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "id_presupuesto"
+                  ],
+                  "name": "ppto_paquete_id_presupuesto_idx_c44c4c50",
+                  "prefix": "ppto_paquete_id_presupuesto_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "id_presupuesto",
+                    "codigo"
                   ]
                 }
               ]
@@ -37220,6 +38140,11 @@
                   "nativeType": "int4",
                   "nullable": true
                 },
+                "id_ppto_paquete": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                },
                 "id_ppto_principal": {
                   "codecId": "pg/int4@1",
                   "nativeType": "int4",
@@ -37290,6 +38215,23 @@
                     ],
                     "namespaceId": "public",
                     "tableName": "ppto_Principal"
+                  }
+                },
+                {
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "id_ppto_paquete"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "requerimiento"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ppto_paquete"
                   }
                 },
                 {
@@ -37462,6 +38404,14 @@
                   ],
                   "name": "requerimiento_id_fase_idx_f598027b",
                   "prefix": "requerimiento_id_fase_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "id_ppto_paquete"
+                  ],
+                  "name": "requerimiento_id_ppto_paquete_idx_0712a876",
+                  "prefix": "requerimiento_id_ppto_paquete_idx",
                   "unique": false
                 },
                 {
@@ -40340,6 +41290,14 @@
                 "OTRO"
               ]
             },
+            "modalidad_paquete": {
+              "kind": "valueSet",
+              "values": [
+                "COTIZA",
+                "PERSONAL_PROPIO",
+                "OTRA_AREA"
+              ]
+            },
             "motivo_deductivo": {
               "kind": "valueSet",
               "values": [
@@ -40472,7 +41430,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "789ecbd62c75f699a93a55e4cfb406987728e84a2e8ac80cc82477398a1b9371"
+    "storageHash": "c68ada4968bf2e7af570af73116f88ec10111b58055f0ffd63c08e04de23283e"
   },
   "capabilities": {
     "postgres": {

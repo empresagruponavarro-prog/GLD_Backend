@@ -1,0 +1,1131 @@
+[
+  {
+    "id": "table.ppto_paquete",
+    "label": "Create table \"ppto_paquete\"",
+    "summary": "Creates table \"ppto_paquete\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "ppto_paquete"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"ppto_paquete\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ppto_paquete\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"ppto_paquete\"",
+        "sql": "CREATE TABLE \"public\".\"ppto_paquete\" (\n  \"codigo\" character varying(10) NOT NULL,\n  \"comentario_propuesta\" text,\n  \"confirmado_en\" timestamptz,\n  \"confirmado_por\" character varying(255),\n  \"creado_por\" character varying(255),\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"id_area\" int4,\n  \"id_categoria\" int4,\n  \"id_cotizacion_propuesta\" int4,\n  \"id_paquete_origen\" int4,\n  \"id_presupuesto\" int4 NOT NULL,\n  \"modalidad\" text DEFAULT 'COTIZA' NOT NULL,\n  \"motivo_observacion\" text,\n  \"nombre\" character varying(120) NOT NULL,\n  \"observacion\" text,\n  \"observado_en\" timestamptz,\n  \"observado_por\" character varying(255),\n  \"orden\" int4 DEFAULT 0 NOT NULL,\n  \"propuesto_en\" timestamptz,\n  \"propuesto_por\" character varying(255),\n  \"updated_at\" timestamptz DEFAULT (now()) NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"ppto_paquete_modalidad_check_29b80e99\" CHECK (\"modalidad\" IN ('COTIZA', 'PERSONAL_PROPIO', 'OTRA_AREA'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"ppto_paquete\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ppto_paquete\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.ppto_DetalleItems.id_paquete",
+    "label": "Add column \"id_paquete\" to \"ppto_DetalleItems\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "id_paquete",
+        "table": "ppto_DetalleItems"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"id_paquete\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ppto_DetalleItems",
+          "id_paquete"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"id_paquete\"",
+        "sql": "ALTER TABLE \"public\".\"ppto_DetalleItems\" ADD COLUMN \"id_paquete\" int4"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"id_paquete\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ppto_DetalleItems",
+          "id_paquete"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.ppto_cotizacion.id_paquete",
+    "label": "Add column \"id_paquete\" to \"ppto_cotizacion\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "id_paquete",
+        "table": "ppto_cotizacion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"id_paquete\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ppto_cotizacion",
+          "id_paquete"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"id_paquete\"",
+        "sql": "ALTER TABLE \"public\".\"ppto_cotizacion\" ADD COLUMN \"id_paquete\" int4"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"id_paquete\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ppto_cotizacion",
+          "id_paquete"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.requerimiento.id_ppto_paquete",
+    "label": "Add column \"id_ppto_paquete\" to \"requerimiento\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "id_ppto_paquete",
+        "table": "requerimiento"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"id_ppto_paquete\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "requerimiento",
+          "id_ppto_paquete"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"id_ppto_paquete\"",
+        "sql": "ALTER TABLE \"public\".\"requerimiento\" ADD COLUMN \"id_ppto_paquete\" int4"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"id_ppto_paquete\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "requerimiento",
+          "id_ppto_paquete"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "alterNullability.dropNotNull.ppto_cotizacion.id_detalle_fase",
+    "label": "Drop NOT NULL on \"ppto_cotizacion\".\"id_detalle_fase\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "id_detalle_fase",
+        "table": "ppto_cotizacion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"id_detalle_fase\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ppto_cotizacion",
+          "id_detalle_fase"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop NOT NULL on \"id_detalle_fase\"",
+        "sql": "ALTER TABLE \"public\".\"ppto_cotizacion\" ALTER COLUMN \"id_detalle_fase\" DROP NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"id_detalle_fase\" is nullable",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "ppto_cotizacion",
+          "id_detalle_fase",
+          "YES"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.ppto_cotizacion.ppto_cotizacion_id_paquete_id_proveedor_key",
+    "label": "Add unique constraint on \"ppto_cotizacion\" (id_paquete, id_proveedor)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "ppto_cotizacion_id_paquete_id_proveedor_key",
+        "table": "ppto_cotizacion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"ppto_cotizacion_id_paquete_id_proveedor_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ppto_cotizacion_id_paquete_id_proveedor_key",
+          "public",
+          "\"public\".\"ppto_cotizacion\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"ppto_cotizacion_id_paquete_id_proveedor_key\"",
+        "sql": "ALTER TABLE \"public\".\"ppto_cotizacion\" ADD CONSTRAINT \"ppto_cotizacion_id_paquete_id_proveedor_key\" UNIQUE (\"id_paquete\", \"id_proveedor\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"ppto_cotizacion_id_paquete_id_proveedor_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ppto_cotizacion_id_paquete_id_proveedor_key",
+          "public",
+          "\"public\".\"ppto_cotizacion\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.ppto_paquete.ppto_paquete_id_presupuesto_codigo_key",
+    "label": "Add unique constraint on \"ppto_paquete\" (id_presupuesto, codigo)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "ppto_paquete_id_presupuesto_codigo_key",
+        "table": "ppto_paquete"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"ppto_paquete_id_presupuesto_codigo_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ppto_paquete_id_presupuesto_codigo_key",
+          "public",
+          "\"public\".\"ppto_paquete\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"ppto_paquete_id_presupuesto_codigo_key\"",
+        "sql": "ALTER TABLE \"public\".\"ppto_paquete\" ADD CONSTRAINT \"ppto_paquete_id_presupuesto_codigo_key\" UNIQUE (\"id_presupuesto\", \"codigo\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"ppto_paquete_id_presupuesto_codigo_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ppto_paquete_id_presupuesto_codigo_key",
+          "public",
+          "\"public\".\"ppto_paquete\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.ppto_DetalleItems.ppto_DetalleItems_id_paquete_idx_8ad43c5c",
+    "label": "Create index \"ppto_DetalleItems_id_paquete_idx_8ad43c5c\" on \"ppto_DetalleItems\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ppto_DetalleItems_id_paquete_idx_8ad43c5c",
+        "table": "ppto_DetalleItems"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ppto_DetalleItems_id_paquete_idx_8ad43c5c\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ppto_DetalleItems_id_paquete_idx_8ad43c5c\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ppto_DetalleItems_id_paquete_idx_8ad43c5c\"",
+        "sql": "CREATE INDEX \"ppto_DetalleItems_id_paquete_idx_8ad43c5c\" ON \"public\".\"ppto_DetalleItems\" (\"id_paquete\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ppto_DetalleItems_id_paquete_idx_8ad43c5c\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ppto_DetalleItems_id_paquete_idx_8ad43c5c\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.ppto_cotizacion.ppto_cotizacion_id_paquete_idx_8ad43c5c",
+    "label": "Create index \"ppto_cotizacion_id_paquete_idx_8ad43c5c\" on \"ppto_cotizacion\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ppto_cotizacion_id_paquete_idx_8ad43c5c",
+        "table": "ppto_cotizacion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ppto_cotizacion_id_paquete_idx_8ad43c5c\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ppto_cotizacion_id_paquete_idx_8ad43c5c\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ppto_cotizacion_id_paquete_idx_8ad43c5c\"",
+        "sql": "CREATE INDEX \"ppto_cotizacion_id_paquete_idx_8ad43c5c\" ON \"public\".\"ppto_cotizacion\" (\"id_paquete\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ppto_cotizacion_id_paquete_idx_8ad43c5c\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ppto_cotizacion_id_paquete_idx_8ad43c5c\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.ppto_paquete.ppto_paquete_id_area_idx_2da0f6a6",
+    "label": "Create index \"ppto_paquete_id_area_idx_2da0f6a6\" on \"ppto_paquete\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ppto_paquete_id_area_idx_2da0f6a6",
+        "table": "ppto_paquete"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ppto_paquete_id_area_idx_2da0f6a6\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ppto_paquete_id_area_idx_2da0f6a6\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ppto_paquete_id_area_idx_2da0f6a6\"",
+        "sql": "CREATE INDEX \"ppto_paquete_id_area_idx_2da0f6a6\" ON \"public\".\"ppto_paquete\" (\"id_area\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ppto_paquete_id_area_idx_2da0f6a6\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ppto_paquete_id_area_idx_2da0f6a6\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.ppto_paquete.ppto_paquete_id_categoria_idx_dc879264",
+    "label": "Create index \"ppto_paquete_id_categoria_idx_dc879264\" on \"ppto_paquete\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ppto_paquete_id_categoria_idx_dc879264",
+        "table": "ppto_paquete"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ppto_paquete_id_categoria_idx_dc879264\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ppto_paquete_id_categoria_idx_dc879264\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ppto_paquete_id_categoria_idx_dc879264\"",
+        "sql": "CREATE INDEX \"ppto_paquete_id_categoria_idx_dc879264\" ON \"public\".\"ppto_paquete\" (\"id_categoria\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ppto_paquete_id_categoria_idx_dc879264\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ppto_paquete_id_categoria_idx_dc879264\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.ppto_paquete.ppto_paquete_id_cotizacion_propuesta_idx_be35d7e8",
+    "label": "Create index \"ppto_paquete_id_cotizacion_propuesta_idx_be35d7e8\" on \"ppto_paquete\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ppto_paquete_id_cotizacion_propuesta_idx_be35d7e8",
+        "table": "ppto_paquete"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ppto_paquete_id_cotizacion_propuesta_idx_be35d7e8\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ppto_paquete_id_cotizacion_propuesta_idx_be35d7e8\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ppto_paquete_id_cotizacion_propuesta_idx_be35d7e8\"",
+        "sql": "CREATE INDEX \"ppto_paquete_id_cotizacion_propuesta_idx_be35d7e8\" ON \"public\".\"ppto_paquete\" (\"id_cotizacion_propuesta\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ppto_paquete_id_cotizacion_propuesta_idx_be35d7e8\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ppto_paquete_id_cotizacion_propuesta_idx_be35d7e8\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.ppto_paquete.ppto_paquete_id_paquete_origen_idx_8b87f4ad",
+    "label": "Create index \"ppto_paquete_id_paquete_origen_idx_8b87f4ad\" on \"ppto_paquete\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ppto_paquete_id_paquete_origen_idx_8b87f4ad",
+        "table": "ppto_paquete"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ppto_paquete_id_paquete_origen_idx_8b87f4ad\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ppto_paquete_id_paquete_origen_idx_8b87f4ad\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ppto_paquete_id_paquete_origen_idx_8b87f4ad\"",
+        "sql": "CREATE INDEX \"ppto_paquete_id_paquete_origen_idx_8b87f4ad\" ON \"public\".\"ppto_paquete\" (\"id_paquete_origen\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ppto_paquete_id_paquete_origen_idx_8b87f4ad\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ppto_paquete_id_paquete_origen_idx_8b87f4ad\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.ppto_paquete.ppto_paquete_id_presupuesto_idx_c44c4c50",
+    "label": "Create index \"ppto_paquete_id_presupuesto_idx_c44c4c50\" on \"ppto_paquete\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ppto_paquete_id_presupuesto_idx_c44c4c50",
+        "table": "ppto_paquete"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ppto_paquete_id_presupuesto_idx_c44c4c50\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ppto_paquete_id_presupuesto_idx_c44c4c50\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ppto_paquete_id_presupuesto_idx_c44c4c50\"",
+        "sql": "CREATE INDEX \"ppto_paquete_id_presupuesto_idx_c44c4c50\" ON \"public\".\"ppto_paquete\" (\"id_presupuesto\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ppto_paquete_id_presupuesto_idx_c44c4c50\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ppto_paquete_id_presupuesto_idx_c44c4c50\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.requerimiento.requerimiento_id_ppto_paquete_idx_0712a876",
+    "label": "Create index \"requerimiento_id_ppto_paquete_idx_0712a876\" on \"requerimiento\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "requerimiento_id_ppto_paquete_idx_0712a876",
+        "table": "requerimiento"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"requerimiento_id_ppto_paquete_idx_0712a876\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"requerimiento_id_ppto_paquete_idx_0712a876\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"requerimiento_id_ppto_paquete_idx_0712a876\"",
+        "sql": "CREATE INDEX \"requerimiento_id_ppto_paquete_idx_0712a876\" ON \"public\".\"requerimiento\" (\"id_ppto_paquete\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"requerimiento_id_ppto_paquete_idx_0712a876\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"requerimiento_id_ppto_paquete_idx_0712a876\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.ppto_paquete.ppto_paquete_id_presupuesto_fkey",
+    "label": "Add foreign key \"ppto_paquete_id_presupuesto_fkey\" on \"ppto_paquete\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "ppto_paquete_id_presupuesto_fkey",
+        "table": "ppto_paquete"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"ppto_paquete_id_presupuesto_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ppto_paquete_id_presupuesto_fkey",
+          "public",
+          "\"public\".\"ppto_paquete\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"ppto_paquete_id_presupuesto_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"ppto_paquete\"\nADD CONSTRAINT \"ppto_paquete_id_presupuesto_fkey\"\nFOREIGN KEY (\"id_presupuesto\")\nREFERENCES \"public\".\"ppto_Principal\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"ppto_paquete_id_presupuesto_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ppto_paquete_id_presupuesto_fkey",
+          "public",
+          "\"public\".\"ppto_paquete\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.ppto_paquete.ppto_paquete_id_categoria_fkey",
+    "label": "Add foreign key \"ppto_paquete_id_categoria_fkey\" on \"ppto_paquete\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "ppto_paquete_id_categoria_fkey",
+        "table": "ppto_paquete"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"ppto_paquete_id_categoria_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ppto_paquete_id_categoria_fkey",
+          "public",
+          "\"public\".\"ppto_paquete\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"ppto_paquete_id_categoria_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"ppto_paquete\"\nADD CONSTRAINT \"ppto_paquete_id_categoria_fkey\"\nFOREIGN KEY (\"id_categoria\")\nREFERENCES \"public\".\"categoria\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"ppto_paquete_id_categoria_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ppto_paquete_id_categoria_fkey",
+          "public",
+          "\"public\".\"ppto_paquete\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.ppto_paquete.ppto_paquete_id_area_fkey",
+    "label": "Add foreign key \"ppto_paquete_id_area_fkey\" on \"ppto_paquete\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "ppto_paquete_id_area_fkey",
+        "table": "ppto_paquete"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"ppto_paquete_id_area_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ppto_paquete_id_area_fkey",
+          "public",
+          "\"public\".\"ppto_paquete\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"ppto_paquete_id_area_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"ppto_paquete\"\nADD CONSTRAINT \"ppto_paquete_id_area_fkey\"\nFOREIGN KEY (\"id_area\")\nREFERENCES \"public\".\"area\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"ppto_paquete_id_area_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ppto_paquete_id_area_fkey",
+          "public",
+          "\"public\".\"ppto_paquete\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.ppto_paquete.ppto_paquete_id_cotizacion_propuesta_fkey",
+    "label": "Add foreign key \"ppto_paquete_id_cotizacion_propuesta_fkey\" on \"ppto_paquete\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "ppto_paquete_id_cotizacion_propuesta_fkey",
+        "table": "ppto_paquete"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"ppto_paquete_id_cotizacion_propuesta_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ppto_paquete_id_cotizacion_propuesta_fkey",
+          "public",
+          "\"public\".\"ppto_paquete\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"ppto_paquete_id_cotizacion_propuesta_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"ppto_paquete\"\nADD CONSTRAINT \"ppto_paquete_id_cotizacion_propuesta_fkey\"\nFOREIGN KEY (\"id_cotizacion_propuesta\")\nREFERENCES \"public\".\"ppto_cotizacion\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"ppto_paquete_id_cotizacion_propuesta_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ppto_paquete_id_cotizacion_propuesta_fkey",
+          "public",
+          "\"public\".\"ppto_paquete\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.ppto_paquete.ppto_paquete_id_paquete_origen_fkey",
+    "label": "Add foreign key \"ppto_paquete_id_paquete_origen_fkey\" on \"ppto_paquete\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "ppto_paquete_id_paquete_origen_fkey",
+        "table": "ppto_paquete"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"ppto_paquete_id_paquete_origen_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ppto_paquete_id_paquete_origen_fkey",
+          "public",
+          "\"public\".\"ppto_paquete\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"ppto_paquete_id_paquete_origen_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"ppto_paquete\"\nADD CONSTRAINT \"ppto_paquete_id_paquete_origen_fkey\"\nFOREIGN KEY (\"id_paquete_origen\")\nREFERENCES \"public\".\"ppto_paquete\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"ppto_paquete_id_paquete_origen_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ppto_paquete_id_paquete_origen_fkey",
+          "public",
+          "\"public\".\"ppto_paquete\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.ppto_DetalleItems.ppto_DetalleItems_id_paquete_fkey",
+    "label": "Add foreign key \"ppto_DetalleItems_id_paquete_fkey\" on \"ppto_DetalleItems\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "ppto_DetalleItems_id_paquete_fkey",
+        "table": "ppto_DetalleItems"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"ppto_DetalleItems_id_paquete_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ppto_DetalleItems_id_paquete_fkey",
+          "public",
+          "\"public\".\"ppto_DetalleItems\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"ppto_DetalleItems_id_paquete_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"ppto_DetalleItems\"\nADD CONSTRAINT \"ppto_DetalleItems_id_paquete_fkey\"\nFOREIGN KEY (\"id_paquete\")\nREFERENCES \"public\".\"ppto_paquete\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"ppto_DetalleItems_id_paquete_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ppto_DetalleItems_id_paquete_fkey",
+          "public",
+          "\"public\".\"ppto_DetalleItems\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.ppto_cotizacion.ppto_cotizacion_id_paquete_fkey",
+    "label": "Add foreign key \"ppto_cotizacion_id_paquete_fkey\" on \"ppto_cotizacion\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "ppto_cotizacion_id_paquete_fkey",
+        "table": "ppto_cotizacion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"ppto_cotizacion_id_paquete_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ppto_cotizacion_id_paquete_fkey",
+          "public",
+          "\"public\".\"ppto_cotizacion\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"ppto_cotizacion_id_paquete_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"ppto_cotizacion\"\nADD CONSTRAINT \"ppto_cotizacion_id_paquete_fkey\"\nFOREIGN KEY (\"id_paquete\")\nREFERENCES \"public\".\"ppto_paquete\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"ppto_cotizacion_id_paquete_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ppto_cotizacion_id_paquete_fkey",
+          "public",
+          "\"public\".\"ppto_cotizacion\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.requerimiento.requerimiento_id_ppto_paquete_fkey",
+    "label": "Add foreign key \"requerimiento_id_ppto_paquete_fkey\" on \"requerimiento\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "requerimiento_id_ppto_paquete_fkey",
+        "table": "requerimiento"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"requerimiento_id_ppto_paquete_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "requerimiento_id_ppto_paquete_fkey",
+          "public",
+          "\"public\".\"requerimiento\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"requerimiento_id_ppto_paquete_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"requerimiento\"\nADD CONSTRAINT \"requerimiento_id_ppto_paquete_fkey\"\nFOREIGN KEY (\"id_ppto_paquete\")\nREFERENCES \"public\".\"ppto_paquete\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"requerimiento_id_ppto_paquete_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "requerimiento_id_ppto_paquete_fkey",
+          "public",
+          "\"public\".\"requerimiento\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "data.modulo.procura",
+    "label": "Módulo «Procura» (44.º); «ver» para los roles que ven Presupuestos",
+    "summary": "Módulo «Procura» (44.º); «ver» para los roles que ven Presupuestos",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "modulo"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "Módulo «Procura» (44.º); «ver» para los roles que ven Presupuestos",
+        "sql": "INSERT INTO \"public\".\"modulo\" (\"clave\", \"nombre\", \"grupo\", \"ruta\", \"orden\", \"admite_aprobar\", \"admite_anular\")\n         VALUES ('procura', 'Procura', 'Proyectos', '/procura', 44, true, false)\n         ON CONFLICT (\"clave\") DO NOTHING",
+        "params": []
+      },
+      {
+        "description": "Módulo «Procura» (44.º); «ver» para los roles que ven Presupuestos",
+        "sql": "INSERT INTO \"public\".\"rol_permiso\" (\"rol_id\", \"modulo_id\", \"ver\", \"crear\", \"editar\", \"eliminar\", \"aprobar\", \"anular\")\n         SELECT rp.\"rol_id\", n.\"id\", true, false, false, false, false, false\n           FROM \"public\".\"rol_permiso\" rp\n           JOIN \"public\".\"modulo\" m ON m.\"id\" = rp.\"modulo_id\" AND m.\"clave\" = 'presupuestos'\n          CROSS JOIN \"public\".\"modulo\" n\n          WHERE n.\"clave\" = 'procura' AND rp.\"ver\"\n         ON CONFLICT (\"rol_id\", \"modulo_id\") DO NOTHING",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify Módulo «Procura» (44.º); «ver» para los roles que ven Presupuestos",
+        "sql": "SELECT EXISTS (SELECT 1 FROM \"public\".\"modulo\" WHERE \"clave\" = 'procura') AS \"result\"",
+        "params": []
+      }
+    ]
+  },
+  {
+    "id": "data.procura.paquetes_de_lo_cotizado",
+    "label": "Un paquete por subpartida ya cotizada, con sus ítems y cotizaciones",
+    "summary": "Un paquete por subpartida ya cotizada, con sus ítems y cotizaciones",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "ppto_paquete"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "Un paquete por subpartida ya cotizada, con sus ítems y cotizaciones",
+        "sql": "DO $$\nDECLARE r record; v_id integer;\nBEGIN\n  FOR r IN\n    SELECT x.id_presupuesto, x.id_subfase,\n           CASE WHEN count(*) OVER (PARTITION BY x.id_presupuesto, x.nombre) > 1 AND x.fase IS NOT NULL THEN x.nombre || ' - ' || x.fase ELSE x.nombre END AS nombre,\n           row_number() OVER (PARTITION BY x.id_presupuesto ORDER BY x.id_fase, x.id_subfase) AS n\n      FROM (\n        SELECT DISTINCT q.\"id_presupuesto\" AS id_presupuesto, c.\"id\" AS id_subfase, df.\"id\" AS id_fase,\n               COALESCE(NULLIF(btrim(fc.\"Descripcion\"), ''), 'SUBPARTIDA ' || c.\"id\")::text AS nombre,\n               COALESCE(f.\"FaseProyecto\", df.\"IdpptoFase\")::text AS fase\n          FROM \"public\".\"ppto_cotizacion\" q\n          JOIN \"public\".\"ppto_DetalleFasesCate\" c ON c.\"id\" = q.\"id_detalle_categoria\"\n          LEFT JOIN \"public\".\"ppto_DetalleFases\" df ON df.\"IdPresupuestoDetalle\" = c.\"IdPresupuestoDetalle\"\n          LEFT JOIN \"public\".\"ppto_Fases\" f ON f.\"IdpptoFase\" = df.\"IdpptoFase\"\n          LEFT JOIN \"public\".\"ppto_FasesCategorias\" fc ON fc.\"IdpptoFaseCategoria\" = c.\"IdpptoFaseCategoria\"\n         WHERE q.\"id_paquete\" IS NULL\n      ) x\n     ORDER BY x.id_presupuesto, n\n  LOOP\n    INSERT INTO \"public\".\"ppto_paquete\" (\"id_presupuesto\", \"codigo\", \"nombre\", \"id_categoria\", \"orden\", \"creado_por\")\n    VALUES (r.id_presupuesto, 'PQ-' || lpad(r.n::text, greatest(2, length(r.n::text)), '0'), left(r.nombre, 120),\n            (SELECT pr.\"id_categoria\" FROM \"public\".\"ppto_DetalleItems\" i JOIN \"public\".\"producto\" pr ON pr.\"id\" = i.\"id_producto\"\n              WHERE i.\"id_detalle_categoria\" = r.id_subfase ORDER BY i.\"CostoTotalMeta\" DESC, i.\"id\" LIMIT 1),\n            r.n, 'MIGRACION')\n    RETURNING \"id\" INTO v_id;\n    UPDATE \"public\".\"ppto_DetalleItems\" SET \"id_paquete\" = v_id WHERE \"id_detalle_categoria\" = r.id_subfase AND \"id_paquete\" IS NULL;\n    UPDATE \"public\".\"ppto_cotizacion\" SET \"id_paquete\" = v_id WHERE \"id_detalle_categoria\" = r.id_subfase AND \"id_paquete\" IS NULL;\n  END LOOP;\nEND $$",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify Un paquete por subpartida ya cotizada, con sus ítems y cotizaciones",
+        "sql": "SELECT NOT EXISTS (SELECT 1 FROM \"public\".\"ppto_cotizacion\" WHERE \"id_detalle_categoria\" IS NOT NULL AND \"id_paquete\" IS NULL) AS \"result\"",
+        "params": []
+      }
+    ]
+  },
+  {
+    "id": "data.procura.fur_de_paquete",
+    "label": "Cada FUR de adjudicación de un solo paquete queda ligado a él",
+    "summary": "Cada FUR de adjudicación de un solo paquete queda ligado a él",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "requerimiento"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "Cada FUR de adjudicación de un solo paquete queda ligado a él",
+        "sql": "UPDATE \"public\".\"requerimiento\" r SET \"id_ppto_paquete\" = x.id_paquete\n           FROM (\n  SELECT rd.\"id_requerimiento\" AS id_requerimiento, min(i.\"id_paquete\") AS id_paquete\n    FROM \"public\".\"requerimiento_detalle\" rd\n    LEFT JOIN \"public\".\"ppto_DetalleItems\" i ON i.\"id\" = rd.\"id_ppto_item\"\n   GROUP BY rd.\"id_requerimiento\"\n  HAVING count(*) = count(i.\"id_paquete\") AND count(DISTINCT i.\"id_paquete\") = 1) x\n          WHERE r.\"id\" = x.id_requerimiento AND r.\"origen\" = 'PPTO_ADJUDICACION' AND r.\"id_ppto_paquete\" IS NULL",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify Cada FUR de adjudicación de un solo paquete queda ligado a él",
+        "sql": "SELECT NOT EXISTS (SELECT 1 FROM \"public\".\"requerimiento\" r JOIN (\n  SELECT rd.\"id_requerimiento\" AS id_requerimiento, min(i.\"id_paquete\") AS id_paquete\n    FROM \"public\".\"requerimiento_detalle\" rd\n    LEFT JOIN \"public\".\"ppto_DetalleItems\" i ON i.\"id\" = rd.\"id_ppto_item\"\n   GROUP BY rd.\"id_requerimiento\"\n  HAVING count(*) = count(i.\"id_paquete\") AND count(DISTINCT i.\"id_paquete\") = 1) x ON x.id_requerimiento = r.\"id\"\n          WHERE r.\"origen\" = 'PPTO_ADJUDICACION' AND r.\"id_ppto_paquete\" IS NULL) AS \"result\"",
+        "params": []
+      }
+    ]
+  },
+  {
+    "id": "data.procura.confirmados",
+    "label": "Presupuestos aprobados o cerrados: sus ganadores quedan como confirmados",
+    "summary": "Presupuestos aprobados o cerrados: sus ganadores quedan como confirmados",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "ppto_paquete"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "Presupuestos aprobados o cerrados: sus ganadores quedan como confirmados",
+        "sql": "UPDATE \"public\".\"ppto_paquete\" pq SET \"confirmado_por\" = g.por, \"confirmado_en\" = g.en\n           FROM (SELECT i.\"id_paquete\" AS id_paquete, COALESCE(max(i.\"adjudicado_por\"), 'MIGRACION') AS por,\n                        COALESCE(max(i.\"fecha_adjudicacion\"), now()) AS en\n                   FROM \"public\".\"ppto_DetalleItems\" i\n                  WHERE i.\"id_paquete\" IS NOT NULL AND i.\"id_ppto_cot_detalle_ganadora\" IS NOT NULL\n                  GROUP BY i.\"id_paquete\") g, \"public\".\"ppto_Principal\" p\n          WHERE pq.\"id\" = g.id_paquete AND p.\"id\" = pq.\"id_presupuesto\" AND p.\"estado_ppto\" NOT IN ('EN_DESARROLLO', 'EN_REVISION', 'OBSERVADO') AND pq.\"confirmado_en\" IS NULL",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify Presupuestos aprobados o cerrados: sus ganadores quedan como confirmados",
+        "sql": "SELECT NOT EXISTS (SELECT 1 FROM \"public\".\"ppto_paquete\" pq\n           JOIN \"public\".\"ppto_Principal\" p ON p.\"id\" = pq.\"id_presupuesto\" AND p.\"estado_ppto\" NOT IN ('EN_DESARROLLO', 'EN_REVISION', 'OBSERVADO')\n           JOIN \"public\".\"ppto_DetalleItems\" i ON i.\"id_paquete\" = pq.\"id\" AND i.\"id_ppto_cot_detalle_ganadora\" IS NOT NULL\n          WHERE pq.\"confirmado_en\" IS NULL) AS \"result\"",
+        "params": []
+      }
+    ]
+  },
+  {
+    "id": "data.procura.anular_provisionales",
+    "label": "Presupuestos en edición: se anulan los FUR de adjudicación con órdenes provisionales",
+    "summary": "Presupuestos en edición: se anulan los FUR de adjudicación con órdenes provisionales",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "requerimiento"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "Presupuestos en edición: se anulan los FUR de adjudicación con órdenes provisionales",
+        "sql": "INSERT INTO \"public\".\"requerimiento_evento\" (\"id_requerimiento\", \"accion\", \"estado_anterior\", \"estado_nuevo\", \"comentario\")\n         SELECT r.\"id\", 'ANULAR', r.\"estado\", 'ANULADO', 'ANULADO: Procura (plan 13): se cotiza después de aprobar el presupuesto'\n           FROM \"public\".\"requerimiento\" r WHERE r.\"id\" IN (\n  SELECT r.\"id\" FROM \"public\".\"requerimiento\" r\n    JOIN \"public\".\"ppto_Principal\" p ON p.\"id\" = r.\"id_ppto_principal\"\n   WHERE r.\"origen\" = 'PPTO_ADJUDICACION' AND r.\"estado\" NOT IN ('ANULADO', 'RECHAZADO') AND p.\"estado_ppto\" IN ('EN_DESARROLLO', 'EN_REVISION', 'OBSERVADO')\n     AND EXISTS (SELECT 1 FROM \"public\".\"documentosOrigen\" d WHERE d.\"id_requerimiento\" = r.\"id\" AND d.\"estado\" = 'PROVISIONAL')\n     AND NOT EXISTS (SELECT 1 FROM \"public\".\"documentosOrigen\" d WHERE d.\"id_requerimiento\" = r.\"id\" AND d.\"estado\" NOT IN ('PROVISIONAL', 'ANULADO')))",
+        "params": []
+      },
+      {
+        "description": "Presupuestos en edición: se anulan los FUR de adjudicación con órdenes provisionales",
+        "sql": "WITH sel AS (\n  SELECT r.\"id\" FROM \"public\".\"requerimiento\" r\n    JOIN \"public\".\"ppto_Principal\" p ON p.\"id\" = r.\"id_ppto_principal\"\n   WHERE r.\"origen\" = 'PPTO_ADJUDICACION' AND r.\"estado\" NOT IN ('ANULADO', 'RECHAZADO') AND p.\"estado_ppto\" IN ('EN_DESARROLLO', 'EN_REVISION', 'OBSERVADO')\n     AND EXISTS (SELECT 1 FROM \"public\".\"documentosOrigen\" d WHERE d.\"id_requerimiento\" = r.\"id\" AND d.\"estado\" = 'PROVISIONAL')\n     AND NOT EXISTS (SELECT 1 FROM \"public\".\"documentosOrigen\" d WHERE d.\"id_requerimiento\" = r.\"id\" AND d.\"estado\" NOT IN ('PROVISIONAL', 'ANULADO'))),\n              fur AS (UPDATE \"public\".\"requerimiento\" SET \"estado\" = 'ANULADO' WHERE \"id\" IN (SELECT \"id\" FROM sel) RETURNING \"id\")\n         UPDATE \"public\".\"documentosOrigen\" d\n            SET \"estado\" = 'ANULADO', \"comentarios\" = COALESCE(d.\"comentarios\" || chr(10), '') || 'ANULADO: Procura (plan 13): se cotiza después de aprobar el presupuesto'\n          WHERE d.\"id_requerimiento\" IN (SELECT \"id\" FROM fur) AND d.\"estado\" = 'PROVISIONAL'",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify Presupuestos en edición: se anulan los FUR de adjudicación con órdenes provisionales",
+        "sql": "SELECT NOT EXISTS (\n  SELECT r.\"id\" FROM \"public\".\"requerimiento\" r\n    JOIN \"public\".\"ppto_Principal\" p ON p.\"id\" = r.\"id_ppto_principal\"\n   WHERE r.\"origen\" = 'PPTO_ADJUDICACION' AND r.\"estado\" NOT IN ('ANULADO', 'RECHAZADO') AND p.\"estado_ppto\" IN ('EN_DESARROLLO', 'EN_REVISION', 'OBSERVADO')\n     AND EXISTS (SELECT 1 FROM \"public\".\"documentosOrigen\" d WHERE d.\"id_requerimiento\" = r.\"id\" AND d.\"estado\" = 'PROVISIONAL')\n     AND NOT EXISTS (SELECT 1 FROM \"public\".\"documentosOrigen\" d WHERE d.\"id_requerimiento\" = r.\"id\" AND d.\"estado\" NOT IN ('PROVISIONAL', 'ANULADO'))) AS \"result\"",
+        "params": []
+      }
+    ]
+  },
+  {
+    "id": "data.procura.propuestas",
+    "label": "Presupuestos en edición: sus ganadores pasan a propuestas pendientes de confirmar",
+    "summary": "Presupuestos en edición: sus ganadores pasan a propuestas pendientes de confirmar",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "ppto_paquete"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "Presupuestos en edición: sus ganadores pasan a propuestas pendientes de confirmar",
+        "sql": "UPDATE \"public\".\"ppto_paquete\" pq\n            SET \"id_cotizacion_propuesta\" = g.id_cotizacion, \"propuesto_por\" = g.por, \"propuesto_en\" = g.en, \"comentario_propuesta\" = g.comentario\n           FROM (SELECT DISTINCT ON (i.\"id_paquete\") i.\"id_paquete\" AS id_paquete, d.\"id_cotizacion\" AS id_cotizacion,\n                        COALESCE(i.\"adjudicado_por\", 'MIGRACION') AS por, COALESCE(i.\"fecha_adjudicacion\", now()) AS en,\n                        i.\"comentario_adjudicacion\" AS comentario,\n                        count(*) OVER (PARTITION BY i.\"id_paquete\", d.\"id_cotizacion\") AS n\n                   FROM \"public\".\"ppto_DetalleItems\" i\n                   JOIN \"public\".\"ppto_cotizacion_detalle\" d ON d.\"id\" = i.\"id_ppto_cot_detalle_ganadora\"\n                   JOIN \"public\".\"ppto_cotizacion\" q ON q.\"id\" = d.\"id_cotizacion\" AND q.\"id_paquete\" = i.\"id_paquete\"\n                  ORDER BY i.\"id_paquete\", n DESC, d.\"id_cotizacion\") g, \"public\".\"ppto_Principal\" p\n          WHERE pq.\"id\" = g.id_paquete AND p.\"id\" = pq.\"id_presupuesto\" AND p.\"estado_ppto\" IN ('EN_DESARROLLO', 'EN_REVISION', 'OBSERVADO')",
+        "params": []
+      },
+      {
+        "description": "Presupuestos en edición: sus ganadores pasan a propuestas pendientes de confirmar",
+        "sql": "UPDATE \"public\".\"ppto_DetalleItems\" i\n            SET \"id_ppto_cot_detalle_ganadora\" = NULL, \"adjudicado_por\" = NULL, \"fecha_adjudicacion\" = NULL, \"comentario_adjudicacion\" = NULL\n           FROM \"public\".\"ppto_paquete\" pq, \"public\".\"ppto_Principal\" p\n          WHERE i.\"id_paquete\" = pq.\"id\" AND p.\"id\" = pq.\"id_presupuesto\" AND p.\"estado_ppto\" IN ('EN_DESARROLLO', 'EN_REVISION', 'OBSERVADO')\n            AND i.\"id_ppto_cot_detalle_ganadora\" IS NOT NULL",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify Presupuestos en edición: sus ganadores pasan a propuestas pendientes de confirmar",
+        "sql": "SELECT NOT EXISTS (SELECT 1 FROM \"public\".\"ppto_DetalleItems\" i\n           JOIN \"public\".\"ppto_paquete\" pq ON pq.\"id\" = i.\"id_paquete\"\n           JOIN \"public\".\"ppto_Principal\" p ON p.\"id\" = pq.\"id_presupuesto\" AND p.\"estado_ppto\" IN ('EN_DESARROLLO', 'EN_REVISION', 'OBSERVADO')\n          WHERE i.\"id_ppto_cot_detalle_ganadora\" IS NOT NULL) AS \"result\"",
+        "params": []
+      }
+    ]
+  }
+]
