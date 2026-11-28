@@ -9,6 +9,7 @@ import { calcularMontosDocumento, insertarDocumentoOrigen, insertarLineasDocumen
 import { hoyLima } from '../../operaciones-obra/shared/obra-shared.js';
 import { registrarEvento } from '../../requerimientos/shared/requerimiento-eventos.js';
 import { preciosOferta } from '../../requerimientos/shared/precios-oferta.js';
+import { redondear } from '../../tesoreria/shared/tributos.js';
 import type { PresupuestoBloqueado } from '../cotizaciones-ppto/contexto-ppto.js';
 import { coberturaPorOrigen, resolverCobertura } from './cobertura-origen.js';
 import {
@@ -511,14 +512,17 @@ export class ConciliarCompromisosService {
 
   /** Líneas de orden por clase (bienes/servicios), con el precio **sin IGV** de la oferta ganadora, como al aprobar un FUR. */
   private lineasDeOrden(items: readonly ItemDeseado[], cab: CabeceraCotizacion, lineaPorItem: Map<number, number>, ctx: Ctx) {
-    const porClase = new Map<ClaseOrden, { lineas: Array<{ idProducto: number; codigo: string; tipoProducto: string; cantidad: string; precio: string; idRequerimientoDetalle: number | null }>; idCategoria: number; monto: number }>();
+    const porClase = new Map<ClaseOrden, { lineas: Array<{ idProducto: number; codigo: string; tipoProducto: string; cantidad: string; precio: string; idRequerimientoDetalle: number | null; monto: number }>; idCategoria: number; monto: number }>();
     for (const it of items) {
       const clase = claseDe(it.tipoProducto);
       const info = ctx.infoFila.get(it.idItem)!;
-      const precio = preciosOferta(Number(it.precioCotizado), cab.incluyeIgv, cab.afectoIgv).sin.toFixed(4);
+      const sinIgv = preciosOferta(Number(it.precioCotizado), cab.incluyeIgv, cab.afectoIgv).sin;
+      const precio = sinIgv.toFixed(4);
+      // El importe sale del precio completo: con el redondeado a 4 decimales la orden no sumaba lo que cotizó el proveedor.
+      const monto = redondear(Number(it.cantidad) * sinIgv);
       const g = porClase.get(clase) ?? { lineas: [], idCategoria: info.id_categoria, monto: 0 };
-      g.lineas.push({ idProducto: it.idProducto, codigo: info.codigo, tipoProducto: it.tipoProducto, cantidad: it.cantidad, precio, idRequerimientoDetalle: lineaPorItem.get(it.idItem) ?? null });
-      g.monto += Number(it.cantidad) * Number(precio);
+      g.lineas.push({ idProducto: it.idProducto, codigo: info.codigo, tipoProducto: it.tipoProducto, cantidad: it.cantidad, precio, idRequerimientoDetalle: lineaPorItem.get(it.idItem) ?? null, monto });
+      g.monto += monto;
       porClase.set(clase, g);
     }
     return porClase;
@@ -614,7 +618,7 @@ export class ConciliarCompromisosService {
     fur: { id: number; numero: string; id_fase: number | null },
     cab: CabeceraCotizacion,
     clase: ClaseOrden,
-    g: { lineas: Array<{ idProducto: number; codigo: string; tipoProducto: string; cantidad: string; precio: string; idRequerimientoDetalle: number | null }>; idCategoria: number; monto: number },
+    g: { lineas: Array<{ idProducto: number; codigo: string; tipoProducto: string; cantidad: string; precio: string; idRequerimientoDetalle: number | null; monto: number }>; idCategoria: number; monto: number },
     idCopia: number,
   ): Promise<DocumentoCompromiso[]> {
     const doc = await insertarDocumentoOrigen(this.sql, this.ledger, ctx.tx, {

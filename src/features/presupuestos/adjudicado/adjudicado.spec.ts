@@ -109,3 +109,13 @@ describe('armarAdjudicadoPorPaquete (plan 13, R-11)', () => {
   });
 });
 
+describe('armarAdjudicado: el Meta es el total guardado del ítem', () => {
+  it('manda sobre cantidad × precio, que redondea distinto', () => {
+    const fila = {
+      id_fase: 1, fase: 'F', id_subfase: 1, subfase: 'S', id_item: 1, codigo: 'P', descripcion: 'D', unidad: 'M2', cantidad: 27.825, pu_meta: 143.48,
+      proveedor: null, pu_adjudicado: null, sin_tipo_cambio: false,
+    };
+    expect(armarAdjudicado([{ ...fila, total_meta: 3993.05 }]).totales).toMatchObject({ meta: 3993.05, adjudicado: 3993.05, diferencia: 0 });
+    expect(armarAdjudicado([fila]).totales.meta).toBe(3992.33);
+  });
+});

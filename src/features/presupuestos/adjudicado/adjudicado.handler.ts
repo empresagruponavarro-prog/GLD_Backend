@@ -29,7 +29,7 @@ export class AdjudicadoHandler {
     const q = sqlTag(this.sql);
     const filas = await q.rows<Record<string, string | number | boolean | null>>(
       {
-        id_fase: I, fase: T, id_paquete: IN, id_subfase: I, subfase: T, id_item: I, codigo: T, descripcion: T, unidad: TN, cantidad: T, pu_meta: T, proveedor: TN,
+        id_fase: I, fase: T, id_paquete: IN, id_subfase: I, subfase: T, id_item: I, codigo: T, descripcion: T, unidad: TN, cantidad: T, pu_meta: T, total_meta: T, proveedor: TN,
         precio: TN, moneda_id: TN, simbolo: TN, incluye_igv: { codecId: 'pg/bool@1', nullable: true }, afecto_igv: { codecId: 'pg/bool@1', nullable: true }, fecha: TN,
       },
     )`
@@ -39,6 +39,7 @@ export class AdjudicadoHandler {
                       'Subfase #' || c.id::text)::text AS subfase,
              i.id AS id_item, p.codigo::text AS codigo, p.descripcion::text AS descripcion, COALESCE(u.simbolo, u.codigo)::text AS unidad,
              i."Cantidad"::text AS cantidad, COALESCE(i."CostoUnitarioMeta", i."CostoUnitario", 0)::text AS pu_meta,
+             i."CostoTotalMeta"::text AS total_meta,
              COALESCE(a."NombreComercial", a."Anexo")::text AS proveedor,
              g.precio_unitario::text AS precio, q.moneda_id::text AS moneda_id, q.moneda_simbolo::text AS simbolo, q.incluye_igv, q.afecto_igv, q.fecha::text AS fecha
         FROM "ppto_DetalleItems" i
@@ -79,6 +80,7 @@ export class AdjudicadoHandler {
         unidad: f['unidad'] as string | null,
         cantidad: Number(f['cantidad']),
         pu_meta: Number(f['pu_meta']),
+        total_meta: Number(f['total_meta']),
         proveedor: f['proveedor'] as string | null,
         pu_adjudicado: puAdj,
         sin_tipo_cambio: sinTc,

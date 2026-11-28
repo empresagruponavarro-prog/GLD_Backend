@@ -16,6 +16,8 @@ export interface FilaAdjudicado {
   cantidad: number;
   /** Precio unitario del Meta (el propio del ítem o el del Base). */
   pu_meta: number;
+  /** Total Meta guardado del ítem (redondea la cantidad a 2 decimales); sin valor = cantidad × precio. */
+  total_meta?: number;
   /** Proveedor ganador del ítem, si lo tiene. */
   proveedor: string | null;
   /** Precio unitario del ganador, sin IGV y en soles; `null` si no hay ganador o falta el tipo de cambio. */
@@ -77,7 +79,7 @@ export function importes(meta: number, adjudicado: number): Importes {
 
 /** Un ítem del Adjudicado: sin ganador (o sin tipo de cambio) vale su Meta y queda marcado con `sinGanador`. */
 function armarItem(f: FilaAdjudicado, sinGanador: ItemAdjudicado['estado'] = 'SIN_ADJUDICAR'): ItemAdjudicado {
-  const parcialMeta = r2(f.cantidad * f.pu_meta);
+  const parcialMeta = r2(f.total_meta ?? f.cantidad * f.pu_meta);
   const conGanador = f.pu_adjudicado !== null;
   const parcialAdj = conGanador ? r2(f.cantidad * (f.pu_adjudicado as number)) : parcialMeta;
   return {

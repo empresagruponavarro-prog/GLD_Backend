@@ -68,7 +68,7 @@ describe('Conciliación: cada paquete confirmado, una orden con sus condiciones 
     await db.query(`insert into trabajador (id_anexo) values ($1)`, [trabajadorId]);
     await db.query(`update usuarios set id_trabajador = $1 where "IdUsuario" = $2`, [trabajadorId, USUARIO_E2E]);
     await db.query(`insert into "ppto_Fases" ("IdpptoFase", "FaseProyecto") values ('E2E-CC-F1', 'E2E CC FASE 1')`);
-    await db.query(`insert into "ppto_FasesCategorias" ("IdpptoFaseCategoria", "IdpptoFase", "Descripcion") values ('E2E-CC-C1', 'E2E-CC-F1', 'E2E CC SUB 1'), ('E2E-CC-C2', 'E2E-CC-F1', 'E2E CC SUB 2'), ('E2E-CC-C3', 'E2E-CC-F1', 'E2E CC SUB 3')`);
+    await db.query(`insert into "ppto_FasesCategorias" ("IdpptoFaseCategoria", "IdpptoFase", "Descripcion") values ('E2E-CC-C1', 'E2E-CC-F1', 'E2E CC SUB 1'), ('E2E-CC-C2', 'E2E-CC-F1', 'E2E CC SUB 2'), ('E2E-CC-C3', 'E2E-CC-F1', 'E2E CC SUB 3'), ('E2E-CC-C4', 'E2E-CC-F1', 'E2E CC SUB 4')`);
 
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
     app = moduleRef.createNestApplication();
@@ -79,8 +79,8 @@ describe('Conciliación: cada paquete confirmado, una orden con sus condiciones 
       await db.query(`insert into "CentroCostos" (centro_costo, estado, fecha_inicio, fecha_fin_prog, periodo, id_anexo) values ('E2E-CC-OBRA', 'ABIERTO', $1, $2, 2026, $3) returning id`, [inicio, fin, cliente])
     ).rows[0].id as number;
     idPpto = (await api().post('/presupuestos').send({ IdPresupuesto: 'E2E-CC-P1', id_centro_costo: cc, TipoPpto: 'Principal', Proyecto: 'E2E CC', Estado: 'PENDIENTE' }).expect(201)).body.id as number;
-    const items: Array<[number, number]> = [[2, 500], [1, 800], [1, 200]]; // cantidad × precio: 1000, 800 y 200 en el Meta
-    await db.query(`insert into "ppto_DetalleFases" ("IdPresupuestoDetalle", "IdPresupuesto", id_centro_costo, "IdpptoFase", "CostoDirecto") values ('E2E-CC-DF', 'E2E-CC-P1', $1, 'E2E-CC-F1', 2000)`, [cc]);
+    const items: Array<[number, number]> = [[2, 500], [1, 800], [1, 200], [1000, 1]]; // cantidad × precio: 1000, 800, 200 y 1000 en el Meta
+    await db.query(`insert into "ppto_DetalleFases" ("IdPresupuestoDetalle", "IdPresupuesto", id_centro_costo, "IdpptoFase", "CostoDirecto") values ('E2E-CC-DF', 'E2E-CC-P1', $1, 'E2E-CC-F1', 3000)`, [cc]);
     for (const [k, [q, p]] of items.entries()) {
       const idCat = (
         await db.query(
@@ -147,5 +147,13 @@ describe('Conciliación: cada paquete confirmado, una orden con sus condiciones 
     const adelantos = [] as number[];
     for (const o of os) adelantos.push(Number((await api().get(`/administracion/documentos-origen/${o.id}`).expect(200)).body.cotizacion.adelanto_porcentaje));
     expect(adelantos).toEqual([15, 20, 15]);
+  });
+
+  it('la orden suma exactamente lo cotizado aunque el precio unitario tenga más de 4 decimales', async () => {
+    await adjudicar(subs[3], '1000.05', { incluye_igv: false }); // 1 000 unidades a 1,00005
+    const o = (await ordenes()).at(-1)!;
+    expect(o).toMatchObject({ monto: 1000.05, igv: 180.01, total: 1180.06 });
+    const lineas = (await db.query(`select sum(monto)::float as m from "ordenCompraDetalle" where id_orden_compra = $1`, [o.id])).rows[0];
+    expect(lineas.m).toBe(1000.05);
   });
 });
