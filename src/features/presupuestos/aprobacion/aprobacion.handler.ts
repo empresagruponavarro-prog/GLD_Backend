@@ -34,6 +34,7 @@ import { ESTADOS_EDITABLES, esAdicional, esAprobado, textoLegado, type EstadoPpt
 import { sincronizarPresupuestoCc } from './sincronizar-cc.js';
 import {
   itemVacio,
+  type ItemPresupuesto,
   planificarLimpieza,
   validarPresupuesto,
   type FasePresupuesto,
@@ -357,6 +358,7 @@ export class AprobacionPresupuestoHandler {
 
       return {
         items_eliminados: plan.itemsABorrar.length,
+        items_conservados: plan.itemsConservados.length,
         categorias_eliminadas: plan.categoriasABorrar.length,
         fases_sin_categorias: plan.fasesSinCategorias,
         costo_directo: costoPresupuesto.toFixed(2),
@@ -697,10 +699,15 @@ export class AprobacionPresupuestoHandler {
     ]);
     const nombreFase = new Map(maestroFases.map((f) => [f.IdpptoFase, f.FaseProyecto]));
     const nombreCat = new Map(maestroCats.map((c) => [c.IdpptoFaseCategoria, c.Descripcion]));
-    const itemsPorCat = new Map<number, { id: number; cantidad: number; costoUnitario: number }[]>();
+    const itemsPorCat = new Map<number, ItemPresupuesto[]>();
     for (const it of items) {
       const lista = itemsPorCat.get(it.id_detalle_categoria) ?? [];
-      lista.push({ id: it.id, cantidad: Number(it.Cantidad), costoUnitario: Number(it.CostoUnitario) });
+      lista.push({
+        id: it.id,
+        cantidad: Number(it.Cantidad),
+        costoUnitario: Number(it.CostoUnitario),
+        costoUnitarioMeta: it.CostoUnitarioMeta === null ? null : Number(it.CostoUnitarioMeta),
+      });
       itemsPorCat.set(it.id_detalle_categoria, lista);
     }
     return [...fases]

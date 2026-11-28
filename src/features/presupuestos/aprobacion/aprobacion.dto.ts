@@ -64,6 +64,7 @@ export class FaseSinCategoriasDto {
 
 export class LimpiarVaciosResponseDto {
   @ApiProperty() items_eliminados: number;
+  @ApiProperty({ description: 'Ítems sin precio Base que no se borraron porque tienen precio Meta' }) items_conservados: number;
   @ApiProperty() categorias_eliminadas: number;
   @ApiProperty({ type: FaseSinCategoriasDto, isArray: true, description: 'Fases que quedaron sin categorías: el usuario decide' })
   fases_sin_categorias: FaseSinCategoriasDto[];

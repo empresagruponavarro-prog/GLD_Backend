@@ -245,6 +245,23 @@ describe('Aprobación del presupuesto (e2e)', () => {
       expect(v.problemas.map((p: { codigo: string }) => p.codigo)).toEqual(['FASE_SIN_CATEGORIAS']);
     });
 
+    it('limpiar vacíos conserva un ítem sin precio Base que tiene precio Meta', async () => {
+      const { id } = (
+        await db.query(`select id from "ppto_DetalleItems" where "IdPresupuesto" = 'E2E-GRP-P1' and "CostoUnitario"::numeric = 100`)
+      ).rows[0];
+      const poner = (base: number, meta: number | null) =>
+        db.query('update "ppto_DetalleItems" set "CostoUnitario" = $2, "CostoUnitarioMeta" = $3 where id = $1', [id, base, meta]);
+
+      await poner(0, 80);
+      const { body } = await api().post('/presupuestos/E2E-GRP-P1/limpiar-vacios').expect(200);
+      expect(body).toMatchObject({ items_eliminados: 0, items_conservados: 1, categorias_eliminadas: 0 });
+      expect((await db.query('select 1 from "ppto_DetalleItems" where id = $1', [id])).rowCount).toBe(1);
+
+      await poner(100, null);
+      const restaurado = (await api().post('/presupuestos/E2E-GRP-P1/limpiar-vacios').expect(200)).body;
+      expect(restaurado).toMatchObject({ items_conservados: 0, costo_directo: '450.00' });
+    });
+
     it('quitada la fase manual, el presupuesto queda completo y se puede aprobar sin proveedores (plan 13)', async () => {
       await db.query(`delete from "ppto_DetalleFases" where "IdPresupuestoDetalle" = 'E2E-GRP-DF-E2E-GRP-P1-1'`);
       const v = (await api().get('/presupuestos/E2E-GRP-P1/validacion').expect(200)).body;
