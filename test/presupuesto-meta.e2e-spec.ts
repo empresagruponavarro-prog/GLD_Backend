@@ -5,6 +5,7 @@ import pg from 'pg';
 import { App } from 'supertest/types';
 import { aDia, deDia, lunesDe } from '../src/features/operaciones-obra/shared/control-avance/calendario.js';
 import { hoyLima } from '../src/features/operaciones-obra/shared/obra-shared.js';
+import { pedirPorGenerarFurs } from './helpers/procura.js';
 import { apiConSesion, borrarUsuarioE2E, crearUsuarioE2E, USUARIO_E2E } from './helpers/sesion.js';
 import { AppModule } from './../src/app.module.js';
 
@@ -730,6 +731,7 @@ describe('Presupuesto Meta: el Meta sigue al Base (e2e)', () => {
     it('«Generar FURs» (presupuestos aprobados sin adjudicar) también parte del precio Meta', async () => {
       await armar(P6, 'E2E-PM-OBRA-4');
       await api().post(`/presupuestos/${P6}/aprobar`).expect(200); // aprobado y sin adjudicar, como los presupuestos anteriores al plan 09
+      await pedirPorGenerarFurs(api(), db, P6); // plan 13: sin esto, las compras las pide Procura
 
       const vista = (await api().get(`/presupuestos/${P6}/furs-preview`).expect(200)).body;
       expect(vista.fases).toHaveLength(1);

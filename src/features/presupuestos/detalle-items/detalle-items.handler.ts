@@ -11,6 +11,7 @@ import { ReprorrateoService } from '../cotizaciones-ppto/reprorrateo.service.js'
 import { resumenCotizacionDeItems } from '../cotizaciones-ppto/resumen-items.js';
 import { sumarImportes } from '../shared/costos-meta.js';
 import { recalcularMeta } from '../shared/recalcular-meta.js';
+import { asignarItemsNuevos } from '../procura/generar-paquetes.js';
 import {
   calcularTotalesItem,
   mapearItemsConCatalogo,
@@ -92,6 +93,7 @@ export class PptoDetalleItemsHandler {
       const conservados = new Set<number>();
       let costo = 0;
       let cambioPrecioMeta = false;
+      const nuevos: number[] = [];
 
       for (const [orden, it] of entrada.entries()) {
         const { CostoTotal, VentaTotal } = calcularTotalesItem(it.Cantidad, it.CostoUnitario, it.PrecioVenta);
@@ -120,13 +122,17 @@ export class PptoDetalleItemsHandler {
           await orm.ppto_DetalleItems.where({ id: it.id }).update((cambiaProducto ? { ...datos, ...SIN_GANADOR } : datos) as any);
           conservados.add(it.id);
         } else {
-          await orm.ppto_DetalleItems.create({
+          const creado = await orm.ppto_DetalleItems.create({
             id_detalle_categoria: idPartida,
             IdPresupuesto: partida.IdPresupuesto,
             ...datos,
           } as any);
+          nuevos.push(creado.id as number);
         }
       }
+
+      // Plan 13 (D-16): en una versión con paquetes, el ítem nuevo entra al de su categoría.
+      if (partida.IdPresupuesto) await asignarItemsNuevos(this.sql, tx, String(partida.IdPresupuesto), nuevos);
 
       const aBorrar = [...idsActuales].filter((id) => !conservados.has(id));
       if (aBorrar.length) {

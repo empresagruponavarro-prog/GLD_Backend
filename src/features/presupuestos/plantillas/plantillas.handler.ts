@@ -14,6 +14,7 @@ import { toVarchar, toDecimalString } from '../../../platform/db/varchar-helpers
 import { AlmacenSql } from '../../almacen/shared/almacen-sql.js';
 import { sumarTotales } from '../plantillas-items/plantillas-items.handler.js';
 import { recalcularMeta } from '../shared/recalcular-meta.js';
+import { asignarItemsNuevos } from '../procura/generar-paquetes.js';
 
 @Injectable()
 export class PlantillasHandler {
@@ -146,6 +147,7 @@ export class PlantillasHandler {
     };
 
     return this.db.transaction(async (tx) => {
+      const itemsNuevos: number[] = [];
       const orm = tx.orm.public;
 
       if (modo === 'reemplazar') {
@@ -228,7 +230,7 @@ export class PlantillasHandler {
               .all();
 
             for (const it of itemsPlantilla) {
-              await orm.ppto_DetalleItems.create({
+              const creado = await orm.ppto_DetalleItems.create({
                 id_detalle_categoria: nuevaCat.id,
                 IdPresupuesto: contexto.IdPresupuesto,
                 id_producto: it.id_producto,
@@ -241,6 +243,7 @@ export class PlantillasHandler {
                 VentaTotal: it.VentaTotal,
                 Orden: it.Orden,
               });
+              itemsNuevos.push(creado.id);
             }
           }
         }
@@ -259,6 +262,8 @@ export class PlantillasHandler {
 
       // Plan 11: los ítems copiados nacen sin precio Meta propio (su Meta es el Base) y el Meta se rearma en subfases, fases y presupuesto.
       await recalcularMeta(this.sql, tx, idPresupuesto);
+      // Plan 13 (D-16): en una versión con paquetes, los ítems de la plantilla entran al de su categoría.
+      await asignarItemsNuevos(this.sql, tx, idPresupuesto, itemsNuevos);
 
       return { success: true, modo, fasesAgregadas, categoriasAgregadas, fasesOmitidas, categoriasOmitidas };
     });

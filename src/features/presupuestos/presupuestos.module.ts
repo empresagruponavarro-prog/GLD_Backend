@@ -36,6 +36,9 @@ import { PresupuestoMetaController } from './presupuesto-meta/presupuesto-meta.c
 import { PresupuestoMetaHandler } from './presupuesto-meta/presupuesto-meta.handler.js';
 import { AdjudicadoController } from './adjudicado/adjudicado.controller.js';
 import { AdjudicadoHandler } from './adjudicado/adjudicado.handler.js';
+import { BandejaProcuraController } from './procura/bandeja.controller.js';
+import { PaquetesController } from './procura/paquetes.controller.js';
+import { PaquetesHandler } from './procura/paquetes.handler.js';
 
 @Module({
   imports: [PrismaModule, AlmacenModule],
@@ -56,6 +59,8 @@ import { AdjudicadoHandler } from './adjudicado/adjudicado.handler.js';
     CompromisosPresupuestoController,
     PresupuestoMetaController,
     AdjudicadoController,
+    PaquetesController,
+    BandejaProcuraController,
   ],
   providers: [
     PresupuestoPrincipalHandler,
@@ -76,6 +81,7 @@ import { AdjudicadoHandler } from './adjudicado/adjudicado.handler.js';
     ReprorrateoService,
     PresupuestoMetaHandler,
     AdjudicadoHandler,
+    PaquetesHandler,
   ],
   exports: [
     PresupuestoPrincipalHandler,

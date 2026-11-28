@@ -53,6 +53,8 @@ export class AprobarPresupuestoResponseDto {
   reemplaza?: { id: number; id_presupuesto: string | null };
   @ApiProperty({ description: 'Órdenes de compra y de servicio que pasaron de provisionales a registradas y ya están en programación y pago' })
   documentos_cerrados: number;
+  @ApiProperty({ description: 'Paquetes de Procura que se crearon desde las categorías al aprobar (plan 13)' })
+  paquetes_generados: number;
 }
 
 export class FaseSinCategoriasDto {
@@ -76,6 +78,7 @@ export class NuevaVersionResponseDto {
   @ApiProperty() fases: number;
   @ApiProperty() categorias: number;
   @ApiProperty() items: number;
+  @ApiProperty({ description: 'Paquetes de Procura copiados' }) paquetes: number;
   @ApiProperty({ description: 'Cotizaciones de proveedores que se copiaron a la versión nueva (con sus líneas)' }) cotizaciones: number;
   @ApiProperty({ description: 'Ítems que conservaron su proveedor ganador' }) adjudicaciones: number;
 }

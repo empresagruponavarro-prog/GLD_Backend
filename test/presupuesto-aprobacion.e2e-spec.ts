@@ -279,6 +279,7 @@ describe('Aprobación del presupuesto (e2e)', () => {
       });
       expect(body.reemplaza).toBeUndefined();
       expect(body.documentos_cerrados).toBe(0); // sin proveedores no se emite ninguna orden
+      expect(body.paquetes_generados).toBeGreaterThan(0); // plan 13: queda con su agrupamiento por categoría
 
       expect(await estadoDe('E2E-GRP-P1')).toEqual({ estado_ppto: 'APROBADO', legado: 'Aprobado' });
       const fila = (await db.query(`select aprobado_por, fecha_aprobacion from "ppto_Principal" where "IdPresupuesto" = 'E2E-GRP-P1'`)).rows[0];
@@ -297,30 +298,23 @@ describe('Aprobación del presupuesto (e2e)', () => {
       expect(evento.map((e: { titulo: string }) => e.titulo)).toEqual([expect.stringContaining('E2E-GRP-P1 aprobado')]);
     });
 
-    it('«Generar FURs» pide todo mientras no haya paquetes y deja a Procura lo que se cotiza (plan 13, RN-21)', async () => {
+    it('al aprobar, las compras quedan en Procura; lo propio vuelve a «Generar FURs» (plan 13, RN-21)', async () => {
       const preview = async () => (await api().get('/presupuestos/E2E-GRP-P1/furs-preview').expect(200)).body;
-      const sinPaquetes = await preview();
-      expect(sinPaquetes.items_en_procura).toBe(0);
-      expect(sinPaquetes.fases).toHaveLength(1);
+      const inicial = await preview();
+      expect(inicial).toMatchObject({ items_en_procura: 2, fases: [] });
+      const rechazo = await api().post('/presupuestos/E2E-GRP-P1/generar-furs').send({}).expect(400);
+      expect(rechazo.body.message).toMatch(/los pide Procura/);
 
       const items = (await db.query(`select id from "ppto_DetalleItems" where "IdPresupuesto" = 'E2E-GRP-P1' order by id`)).rows.map((r: { id: number }) => r.id);
-      const paquete = async (codigo: string, modalidad: string) =>
-        (await db.query(`insert into ppto_paquete (id_presupuesto, codigo, nombre, modalidad) values ($1, $2, 'E2E PAQUETE', $3) returning id`, [idP1, codigo, modalidad])).rows[0].id as number;
-      const cotiza = await paquete('PQ-01', 'COTIZA');
-      const propio = await paquete('PQ-02', 'PERSONAL_PROPIO');
-      try {
-        await db.query(`update "ppto_DetalleItems" set id_paquete = $1 where id = $2`, [cotiza, items[0]]);
-        await db.query(`update "ppto_DetalleItems" set id_paquete = $1 where id = $2`, [propio, items[1]]);
-        const conPaquetes = await preview();
-        expect(conPaquetes.items_en_procura).toBe(1);
-        expect(conPaquetes.fases[0].items.map((i: { id_ppto_item: number }) => i.id_ppto_item)).toEqual([items[1]]);
+      const propio = (await api().post(`/presupuestos/${idP1}/paquetes`).send({ nombre: 'E2E propio', modalidad: 'PERSONAL_PROPIO', ids_item: [items[1]] }).expect(201)).body;
+      const conPropio = await preview();
+      expect(conPropio.items_en_procura).toBe(1);
+      expect(conPropio.fases[0].items.map((i: { id_ppto_item: number }) => i.id_ppto_item)).toEqual([items[1]]);
+      expect(propio.paquetes.find((p: { id: number }) => p.id === propio.id_paquete)).toMatchObject({ nombre: 'E2E PROPIO', estado: 'NO_COTIZA', items: 1 });
 
-        await db.query(`update ppto_paquete set modalidad = 'COTIZA' where id = $1`, [propio]);
-        const res = await api().post('/presupuestos/E2E-GRP-P1/generar-furs').send({}).expect(400);
-        expect(res.body.message).toMatch(/los pide Procura/);
-      } finally {
-        await db.query(`delete from ppto_paquete where id_presupuesto = $1`, [idP1]);
-      }
+      // Un presupuesto aprobado antes del plan 13 no tiene paquetes: se pide todo, como siempre.
+      await db.query(`delete from ppto_paquete where id_presupuesto = $1`, [idP1]);
+      expect((await preview()).items_en_procura).toBe(0);
     });
 
     it('aprobar de nuevo es un 409 y un estado aprobado ya no se cambia por PATCH', async () => {

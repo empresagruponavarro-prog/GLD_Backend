@@ -7,6 +7,7 @@ import request from 'supertest';
 import { App } from 'supertest/types';
 import { aDia, deDia, lunesDe } from '../src/features/operaciones-obra/shared/control-avance/calendario.js';
 import { hoyLima } from '../src/features/operaciones-obra/shared/obra-shared.js';
+import { pedirPorGenerarFurs } from './helpers/procura.js';
 import { apiConSesion, borrarUsuarioE2E, crearUsuarioE2E } from './helpers/sesion.js';
 import { AppModule } from './../src/app.module.js';
 
@@ -302,6 +303,7 @@ describe('Recorrido GRP: del presupuesto a la liquidación (e2e)', () => {
     let ocBienes = 0;
 
     it('generar FURs crea una línea por producto y subfase', async () => {
+      await pedirPorGenerarFurs(api(), db, 'E2E-REC-P1'); // plan 13: sin esto, las compras las pide Procura
       const gen = (await api().post('/presupuestos/E2E-REC-P1/generar-furs').send({ id_solicitante: trabajador }).expect(201)).body;
       expect(gen.furs_generados).toHaveLength(1);
       idFur = gen.furs_generados[0].id;

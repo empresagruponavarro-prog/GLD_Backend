@@ -1,0 +1,288 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
+import { ArrayMaxSize, ArrayNotEmpty, IsArray, IsIn, IsInt, IsNotEmpty, IsOptional, IsString, MaxLength, Min, ValidateIf } from 'class-validator';
+import { ESTADOS_PAQUETE, type EstadoPaquete } from './shared/estado-paquete.js';
+import { LARGO_NOMBRE, MODALIDADES, type Modalidad } from './shared/paquetes.js';
+
+/** Tope de ítems por petición: muy por encima de un presupuesto real (≈ 500). */
+const MAX_ITEMS = 5000;
+
+// ------------------------------------------------------------------ entrada
+
+export class CreatePaqueteDto {
+  @ApiPropertyOptional({ example: 'CARPINTERIA METALICA 2', description: 'Obligatorio salvo con `id_detalle_categoria` (toma el de la subpartida)' })
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(LARGO_NOMBRE)
+  nombre?: string;
+
+  @ApiPropertyOptional({ type: [Number], description: '`ppto_DetalleItems.id` que pasan al paquete nuevo (partir). No junto con `id_detalle_categoria`' })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(MAX_ITEMS)
+  @IsInt({ each: true })
+  ids_item?: number[];
+
+  @ApiPropertyOptional({ description: '`ppto_DetalleFasesCate.id`: arma el paquete con todos los ítems de esa subpartida' })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  id_detalle_categoria?: number;
+
+  @ApiPropertyOptional({ description: 'Categoría para las condiciones sugeridas; sin valor, la del ítem de mayor monto' })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  id_categoria?: number;
+
+  @ApiPropertyOptional({ enum: MODALIDADES, default: 'COTIZA' })
+  @IsOptional()
+  @IsIn(MODALIDADES)
+  modalidad?: Modalidad;
+
+  @ApiPropertyOptional({ description: 'Área responsable; solo con `modalidad = OTRA_AREA`' })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  id_area?: number;
+
+  @ApiPropertyOptional({ example: 'Incluye tanque elevado' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  observacion?: string;
+}
+
+export class UpdatePaqueteDto {
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(LARGO_NOMBRE)
+  nombre?: string;
+
+  @ApiPropertyOptional({ enum: MODALIDADES })
+  @IsOptional()
+  @IsIn(MODALIDADES)
+  modalidad?: Modalidad;
+
+  @ApiPropertyOptional({ nullable: true, type: Number })
+  @ValidateIf((_o, v) => v !== undefined && v !== null)
+  @IsInt()
+  @Min(1)
+  id_area?: number | null;
+
+  @ApiPropertyOptional({ nullable: true, type: String, description: 'Vacío o null la quita' })
+  @ValidateIf((_o, v) => v !== undefined && v !== null)
+  @IsString()
+  @MaxLength(500)
+  observacion?: string | null;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  orden?: number;
+
+  @ApiPropertyOptional({ nullable: true, type: Number })
+  @ValidateIf((_o, v) => v !== undefined && v !== null)
+  @IsInt()
+  @Min(1)
+  id_categoria?: number | null;
+}
+
+export class AsignarItemsDto {
+  @ApiProperty({ nullable: true, type: Number, description: 'Paquete de destino; `null` = «Sin paquete»' })
+  @ValidateIf((_o, v) => v !== null)
+  @IsInt()
+  @Min(1)
+  id_paquete: number | null;
+
+  @ApiProperty({ type: [Number] })
+  @IsArray()
+  @ArrayNotEmpty()
+  @ArrayMaxSize(MAX_ITEMS)
+  @IsInt({ each: true })
+  ids_item: number[];
+}
+
+export class UnirPaqueteDto {
+  @ApiProperty({ description: 'Paquete que recibe los ítems; el de la ruta se elimina' })
+  @IsInt()
+  @Min(1)
+  id_paquete_destino: number;
+}
+
+export class FiltroItemsDto {
+  @ApiPropertyOptional({ description: 'Texto en el código, la descripción, la categoría o la subpartida' })
+  @IsOptional()
+  @IsString()
+  q?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  id_fase?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  id_subfase?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  id_categoria?: number;
+
+  @ApiPropertyOptional({ description: '0 = solo los que están «Sin paquete»' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  id_paquete?: number;
+}
+
+export class FiltroBandejaDto {
+  @ApiPropertyOptional({ enum: ESTADOS_PAQUETE, description: 'Solo presupuestos con algún paquete en ese estado (`POR_CONFIRMAR` = bandeja del jefe)' })
+  @IsOptional()
+  @IsIn(ESTADOS_PAQUETE)
+  estado?: EstadoPaquete;
+}
+
+// ------------------------------------------------------------------ salida
+
+export class MontosPaqueteDto {
+  @ApiProperty({ description: 'Ítems con cantidad' }) items: number;
+  @ApiProperty() meta_sin_igv: number;
+  @ApiProperty() meta_con_igv: number;
+}
+
+export class CotizacionResumenDto {
+  @ApiProperty() id: number;
+  @ApiProperty() id_proveedor: number;
+  @ApiProperty({ nullable: true, type: String }) proveedor: string | null;
+  @ApiProperty({ description: 'Ya no corresponde a los ítems del paquete' }) desactualizada: boolean;
+}
+
+export class FirmaDto {
+  @ApiProperty() por: string;
+  @ApiProperty({ nullable: true, type: String }) en: string | null;
+}
+
+export class PropuestaDto extends FirmaDto {
+  @ApiProperty({ nullable: true, type: String }) comentario: string | null;
+}
+
+export class ObservacionJefeDto extends FirmaDto {
+  @ApiProperty({ nullable: true, type: String }) motivo: string | null;
+}
+
+export class PaqueteResumenDto extends MontosPaqueteDto {
+  @ApiProperty() id: number;
+  @ApiProperty({ example: 'PQ-01' }) codigo: string;
+  @ApiProperty() nombre: string;
+  @ApiProperty({ enum: MODALIDADES }) modalidad: Modalidad;
+  @ApiProperty({ nullable: true, type: String }) observacion: string | null;
+  @ApiProperty({ nullable: true, type: Number }) id_categoria: number | null;
+  @ApiProperty({ nullable: true, type: Number }) id_area: number | null;
+  @ApiProperty({ nullable: true, type: String }) area: string | null;
+  @ApiProperty({ enum: ESTADOS_PAQUETE }) estado: EstadoPaquete;
+  @ApiProperty({ description: 'Número de cotizaciones' }) cotizaciones: number;
+  @ApiProperty({ type: [CotizacionResumenDto] }) ofertas: CotizacionResumenDto[];
+  @ApiProperty({ nullable: true, type: Number }) id_propuesta: number | null;
+  @ApiProperty({ nullable: true, type: PropuestaDto }) propuesta: PropuestaDto | null;
+  @ApiProperty({ nullable: true, type: ObservacionJefeDto }) observacion_jefe: ObservacionJefeDto | null;
+  @ApiProperty({ nullable: true, type: FirmaDto }) confirmacion: FirmaDto | null;
+  @ApiProperty({ type: [String], description: 'Proveedores ganadores de sus ítems' }) proveedores: string[];
+  @ApiProperty({ nullable: true, type: Number, description: 'Sin IGV, en soles; null si ningún ítem tiene ganador' }) adjudicado: number | null;
+  @ApiProperty({ nullable: true, type: Number, description: 'Adjudicado − Meta' }) diferencia: number | null;
+  @ApiProperty() items_adjudicados: number;
+}
+
+export class TotalesProcuraDto extends MontosPaqueteDto {
+  @ApiProperty({ description: 'Lo adjudicado y, en lo no adjudicado, su Meta' }) adjudicado: number;
+  @ApiProperty() diferencia: number;
+}
+
+export class ConciliacionProcuraDto {
+  @ApiProperty() meta_presupuesto: number;
+  @ApiProperty() en_paquetes: number;
+  @ApiProperty() sin_paquete: number;
+  @ApiProperty({ description: 'Montos Meta escritos a mano en subpartidas sin ítems' }) sin_items: number;
+}
+
+export class ResumenProcuraDto {
+  @ApiProperty() id: number;
+  @ApiProperty() id_presupuesto: string;
+  @ApiProperty({ example: 'APROBADO' }) estado_ppto: string;
+  @ApiProperty({ description: 'false = el presupuesto no está aprobado: solo lectura' }) editable: boolean;
+  @ApiProperty({ type: [PaqueteResumenDto] }) paquetes: PaqueteResumenDto[];
+  @ApiProperty({ type: MontosPaqueteDto }) sin_paquete: MontosPaqueteDto;
+  @ApiProperty({ type: TotalesProcuraDto }) totales: TotalesProcuraDto;
+  @ApiProperty({ type: ConciliacionProcuraDto }) conciliacion: ConciliacionProcuraDto;
+}
+
+export class GenerarPaquetesResponseDto extends ResumenProcuraDto {
+  @ApiProperty() creados: number;
+  @ApiProperty() items_asignados: number;
+}
+
+export class PaqueteCreadoResponseDto extends ResumenProcuraDto {
+  @ApiProperty() id_paquete: number;
+}
+
+export class ItemProcuraDto {
+  @ApiProperty({ description: '`ppto_DetalleItems.id`' }) id: number;
+  @ApiProperty({ nullable: true, type: Number }) id_paquete: number | null;
+  @ApiProperty({ nullable: true, type: Number }) id_fase: number | null;
+  @ApiProperty() fase: string;
+  @ApiProperty() id_subfase: number;
+  @ApiProperty() subfase: string;
+  @ApiProperty({ nullable: true, type: String }) numero: string | null;
+  @ApiProperty() codigo: string;
+  @ApiProperty() descripcion: string;
+  @ApiProperty() unidad: string;
+  @ApiProperty() id_categoria: number;
+  @ApiProperty() categoria: string;
+  @ApiProperty() cantidad: number;
+  @ApiProperty({ description: 'Precio unitario Meta, sin IGV' }) pu_meta: number;
+  @ApiProperty() total_meta: number;
+  @ApiProperty({ description: 'Con orden registrada: no cambia de paquete' }) cubierto: boolean;
+  @ApiProperty({ nullable: true, type: String }) proveedor: string | null;
+}
+
+export class HojaPaqueteDto extends MontosPaqueteDto {
+  @ApiProperty() id: number;
+  @ApiProperty() codigo: string;
+  @ApiProperty() nombre: string;
+  @ApiProperty({ enum: MODALIDADES }) modalidad: Modalidad;
+  @ApiProperty({ nullable: true, type: String }) observacion: string | null;
+  @ApiProperty({ type: [ItemProcuraDto], description: 'Solo ítems con cantidad' }) detalle: ItemProcuraDto[];
+}
+
+export class HojasProcuraDto {
+  @ApiProperty() id: number;
+  @ApiProperty() id_presupuesto: string;
+  @ApiProperty({ nullable: true, type: String }) proyecto: string | null;
+  @ApiProperty({ nullable: true, type: String }) centro_costo: string | null;
+  @ApiProperty({ type: [HojaPaqueteDto] }) paquetes: HojaPaqueteDto[];
+  @ApiProperty({ type: [ItemProcuraDto] }) sin_paquete: ItemProcuraDto[];
+  @ApiProperty({ type: TotalesProcuraDto }) totales: TotalesProcuraDto;
+}
+
+export class BandejaProcuraDto {
+  @ApiProperty() id: number;
+  @ApiProperty() id_presupuesto: string;
+  @ApiProperty({ nullable: true, type: String }) proyecto: string | null;
+  @ApiProperty({ nullable: true, type: Number }) id_centro_costo: number | null;
+  @ApiProperty({ nullable: true, type: String }) centro_costo: string | null;
+  @ApiProperty() meta_sin_igv: number;
+  @ApiProperty() adjudicado: number;
+  @ApiProperty() paquetes: number;
+  @ApiProperty({ description: 'Paquetes por estado', example: { SIN_COTIZAR: 12, POR_CONFIRMAR: 2 } }) por_estado: Record<string, number>;
+  @ApiProperty({ description: 'Ítems con cantidad sin paquete' }) items_sin_paquete: number;
+}
