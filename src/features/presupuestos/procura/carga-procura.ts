@@ -263,6 +263,9 @@ export async function cargarProcura(
     const datos = resultado.get(p.id_ppto);
     if (!datos) continue;
     const suyos = datos.items.filter((i) => i.idPaquete === p.id);
+    // Lo que ya tiene orden registrada no se cotiza de nuevo: el alcance se compara sobre lo que falta.
+    const porCotizar = suyos.filter((i) => !i.cubierto);
+    const cubiertos = new Set(suyos.filter((i) => i.cubierto).map((i) => i.id));
     datos.paquetes.push({
       id: p.id,
       codigo: p.codigo,
@@ -278,7 +281,7 @@ export async function cargarProcura(
           id: c.id,
           idProveedor: c.id_proveedor,
           proveedor: c.proveedor,
-          desactualizada: estaDesactualizada(suyos, lineasDe.get(c.id) ?? []),
+          desactualizada: estaDesactualizada(porCotizar, (lineasDe.get(c.id) ?? []).filter((l) => !cubiertos.has(l.id_ppto_item))),
         })),
       idArea: p.id_area,
       area: p.area,

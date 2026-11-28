@@ -3,8 +3,6 @@ import { DB, type Database } from '../../../prisma/prisma.module.js';
 import { toDecimalString, toVarchar } from '../../../platform/db/varchar-helpers.js';
 import { AlmacenSql } from '../../almacen/shared/almacen-sql.js';
 import { ESTADOS_EDITABLES, type EstadoPpto } from '../aprobacion/estados.js';
-import type { AuthUser } from '../../../platform/auth/jwt/auth-user.js';
-import { ConciliarCompromisosService, type ResultadoConciliacion } from '../compromisos/conciliar-compromisos.service.js';
 import { bloquearPresupuestoPorCodigo } from '../cotizaciones-ppto/contexto-ppto.js';
 import type { ResultadoReprorrateo } from '../cotizaciones-ppto/reprorrateo.js';
 import { ReprorrateoService } from '../cotizaciones-ppto/reprorrateo.service.js';
@@ -33,7 +31,6 @@ export class PptoDetalleItemsHandler {
   constructor(
     @Inject(DB) private readonly db: Database,
     private readonly sql: AlmacenSql,
-    private readonly conciliacion: ConciliarCompromisosService,
     private readonly reprorrateo: ReprorrateoService,
   ) {}
 
@@ -66,7 +63,7 @@ export class PptoDetalleItemsHandler {
    * nueva versión o un adicional. Los ítems que conservan su `id` conservan sus cotizaciones y su ganador (D-14); si cambia el
    * producto, la cotización era por otro y el ítem pierde su ganador.
    */
-  async sync(idPartida: number, dto: SyncPartidaItemsDto, user?: AuthUser): Promise<PartidaItemsResponseDto> {
+  async sync(idPartida: number, dto: SyncPartidaItemsDto): Promise<PartidaItemsResponseDto> {
     const partida = await this.db.orm.public.ppto_DetalleFasesCate.first({ id: idPartida });
     if (!partida) throw new NotFoundException(`Partida ${idPartida} del presupuesto no encontrada`);
 
@@ -77,7 +74,7 @@ export class PptoDetalleItemsHandler {
       entrada.map((i) => i.id_unidad_medida),
     );
 
-    const { compromisos, reprorrateo } = await this.db.transaction(async (tx): Promise<{ compromisos?: ResultadoConciliacion; reprorrateo?: ResultadoReprorrateo }> => {
+    const { reprorrateo } = await this.db.transaction(async (tx): Promise<{ reprorrateo?: ResultadoReprorrateo }> => {
       const orm = tx.orm.public;
       const ppto = partida.IdPresupuesto ? await bloquearPresupuestoPorCodigo(this.sql, tx, String(partida.IdPresupuesto)) : null;
       if (ppto && !ESTADOS_EDITABLES.includes(ppto.estado as EstadoPpto)) {
@@ -161,17 +158,14 @@ export class PptoDetalleItemsHandler {
       }
 
       if (!ppto) return {};
-      // Plan 11 (D-5): si cambió el precio Meta efectivo de algún ítem (un ítem sin Meta propio cuyo precio Base cambió), los pesos del
-      // reparto cambiaron y las cotizaciones de la subfase se vuelven a repartir (salvo las que ya tienen una orden registrada). Las
-      // cantidades, los ítems nuevos o quitados y los cambios de producto siguen como antes del plan 11 (plan 09, D-14): la línea de la
-      // cotización conserva su cantidad y el FUR toma la del ítem al precio unitario cotizado.
-      const reprorrateo = cambioPrecioMeta ? await this.reprorrateo.reprorratearSubpartida(tx, ppto, idPartida, user) : undefined;
-      // Los cambios de cantidad, producto o de ítems dejan al día el FUR y las órdenes provisionales ya generadas.
-      return { ...(reprorrateo ? { reprorrateo } : {}), compromisos: await this.conciliacion.conciliar(tx, ppto, user) };
+      // Plan 11 (D-5) y plan 13 (D-6): si cambió el precio Meta efectivo de algún ítem (un ítem sin Meta propio cuyo precio Base
+      // cambió), las cotizaciones de sus paquetes se vuelven a repartir. Si cambiaron las cantidades o los ítems quedan
+      // desactualizadas y procura escribe el total nuevo. Nada de esto emite órdenes.
+      return cambioPrecioMeta ? { reprorrateo: await this.reprorrateo.reprorratearPaquetesDeSubfase(tx, ppto, idPartida) } : {};
     });
 
     const respuesta = await this.list(idPartida);
-    return { ...respuesta, ...(compromisos ? { compromisos } : {}), ...(reprorrateo ? { reprorrateo } : {}) };
+    return { ...respuesta, ...(reprorrateo ? { reprorrateo } : {}) };
   }
 
   /** Agrega a cada ítem sus cotizaciones, el proveedor ganador y el FUR/orden que ya nació de él. */

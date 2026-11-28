@@ -254,7 +254,7 @@ describe('Aprobación del presupuesto (e2e)', () => {
     it('no se cotiza antes de aprobar (409 PRESUPUESTO_NO_APROBADO, plan 13)', async () => {
       const res = await api()
         .post(`/presupuestos/${idP1}/cotizaciones`)
-        .send({ id_detalle_categoria: 1, id_proveedor: 1, total: '10', fecha: '2026-11-28', moneda_id: 'PEN', forma_pago: 'CONTADO' })
+        .send({ id_paquete: 1, id_proveedor: 1, total: '10', fecha: '2026-11-28', moneda_id: 'PEN', forma_pago: 'CONTADO' })
         .expect(409);
       expect(res.body.codigo).toBe('PRESUPUESTO_NO_APROBADO');
     });

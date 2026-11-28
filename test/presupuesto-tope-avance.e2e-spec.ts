@@ -5,11 +5,12 @@ import pg from 'pg';
 import { App } from 'supertest/types';
 import { aDia, deDia, lunesDe } from '../src/features/operaciones-obra/shared/control-avance/calendario.js';
 import { hoyLima } from '../src/features/operaciones-obra/shared/obra-shared.js';
+import { adjudicarPaquete, cuerpoCotizacion } from './helpers/procura.js';
 import { apiConSesion, borrarUsuarioE2E, crearUsuarioE2E, USUARIO_E2E } from './helpers/sesion.js';
 import { AppModule } from './../src/app.module.js';
 
 /**
- * Plan 09, F4, contra la BD de DATABASE_URL: el presupuesto Comercial por ítem (con la diferencia respecto del Meta) y el tope de pago de
+ * Plan 09, F4 y plan 13, contra la BD de DATABASE_URL: el presupuesto Comercial por ítem (con la diferencia respecto del Meta) y el tope de pago de
  * la orden de servicio según el avance de obra. Crea sus centros de costo (`E2E-TP-*`) y los elimina al final.
  */
 describe('Presupuesto Meta: Comercial por ítem y tope de pago por avance (e2e)', () => {
@@ -32,6 +33,9 @@ describe('Presupuesto Meta: Comercial por ítem y tope de pago por avance (e2e)'
   let item1 = 0; // servicio 4 × 250 = 1000 (subfase 1)
   let item2 = 0; // servicio 2 × 500 = 1000 (subfase 2)
   let item3 = 0; // producto 1 × 100 (subfase 1)
+  /** Paquete con los servicios de las dos subfases (una sola OS) y paquete con el bien (la OC). */
+  let pqServicios = 0;
+  let pqBien = 0;
   let idOs = 0;
   let idOc = 0;
   let netoOs = 0;
@@ -181,42 +185,32 @@ describe('Presupuesto Meta: Comercial por ítem y tope de pago por avance (e2e)'
       expect(c.total).toEqual({ meta: 2100, comercial: 2100, diferencia: 0 });
     });
 
-    it('con una subpartida adjudicada la fase es mixta: sus ítems al precio del proveedor y el resto al Meta', async () => {
-      // La subpartida 1 (ítems 1 y 3: pesos 1000 y 100 en el Meta) se cotiza con un total de 880: al ítem 1 le tocan 800 y al ítem 3, 80.
-      await api()
-        .post(`/presupuestos/${idPpto}/cotizaciones`)
-        .send({
-          id_detalle_categoria: sub1,
-          id_proveedor: provA,
-          total: '880',
-          fecha: hoy,
-          moneda_id: 'PEN',
-          moneda_simbolo: 'S/',
-          forma_pago: 'Contado',
-          adelanto_porcentaje: '30',
-          plazo_entrega_dias: 20,
-          garantia: '6 MESES',
-          adjudicar: true,
-        })
-        .expect(201);
+    it('con un paquete confirmado la fase es mixta: sus ítems al precio del proveedor y el resto al Meta', async () => {
+      await api().post('/presupuestos/E2E-TP-P1/aprobar').expect(200);
+      pqServicios = (await api().post(`/presupuestos/${idPpto}/paquetes`).send({ nombre: 'E2E TP SERVICIOS', ids_item: [item1, item2] }).expect(201)).body.id_paquete;
+      pqBien = (await db.query(`select id_paquete from "ppto_DetalleItems" where id = $1`, [item3])).rows[0].id_paquete;
+      await adjudicarPaquete(api(), idPpto, pqBien, provA, '80'); // el bien: 100 en el Meta
 
       const c = await comercial();
-      expect(c.fases[0]).toMatchObject({ meta: 2100, comercial: 1880, fuente: 'MIXTA', items_adjudicados: 2, sin_tipo_cambio: false });
-      const i1 = c.fases[0].items.find((i: { id_item: number }) => i.id_item === item1);
-      expect(i1).toMatchObject({ meta: 1000, comercial: 800, diferencia: -200, diferencia_pct: -20, adjudicado: true, proveedor: 'E2E-TP Proveedor A' });
+      expect(c.fases[0]).toMatchObject({ meta: 2100, comercial: 2080, fuente: 'MIXTA', items_adjudicados: 1, sin_tipo_cambio: false });
       expect(c.fases[0].items.find((i: { id_item: number }) => i.id_item === item3)).toMatchObject({ meta: 100, comercial: 80, adjudicado: true });
-      expect(c.fases[0].items.find((i: { id_item: number }) => i.id_item === item2)).toMatchObject({ comercial: 1000, diferencia: 0, adjudicado: false });
-      expect(c.total).toEqual({ meta: 2100, comercial: 1880, diferencia: -220 });
+      expect(c.fases[0].items.find((i: { id_item: number }) => i.id_item === item1)).toMatchObject({ comercial: 1000, diferencia: 0, adjudicado: false });
+      expect(c.total).toEqual({ meta: 2100, comercial: 2080, diferencia: -20 });
     });
 
     it('con todo adjudicado la fase vale la suma de sus ítems; los FUR generados no se suman otra vez', async () => {
-      // La subpartida 2 (ítem 2, 2 × 500 en el Meta) se cotiza con un total de 800.
-      await api()
-        .post(`/presupuestos/${idPpto}/cotizaciones`)
-        .send({ id_detalle_categoria: sub2, id_proveedor: provA, total: '800', fecha: hoy, moneda_id: 'PEN', moneda_simbolo: 'S/', forma_pago: 'Contado', adelanto_porcentaje: '30', adjudicar: true }) // mismas condiciones que la primera: una sola orden
-        .expect(201);
+      // Los dos servicios (1 000 cada uno en el Meta) en un solo paquete de dos subfases, por 1 600: 800 a cada uno.
+      await adjudicarPaquete(api(), idPpto, pqServicios, provA, '1600', { adelanto_porcentaje: '30', plazo_entrega_dias: 20, garantia: '6 MESES' });
       const c = await comercial();
       expect(c.fases[0]).toMatchObject({ meta: 2100, comercial: 1680, fuente: 'ADJUDICACION', items_adjudicados: 3, requerimientos: [] });
+      expect(c.fases[0].items.find((i: { id_item: number }) => i.id_item === item1)).toMatchObject({
+        meta: 1000,
+        comercial: 800,
+        diferencia: -200,
+        diferencia_pct: -20,
+        adjudicado: true,
+        proveedor: 'E2E-TP Proveedor A',
+      });
       expect(c.total).toEqual({ meta: 2100, comercial: 1680, diferencia: -420 });
       // El Meta sigue siendo el de la plantilla: no se tocó el costo de ningún ítem.
       expect((await db.query(`select sum("CostoTotal")::float as s from "ppto_DetalleItems" where "IdPresupuesto" = 'E2E-TP-P1'`)).rows[0].s).toBe(2100);
@@ -225,8 +219,7 @@ describe('Presupuesto Meta: Comercial por ítem y tope de pago por avance (e2e)'
 
   // ─── Aprobar y programar ────────────────────────────────────────────────────
   describe('la orden de servicio libera el adelanto y después el avance de obra', () => {
-    it('al aprobar el presupuesto nacen la OC (bienes) y la OS (servicios) registradas, con las condiciones de la cotización', async () => {
-      await api().post('/presupuestos/E2E-TP-P1/aprobar').expect(200);
+    it('al confirmar nacieron la OC (bienes) y la OS (servicios) registradas, con las condiciones de la cotización', async () => {
       const docs = (await db.query(`select id, clase_documento, estado from "documentosOrigen" where id_centro_costo = $1 order by id`, [cc])).rows;
       expect(docs.map((d) => [d.clase_documento, d.estado]).sort()).toEqual([['ORDEN_COMPRA', 'REGISTRADO'], ['ORDEN_SERVICIO', 'REGISTRADO']]);
       idOs = docs.find((d) => d.clase_documento === 'ORDEN_SERVICIO').id;
@@ -352,7 +345,7 @@ describe('Presupuesto Meta: Comercial por ítem y tope de pago por avance (e2e)'
     const enviar = (adelanto_porcentaje: string) =>
       api()
         .post(`/presupuestos/${idPpto}/cotizaciones`)
-        .send({ id_detalle_categoria: sub1, id_proveedor: provA, total: '880', fecha: hoy, moneda_id: 'PEN', forma_pago: 'Contado', adelanto_porcentaje });
+        .send(cuerpoCotizacion(pqServicios, provA, '880', { adelanto_porcentaje }));
     for (const malo of ['100.01', '150', '-1']) {
       const res = await enviar(malo).expect(400);
       expect(String(res.body.message)).toMatch(/entre 0 y 100/);

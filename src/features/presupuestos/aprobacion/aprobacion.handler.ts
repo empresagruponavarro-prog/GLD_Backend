@@ -248,9 +248,9 @@ export class AprobacionPresupuestoHandler {
       // Plan 11: el Meta también se deja al día antes de capturar la estructura de la obra.
       await recalcularMeta(this.sql, tx, codigo);
 
-      // Plan 09: las órdenes provisionales generadas al grabar se cierran: pasan a REGISTRADO y entran a programación y pago.
+      // Plan 13: aprobar no emite órdenes (las emite la confirmación del jefe de procura). Si quedara alguna provisional de antes,
+      // se cierra: pasa a REGISTRADO y entra a programación y pago.
       const bloqueado = await bloquearPresupuesto(this.sql, tx, ppto.id);
-      await this.conciliacion.conciliar(tx, bloqueado, user);
       const documentosCerrados = await this.conciliacion.cerrar(tx, bloqueado);
 
       await orm.ppto_Principal.where({ id: ppto.id }).update({

@@ -8,9 +8,7 @@ import {
   ApiParam,
   ApiTags,
 } from '@nestjs/swagger';
-import { CurrentUser } from '../../../platform/auth/decorators/current-user.decorator.js';
 import { Accion, Modulo } from '../../../platform/auth/decorators/permisos.decorator.js';
-import type { AuthUser } from '../../../platform/auth/jwt/auth-user.js';
 import { PartidaItemsResponseDto } from '../plantillas-items/plantillas-items.dto.js';
 import {
   AjusteMetaDto,
@@ -45,8 +43,8 @@ export class PresupuestoMetaController {
   @ApiOperation({
     summary: 'Fija el precio Meta de ítems de la subfase (null = vuelve al Base). Los ítems que no vienen no cambian',
     description:
-      'Vuelve a repartir las cotizaciones de la subfase con los nuevos pesos (el total de cada proveedor no cambia) y concilia los compromisos. ' +
-      'Las cotizaciones con una orden registrada no se tocan y se informan en `reprorrateo.omitidas`.',
+      'Vuelve a repartir las cotizaciones de los paquetes de la subfase con los nuevos pesos (el total de cada proveedor no cambia). No emite órdenes. ' +
+      'Las que sostienen una orden registrada o ya no corresponden a los ítems del paquete no se tocan y se informan en `reprorrateo.omitidas`.',
   })
   @ApiParam({ name: 'idCat', description: '`ppto_DetalleFasesCate.id` (la subfase)' })
   @ApiOkResponse({ type: PartidaItemsResponseDto })
@@ -56,9 +54,8 @@ export class PresupuestoMetaController {
   syncItemsMeta(
     @Param('idCat', ParseIntPipe) idCat: number,
     @Body() dto: SyncItemsMetaDto,
-    @CurrentUser() user?: AuthUser,
   ): Promise<PartidaItemsResponseDto> {
-    return this.handler.syncItemsMeta(idCat, dto, user);
+    return this.handler.syncItemsMeta(idCat, dto);
   }
 
   @Post('categorias-asignadas/:idCat/meta/ajuste')
@@ -76,9 +73,8 @@ export class PresupuestoMetaController {
   ajuste(
     @Param('idCat', ParseIntPipe) idCat: number,
     @Body() dto: AjusteMetaDto,
-    @CurrentUser() user?: AuthUser,
   ): Promise<PartidaItemsResponseDto> {
-    return this.handler.ajustarSubfase(idCat, dto, user);
+    return this.handler.ajustarSubfase(idCat, dto);
   }
 
   @Put('categorias-asignadas/:idCat/meta')
@@ -93,8 +89,7 @@ export class PresupuestoMetaController {
   fijarMeta(
     @Param('idCat', ParseIntPipe) idCat: number,
     @Body() dto: MetaSubfaseDto,
-    @CurrentUser() user?: AuthUser,
   ): Promise<MetaSubfaseNodoDto> {
-    return this.handler.fijarMetaSubfase(idCat, dto, user);
+    return this.handler.fijarMetaSubfase(idCat, dto);
   }
 }

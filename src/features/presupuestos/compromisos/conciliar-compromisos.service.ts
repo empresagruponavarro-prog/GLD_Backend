@@ -9,7 +9,6 @@ import { calcularMontosDocumento, insertarDocumentoOrigen, insertarLineasDocumen
 import { hoyLima } from '../../operaciones-obra/shared/obra-shared.js';
 import { registrarEvento } from '../../requerimientos/shared/requerimiento-eventos.js';
 import { preciosOferta } from '../../requerimientos/shared/precios-oferta.js';
-import { ESTADOS_EDITABLES, type EstadoPpto } from '../aprobacion/estados.js';
 import type { PresupuestoBloqueado } from '../cotizaciones-ppto/contexto-ppto.js';
 import { coberturaPorOrigen, resolverCobertura } from './cobertura-origen.js';
 import {
@@ -57,6 +56,8 @@ interface CabeceraCotizacion extends CabeceraFirma {
 
 interface FilaDeseada {
   id_item: number;
+  id_paquete: number | null;
+  paquete: string | null;
   id_detalle_fase: number;
   id_fase_maestra: number | null;
   fase: string;
@@ -93,6 +94,8 @@ interface FilaDeseada {
 
 const DESEADA_SPEC = {
   id_item: I,
+  id_paquete: IN,
+  paquete: TN,
   id_detalle_fase: I,
   id_fase_maestra: IN,
   fase: T,
@@ -130,6 +133,7 @@ const DESEADA_SPEC = {
 interface FurExistente {
   id: number;
   numero: string;
+  id_paquete: number | null;
   id_fase: number | null;
   id_cotizacion: number | null;
 }
@@ -158,12 +162,11 @@ interface LineaExistente {
 }
 
 /**
- * Conciliación de compromisos del presupuesto Meta (plan 09, §3.5): deja los FUR de adjudicación (uno por fase y proveedor
- * ganador) y sus órdenes de compra y de servicio **al día con los ítems adjudicados**. Corre al final de cada grabación,
- * dentro de la transacción de quien llama y con el presupuesto bloqueado, y es idempotente: sin cambios no escribe nada.
+ * Conciliación de compromisos del presupuesto Meta (plan 09, §3.5; plan 13): deja los FUR de adjudicación (uno por paquete y
+ * proveedor ganador) y sus órdenes de compra y de servicio **al día con los ítems adjudicados**. La corre la confirmación del jefe
+ * de procura, solo sobre su paquete, dentro de su transacción y con el presupuesto bloqueado; es idempotente.
  *
- *  - Presupuesto sin aprobar: las órdenes nacen y se mantienen `PROVISIONAL` (se ven e imprimen; no se pagan ni se reciben).
- *  - Presupuesto aprobado (reasignación de un ítem cuya orden se anuló, D-12): la orden nace `REGISTRADO`.
+ *  - Solo emite con el presupuesto `APROBADO`, y las órdenes nacen `REGISTRADO`.
  *  - Una orden `REGISTRADO` o un FUR sin orden vigente no se tocan: sus ítems se consideran pedidos.
  */
 @Injectable()
@@ -173,17 +176,18 @@ export class ConciliarCompromisosService {
     private readonly ledger: InventarioLedger,
   ) {}
 
-  async conciliar(tx: Tx, ppto: PresupuestoBloqueado, user?: AuthUser): Promise<ResultadoConciliacion> {
-    const editable = ESTADOS_EDITABLES.includes(ppto.estado as EstadoPpto);
-    if (!editable && ppto.estado !== 'APROBADO') return { creados: [], actualizados: [], anulados: [], sin_cambio: 0 };
-    const estadoDoc: Ctx['estadoDoc'] = editable ? 'PROVISIONAL' : 'REGISTRADO';
+  /** `soloPaquete`: limita lo que se genera y revisa a ese paquete (0 o sin valor = todo el presupuesto). */
+  async conciliar(tx: Tx, ppto: PresupuestoBloqueado, user?: AuthUser, soloPaquete = 0): Promise<ResultadoConciliacion> {
+    if (ppto.estado !== 'APROBADO') return { creados: [], actualizados: [], anulados: [], sin_cambio: 0 };
+    const estadoDoc: Ctx['estadoDoc'] = 'REGISTRADO';
     const q = sqlTag(this.sql);
 
     // 1) FUR de adjudicación vigentes y qué ítems están ya pedidos por cualquier FUR vigente.
-    const furs = await q.rows<FurExistente>({ id: I, numero: T, id_fase: IN, id_cotizacion: IN }, tx)`
-      SELECT id, numero::text AS numero, id_fase, id_cotizacion_ganadora AS id_cotizacion
+    const furs = await q.rows<FurExistente>({ id: I, numero: T, id_paquete: IN, id_fase: IN, id_cotizacion: IN }, tx)`
+      SELECT id, numero::text AS numero, id_ppto_paquete AS id_paquete, id_fase, id_cotizacion_ganadora AS id_cotizacion
         FROM requerimiento
        WHERE id_ppto_principal = ${ppto.id}::int AND origen::text = 'PPTO_ADJUDICACION' AND estado::text NOT IN ('ANULADO', 'RECHAZADO')
+         AND (${soloPaquete}::int = 0 OR id_ppto_paquete = ${soloPaquete}::int)
        ORDER BY id FOR UPDATE`;
     const idsFur = furs.map((f) => f.id);
     const docs = idsFur.length
@@ -211,16 +215,18 @@ export class ConciliarCompromisosService {
         JOIN "ppto_DetalleItems" i ON i.id = rd.id_ppto_item
         JOIN "ppto_DetalleFasesCate" c ON c.id = i.id_detalle_categoria
         JOIN "ppto_DetalleFases" f ON f."IdPresupuestoDetalle" = c."IdPresupuestoDetalle"
-       WHERE i."IdPresupuesto" = ${ppto.codigo}::text AND f."IdPresupuesto" = ${ppto.codigo}::text`;
+       WHERE i."IdPresupuesto" = ${ppto.codigo}::text AND f."IdPresupuesto" = ${ppto.codigo}::text
+         -- Plan 13 (RN-19): una línea de adjudicación liberada (cantidad aprobada 0) ya no pide su ítem.
+         AND NOT (r.origen::text = 'PPTO_ADJUDICACION' AND COALESCE(rd.cantidad_aprobada, rd.cantidad) = 0)`;
     const bloqueados = new Set(pedidos.filter((p) => !idsConciliables.has(p.id_requerimiento)).map((p) => p.id_ppto_item));
     const faseDeItem = new Map(pedidos.map((p) => [p.id_ppto_item, p.id_detalle_fase]));
 
     // 2) Lo que debería existir: ítems adjudicados con cantidad, que ningún otro FUR ya pide.
     const filasTodas = (
       await q.rows<FilaDeseada>(DESEADA_SPEC, tx)`
-      SELECT i.id AS id_item, f.id AS id_detalle_fase, m.id AS id_fase_maestra,
+      SELECT i.id AS id_item, i.id_paquete, pq.nombre::text AS paquete, f.id AS id_detalle_fase, m.id AS id_fase_maestra,
              COALESCE(m."FaseProyecto", f."IdpptoFase", 'Fase #' || f.id::text)::text AS fase, c.id AS id_subfase,
-             i.id_producto, p.codigo::text AS codigo, p.tipo_producto::text AS tipo_producto, p.id_categoria,
+             i.id_producto, p.codigo::text AS codigo, p.tipo_producto::text AS tipo_producto, COALESCE(pq.id_categoria, p.id_categoria) AS id_categoria,
              i."Cantidad"::text AS cantidad, COALESCE(i."CostoUnitarioMeta", i."CostoUnitario")::text AS costo_unitario, g.precio_unitario::text AS precio,
              g.plazo_entrega_dias AS g_plazo, g.marca_modelo::text AS g_marca, g.observaciones AS g_obs,
              q.id AS id_cotizacion, q.id_proveedor, COALESCE(a."NombreComercial", a."Anexo")::text AS proveedor,
@@ -233,10 +239,12 @@ export class ConciliarCompromisosService {
         JOIN "ppto_DetalleFases" f ON f."IdPresupuestoDetalle" = c."IdPresupuestoDetalle"
         LEFT JOIN "ppto_Fases" m ON m."IdpptoFase" = f."IdpptoFase"
         JOIN producto p ON p.id = i.id_producto
+        LEFT JOIN ppto_paquete pq ON pq.id = i.id_paquete
         JOIN ppto_cotizacion_detalle g ON g.id = i.id_ppto_cot_detalle_ganadora
         JOIN ppto_cotizacion q ON q.id = g.id_cotizacion
         JOIN anexos a ON a.id = q.id_proveedor
        WHERE i."IdPresupuesto" = ${ppto.codigo}::text AND f."IdPresupuesto" = ${ppto.codigo}::text AND i."Cantidad" > 0
+         AND (${soloPaquete}::int = 0 OR i.id_paquete = ${soloPaquete}::int)
        ORDER BY f.id, q.id, c.id, i."Orden", i.id`
     ).filter((f) => !bloqueados.has(f.id_item));
     // Versiones (plan 09, §3.7): lo que las versiones anteriores ya pidieron con órdenes registradas no se vuelve a pedir; si el ítem
@@ -254,6 +262,7 @@ export class ConciliarCompromisosService {
       if (!cabeceras.has(f.id_cotizacion)) cabeceras.set(f.id_cotizacion, cabeceraDe(f));
       return {
         idItem: f.id_item,
+        idPaquete: f.id_paquete,
         idDetalleFase: f.id_detalle_fase,
         idFaseMaestra: f.id_fase_maestra,
         idProveedor: f.id_proveedor,
@@ -271,7 +280,7 @@ export class ConciliarCompromisosService {
       };
     });
     const infoFila = new Map(filas.map((f) => [f.id_item, f]));
-    // Un grupo = fase + proveedor + condiciones de la cotización (plan 12, C-1): las cotizaciones del grupo se funden en una cabecera.
+    // Un grupo = paquete + proveedor + condiciones de la cotización (plan 12, C-1): las cotizaciones del grupo se funden en una cabecera.
     const grupos = agruparDeseados(deseados, (idCot) => cabeceras.get(idCot)!);
 
     // 3) Lo que ya existe, con la misma huella.
@@ -296,7 +305,7 @@ export class ConciliarCompromisosService {
       const cab = fur.id_cotizacion === null ? undefined : cabCopias.get(fur.id_cotizacion);
       const lineas = lineasEx.filter((l) => l.id_requerimiento === fur.id);
       const primeraFase = lineas.map((l) => (l.id_ppto_item === null ? undefined : faseDeItem.get(l.id_ppto_item))).find((x) => x !== undefined) ?? 0;
-      const base = claveGrupo(fur.id_fase, cab?.idProveedor ?? 0, primeraFase);
+      const base = claveGrupo(fur.id_paquete, fur.id_fase, cab?.idProveedor ?? 0, primeraFase);
       const clave = cab ? claveCompleta(base, cab) : base;
       const firma = cab
         ? firmaGrupo(
@@ -355,8 +364,8 @@ export class ConciliarCompromisosService {
    */
   async anularProvisionales(tx: Tx, ppto: PresupuestoBloqueado, motivo: string): Promise<number> {
     const q = sqlTag(this.sql);
-    const furs = await q.rows<FurExistente>({ id: I, numero: T, id_fase: IN, id_cotizacion: IN }, tx)`
-      SELECT id, numero::text AS numero, id_fase, id_cotizacion_ganadora AS id_cotizacion
+    const furs = await q.rows<FurExistente>({ id: I, numero: T, id_paquete: IN, id_fase: IN, id_cotizacion: IN }, tx)`
+      SELECT id, numero::text AS numero, id_ppto_paquete AS id_paquete, id_fase, id_cotizacion_ganadora AS id_cotizacion
         FROM requerimiento
        WHERE id_ppto_principal = ${ppto.id}::int AND origen::text = 'PPTO_ADJUDICACION' AND estado::text NOT IN ('ANULADO', 'RECHAZADO')
        ORDER BY id FOR UPDATE`;
@@ -394,6 +403,40 @@ export class ConciliarCompromisosService {
     return cerradas.length;
   }
 
+  /**
+   * Cambiar de proveedor un paquete confirmado empieza por anular su orden (RN-19). Lo que el FUR de adjudicación conserva de esa
+   * orden retendría sus ítems como pedidos, así que antes de emitir la orden nueva: el FUR sin ninguna orden vigente se anula, y en
+   * el que conserva otra orden (bienes y servicios van aparte) las líneas anuladas quedan en cantidad aprobada 0, sin saldo.
+   */
+  async liberarFursSinOrden(tx: Tx, ppto: PresupuestoBloqueado, idPaquete: number, motivo: string): Promise<number> {
+    const q = sqlTag(this.sql);
+    const furs = await q.rows<FurExistente>({ id: I, numero: T, id_paquete: IN, id_fase: IN, id_cotizacion: IN }, tx)`
+      SELECT r.id, r.numero::text AS numero, r.id_ppto_paquete AS id_paquete, r.id_fase, r.id_cotizacion_ganadora AS id_cotizacion
+        FROM requerimiento r
+       WHERE r.id_ppto_principal = ${ppto.id}::int AND r.origen::text = 'PPTO_ADJUDICACION' AND r.estado::text NOT IN ('ANULADO', 'RECHAZADO')
+         AND (r.id_ppto_paquete = ${idPaquete}::int OR EXISTS (SELECT 1 FROM requerimiento_detalle rd JOIN "ppto_DetalleItems" i ON i.id = rd.id_ppto_item
+                                                              WHERE rd.id_requerimiento = r.id AND i.id_paquete = ${idPaquete}::int))
+         AND EXISTS (SELECT 1 FROM "documentosOrigen" d WHERE d.id_requerimiento = r.id)
+         AND NOT EXISTS (SELECT 1 FROM "documentosOrigen" d WHERE d.id_requerimiento = r.id AND d.estado::text <> 'ANULADO')
+       ORDER BY r.id FOR UPDATE`;
+    for (const f of furs) await this.anularFur(tx, ppto, f, [], motivo);
+    await q.run(tx)`
+      UPDATE requerimiento_detalle rd SET cantidad_aprobada = 0
+        FROM requerimiento r, "ppto_DetalleItems" i
+       WHERE r.id = rd.id_requerimiento AND r.id_ppto_principal = ${ppto.id}::int AND r.origen::text = 'PPTO_ADJUDICACION'
+         AND r.estado::text NOT IN ('ANULADO', 'RECHAZADO') AND i.id = rd.id_ppto_item AND i.id_paquete = ${idPaquete}::int
+         AND EXISTS (SELECT 1 FROM "ordenCompraDetalle" od WHERE od.id_requerimiento_detalle = rd.id)
+         AND NOT EXISTS (SELECT 1 FROM "ordenCompraDetalle" od JOIN "documentosOrigen" d ON d.id = od.id_orden_compra
+                          WHERE od.id_requerimiento_detalle = rd.id AND d.estado::text <> 'ANULADO')`;
+    return furs.length;
+  }
+
+  /** La fase que se informa de un grupo: la suya si es una sola. */
+  private faseDelGrupo(ctx: Ctx, g: GrupoDeseado<CabeceraCotizacion>): string {
+    const fases = new Set(g.items.map((i) => ctx.infoFila.get(i.idItem)!.fase));
+    return fases.size === 1 ? [...fases][0] : 'VARIAS FASES';
+  }
+
   // ------------------------------------------------------------- crear
 
   private async crearFur(ctx: Ctx, g: GrupoDeseado<CabeceraCotizacion>): Promise<CompromisoGenerado> {
@@ -401,15 +444,17 @@ export class ConciliarCompromisosService {
     const q = sqlTag(this.sql);
     const trab = await ctx.trabajador();
     const cab = g.cabecera;
-    const fase = ctx.infoFila.get(g.items[0].idItem)!.fase;
+    const fase = this.faseDelGrupo(ctx, g);
+    const paquete = ctx.infoFila.get(g.items[0].idItem)!.paquete;
     const numero = await this.ledger.siguienteNumero(tx, 'FUR');
-    const justificacion = `[${ppto.codigo}] Compra adjudicada · Fase: ${fase} · Proveedor: ${cab.proveedor ?? cab.idProveedor}`;
+    const origen = paquete ? `Categoría: ${paquete}` : `Fase: ${fase}`;
+    const justificacion = `[${ppto.codigo}] Compra adjudicada · ${origen} · Proveedor: ${cab.proveedor ?? cab.idProveedor}`;
     const [fur] = await q.rows<{ id: number }>({ id: I }, tx)`
       INSERT INTO requerimiento (numero, fecha, id_centro_costo, id_fase, id_solicitante, justificacion, estado, id_aprobador, fecha_aprobacion,
-                                 tipo, comentario_adjudicacion, id_ppto_principal, origen)
+                                 tipo, comentario_adjudicacion, id_ppto_principal, origen, id_ppto_paquete)
       VALUES (${numero}::text, ${hoy}::date, ${ppto.id_centro_costo ?? 0}::int, NULLIF(${g.idFaseMaestra ?? 0}::int, 0), ${trab}::int,
               ${justificacion}::text, 'APROBADO', ${trab}::int, now(), 'COMPRA', ${`Adjudicado desde el presupuesto ${ppto.codigo}`}::text,
-              ${ppto.id}::int, 'PPTO_ADJUDICACION')
+              ${ppto.id}::int, 'PPTO_ADJUDICACION', NULLIF(${g.idPaquete ?? 0}::int, 0))
       RETURNING id`;
     const idFur = fur.id;
     const comentario = `Generado desde el presupuesto ${ppto.codigo}`;
@@ -500,7 +545,7 @@ export class ConciliarCompromisosService {
     const { tx, ppto } = ctx;
     const q = sqlTag(this.sql);
     const cab = g.cabecera;
-    const fase = ctx.infoFila.get(g.items[0].idItem)!.fase;
+    const fase = this.faseDelGrupo(ctx, g);
     // Un FUR sin cotización copiada (datos incompletos) la recibe ahora.
     const idCopia = fur.id_cotizacion ?? (await this.copiarCotizacion(tx, fur.id, cab));
     if (fur.id_cotizacion === null) await q.run(tx)`UPDATE requerimiento SET id_cotizacion_ganadora = ${idCopia}::int WHERE id = ${fur.id}::int`;

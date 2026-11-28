@@ -1,6 +1,7 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { AlmacenSql, I, IN, T, TN, sqlTag, type Tx } from '../../almacen/shared/almacen-sql.js';
 import { csv } from '../../almacen/shared/oc-saldos.js';
+import { coberturaPorOrigen } from '../compromisos/cobertura-origen.js';
 
 /**
  * Lecturas de SQL que comparten las cotizaciones y la adjudicación del presupuesto Meta (plan 09).
@@ -150,26 +151,6 @@ export async function subpartidaPresupuesto(sql: AlmacenSql, codigoPpto: string,
   return s;
 }
 
-/** Ítems de una subpartida del presupuesto (con producto y ganador actual), en el orden del presupuesto. */
-export async function itemsDeSubpartida(sql: AlmacenSql, codigoPpto: string, idSubpartida: number, tx?: Tx): Promise<ItemDeFase[]> {
-  const q = sqlTag(sql);
-  return q.rows<ItemDeFase>(ITEM_SPEC, tx)`
-    SELECT i.id, i."Item"::text AS numero, c.id AS id_subfase,
-           COALESCE((SELECT fc."Descripcion" FROM "ppto_FasesCategorias" fc WHERE fc."IdpptoFaseCategoria" = c."IdpptoFaseCategoria" LIMIT 1),
-                    'Subfase #' || c.id::text)::text AS subfase,
-           i.id_producto, p.codigo::text AS codigo, p.descripcion::text AS descripcion, COALESCE(u.simbolo, u.codigo)::text AS unidad,
-           p.tipo_producto::text AS tipo_producto, i."Cantidad"::text AS cantidad, COALESCE(i."CostoUnitarioMeta", i."CostoUnitario")::text AS costo_unitario,
-           i."CostoTotalMeta"::text AS costo_total, i.id_ppto_cot_detalle_ganadora AS id_cot_detalle_ganadora,
-           i.adjudicado_por::text AS adjudicado_por, i.fecha_adjudicacion::text AS fecha_adjudicacion,
-           i.comentario_adjudicacion
-      FROM "ppto_DetalleItems" i
-      JOIN "ppto_DetalleFasesCate" c ON c.id = i.id_detalle_categoria
-      JOIN producto p ON p.id = i.id_producto
-      JOIN unidad_medida u ON u.id = i.id_unidad_medida
-     WHERE c.id = ${idSubpartida}::int AND c."IdPresupuesto" = ${codigoPpto}::text AND i."IdPresupuesto" = ${codigoPpto}::text
-     ORDER BY i."Orden", i.id`;
-}
-
 /** FUR y documento que ya nacieron de un ítem. */
 export interface CompromisoItem {
   id_ppto_item: number;
@@ -220,4 +201,69 @@ export async function compromisosDeItems(sql: AlmacenSql, ids: number[], tx?: Tx
 /** Ítem con una orden de compra o de servicio registrada (vigente): no cambia de proveedor ni se edita su cotización. */
 export function estaCubierto(c: CompromisoItem | undefined): boolean {
   return c?.estado_documento === 'REGISTRADO';
+}
+
+export interface PaquetePresupuesto {
+  id: number;
+  nombre: string;
+  modalidad: string;
+  id_categoria: number | null;
+  id_cotizacion_propuesta: number | null;
+}
+
+/** El paquete de procura debe ser del presupuesto: 400 si no existe o es de otro. */
+export async function paquetePresupuesto(sql: AlmacenSql, idPresupuesto: number, idPaquete: number, tx?: Tx): Promise<PaquetePresupuesto> {
+  const q = sqlTag(sql);
+  const [p] = await q.rows<PaquetePresupuesto>({ id: I, nombre: T, modalidad: T, id_categoria: IN, id_cotizacion_propuesta: IN }, tx)`
+    SELECT id, nombre::text AS nombre, modalidad::text AS modalidad, id_categoria, id_cotizacion_propuesta
+      FROM ppto_paquete WHERE id = ${idPaquete}::int AND id_presupuesto = ${idPresupuesto}::int`;
+  if (!p) throw new BadRequestException(`El paquete ${idPaquete} no pertenece al presupuesto`);
+  return p;
+}
+
+/** Ítems de un paquete (con producto, subfase y ganador actual), en el orden del presupuesto. */
+export async function itemsDePaquete(sql: AlmacenSql, codigoPpto: string, idPaquete: number, tx?: Tx): Promise<ItemDeFase[]> {
+  const q = sqlTag(sql);
+  return q.rows<ItemDeFase>(ITEM_SPEC, tx)`
+    SELECT i.id, i."Item"::text AS numero, c.id AS id_subfase,
+           COALESCE((SELECT fc."Descripcion" FROM "ppto_FasesCategorias" fc WHERE fc."IdpptoFaseCategoria" = c."IdpptoFaseCategoria" LIMIT 1),
+                    'Subfase #' || c.id::text)::text AS subfase,
+           i.id_producto, p.codigo::text AS codigo, p.descripcion::text AS descripcion, COALESCE(u.simbolo, u.codigo)::text AS unidad,
+           p.tipo_producto::text AS tipo_producto, i."Cantidad"::text AS cantidad, COALESCE(i."CostoUnitarioMeta", i."CostoUnitario")::text AS costo_unitario,
+           i."CostoTotalMeta"::text AS costo_total, i.id_ppto_cot_detalle_ganadora AS id_cot_detalle_ganadora,
+           i.adjudicado_por::text AS adjudicado_por, i.fecha_adjudicacion::text AS fecha_adjudicacion,
+           i.comentario_adjudicacion
+      FROM "ppto_DetalleItems" i
+      JOIN "ppto_DetalleFasesCate" c ON c.id = i.id_detalle_categoria
+      JOIN producto p ON p.id = i.id_producto
+      JOIN unidad_medida u ON u.id = i.id_unidad_medida
+     WHERE i.id_paquete = ${idPaquete}::int AND i."IdPresupuesto" = ${codigoPpto}::text
+     ORDER BY c.id, i."Orden", i.id`;
+}
+
+/**
+ * Ítems que ya no se cotizan ni cambian de proveedor: tienen una orden registrada, o una versión anterior ya pidió toda su cantidad
+ * con órdenes registradas (plan 09, §3.7).
+ */
+export async function itemsCubiertos(
+  sql: AlmacenSql,
+  codigoPpto: string,
+  items: ReadonlyArray<{ id: number; cantidad: string | number }>,
+  tx?: Tx,
+): Promise<Set<number>> {
+  if (items.length === 0) return new Set();
+  const compromisos = await compromisosDeItems(
+    sql,
+    items.map((i) => i.id),
+    tx,
+  );
+  const cobertura = await coberturaPorOrigen(sql, codigoPpto, tx);
+  return new Set(
+    items
+      .filter((i) => {
+        const cantidad = Number(i.cantidad);
+        return estaCubierto(compromisos.get(i.id)) || (cantidad > 0 && (cobertura.get(i.id)?.cantidad ?? 0) >= cantidad - 0.005);
+      })
+      .map((i) => i.id),
+  );
 }

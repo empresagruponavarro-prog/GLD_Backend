@@ -1,4 +1,4 @@
-import { armarAdjudicado, importes, type FilaAdjudicado } from './adjudicado.js';
+import { armarAdjudicado, armarAdjudicadoPorPaquete, importes, type FilaAdjudicado, type PaqueteDelAdjudicado } from './adjudicado.js';
 
 const fila = (o: Partial<FilaAdjudicado>): FilaAdjudicado => ({
   id_fase: 1,
@@ -68,3 +68,44 @@ describe('armarAdjudicado', () => {
     expect(armarAdjudicado([])).toMatchObject({ fases: [], totales: { meta: 0, adjudicado: 0, diferencia: 0, diferencia_pct: null }, items_total: 0 });
   });
 });
+
+describe('armarAdjudicadoPorPaquete (plan 13, R-11)', () => {
+  const paquete = (id: number, extra: Partial<PaqueteDelAdjudicado> = {}): PaqueteDelAdjudicado => ({
+    id,
+    codigo: `PQ-0${id}`,
+    nombre: `PAQUETE ${id}`,
+    orden: id,
+    modalidad: 'COTIZA',
+    propuesta: false,
+    ...extra,
+  });
+  const filas = [
+    { ...fila({ id_item: 1, id_fase: 1, cantidad: 10, pu_meta: 5, pu_adjudicado: 4.5, proveedor: 'A' }), id_paquete: 1 },
+    { ...fila({ id_item: 2, id_fase: 2, cantidad: 2, pu_meta: 15, pu_adjudicado: 16, proveedor: 'A' }), id_paquete: 1 },
+    { ...fila({ id_item: 3, cantidad: 1, pu_meta: 100 }), id_paquete: 2 },
+    { ...fila({ id_item: 4, cantidad: 1, pu_meta: 40 }), id_paquete: 3 },
+    { ...fila({ id_item: 5, cantidad: 1, pu_meta: 7 }), id_paquete: null },
+  ];
+  const r = armarAdjudicadoPorPaquete(filas, [paquete(2, { modalidad: 'PERSONAL_PROPIO' }), paquete(1), paquete(3, { propuesta: true })]);
+
+  it('agrupa por paquete en su orden, con proveedores y estado; lo suelto va al final', () => {
+    expect(r.paquetes.map((p) => [p.paquete, p.estado, p.proveedores])).toEqual([
+      ['PAQUETE 1', 'ADJUDICADO', ['A']],
+      ['PAQUETE 2', 'NO_COTIZA', []],
+      ['PAQUETE 3', 'POR_CONFIRMAR', []],
+      ['SIN PAQUETE', 'SIN_ADJUDICAR', []],
+    ]);
+    expect(r.paquetes[0]).toMatchObject({ meta: 80, adjudicado: 77, diferencia: -3 });
+  });
+
+  it('lo que no se cotiza y lo no confirmado vale su Meta', () => {
+    expect(r.paquetes[1].items[0]).toMatchObject({ estado: 'NO_COTIZA', adjudicado: 100, diferencia: 0 });
+    expect(r.paquetes[2].items[0]).toMatchObject({ estado: 'POR_CONFIRMAR', adjudicado: 40 });
+    expect(r).toMatchObject({ items_total: 5, items_adjudicados: 2, items_sin_adjudicar: 2, items_no_cotizan: 1 });
+  });
+
+  it('el total es el mismo que con el quiebre por fase (CF-09)', () => {
+    expect(r.totales).toEqual(armarAdjudicado(filas).totales);
+  });
+});
+
