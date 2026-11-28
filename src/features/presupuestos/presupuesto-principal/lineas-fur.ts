@@ -1,3 +1,5 @@
+import type { Modalidad } from '../procura/shared/paquetes.js';
+
 /** Ítem del presupuesto tal como llega de `ppto_DetalleItems`. */
 export interface ItemPresupuesto {
   /** `ppto_DetalleItems.id` (opcional: lo usa la exclusión de ítems ya pedidos). */
@@ -60,24 +62,35 @@ export interface LineaPedida {
 }
 
 /**
- * Separa los ítems que «Generar FURs» todavía puede pedir de los que no (plan 09): quedan fuera el que ya tiene un proveedor
- * ganador (sus FUR y órdenes los genera la adjudicación) y el que ya está en una línea de un FUR vigente. Como una línea de
- * «Generar FURs» puede juntar varios ítems (mismo producto y subfase) pero guarda uno solo, también queda fuera todo ítem con
- * el mismo producto y subfase de una línea de ese tipo.
+ * Separa los ítems que «Generar FURs» todavía puede pedir de los que no:
+ *  - `excluidos` (plan 09): ya tiene un proveedor ganador (sus FUR y órdenes los genera la adjudicación) o está en una línea de
+ *    un FUR vigente. Como una línea de «Generar FURs» puede juntar varios ítems (mismo producto y subfase) pero guarda uno solo,
+ *    también queda fuera todo ítem con el mismo producto y subfase de una línea de ese tipo.
+ *  - `deProcura` (plan 13, RN-21): si el presupuesto ya tiene paquetes, los ítems de un paquete que se cotiza y los que están sin
+ *    paquete los pide Procura. Los de personal propio u otra área siguen aquí. Sin paquetes no se aparta nada.
  */
-export function separarItemsPedidos<T extends ItemPresupuesto & { id: number; id_ppto_cot_detalle_ganadora?: number | null }>(
+export function separarItemsPedidos<
+  T extends ItemPresupuesto & { id: number; id_ppto_cot_detalle_ganadora?: number | null; id_paquete?: number | null },
+>(
   items: readonly T[],
   pedidas: readonly LineaPedida[],
-): { libres: T[]; excluidos: T[] } {
+  modalidades: ReadonlyMap<number, Modalidad> = new Map(),
+): { libres: T[]; excluidos: T[]; deProcura: T[] } {
   const porItem = new Set(pedidas.filter((l) => l.id_ppto_item !== null).map((l) => l.id_ppto_item));
   const porPar = new Set(
     pedidas.filter((l) => !l.deAdjudicacion && l.id_ppto_item !== null && l.id_ppto_detalle_categoria !== null).map((l) => `${l.id_producto}|${l.id_ppto_detalle_categoria}`),
   );
+  const loPideProcura = (it: T): boolean => {
+    if (modalidades.size === 0) return false;
+    const modalidad = modalidades.get(it.id_paquete ?? 0);
+    return modalidad === undefined || modalidad === 'COTIZA';
+  };
   const libres: T[] = [];
   const excluidos: T[] = [];
+  const deProcura: T[] = [];
   for (const it of items) {
-    const fuera = (it.id_ppto_cot_detalle_ganadora ?? null) !== null || porItem.has(it.id) || porPar.has(`${it.id_producto}|${it.id_detalle_categoria}`);
-    (fuera ? excluidos : libres).push(it);
+    const pedido = (it.id_ppto_cot_detalle_ganadora ?? null) !== null || porItem.has(it.id) || porPar.has(`${it.id_producto}|${it.id_detalle_categoria}`);
+    (pedido ? excluidos : loPideProcura(it) ? deProcura : libres).push(it);
   }
-  return { libres, excluidos };
+  return { libres, excluidos, deProcura };
 }

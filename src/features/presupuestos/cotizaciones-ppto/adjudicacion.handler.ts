@@ -4,7 +4,7 @@ import { exigirTrabajadorVinculado, trabajadorDelUsuario } from '../../../platfo
 import { DB, type Database } from '../../../prisma/prisma.module.js';
 import { AlmacenSql, B, I, sqlTag } from '../../almacen/shared/almacen-sql.js';
 import { ConciliarCompromisosService } from '../compromisos/conciliar-compromisos.service.js';
-import { modoCotizacion } from './adjudicacion.js';
+import { exigirPresupuestoAprobado } from '../procura/shared/estado-paquete.js';
 import { aplicarAdjudicacion } from './aplicar-adjudicacion.js';
 import { comentarioConMarca, exigirCotizacionesSuficientes, yaGanaLaSubpartida } from './cotizaciones-suficientes.js';
 import { bloquearPresupuesto, itemsDeSubpartida, subpartidaPresupuesto } from './contexto-ppto.js';
@@ -27,7 +27,7 @@ export class AdjudicacionHandler {
     const r = await this.db.transaction(async (tx) => {
       const q = sqlTag(this.sql);
       const ppto = await bloquearPresupuesto(this.sql, tx, idPresupuesto);
-      modoCotizacion(ppto.estado);
+      exigirPresupuestoAprobado(ppto.estado);
       const subpartida = await subpartidaPresupuesto(this.sql, ppto.codigo, dto.id_detalle_categoria, tx);
       const items = (await itemsDeSubpartida(this.sql, ppto.codigo, subpartida.id, tx)).filter((i) => Number(i.cantidad) > 0);
 

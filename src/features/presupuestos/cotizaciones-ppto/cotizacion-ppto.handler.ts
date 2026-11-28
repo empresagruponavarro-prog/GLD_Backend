@@ -20,7 +20,8 @@ import {
 import { ConciliarCompromisosService, type ResultadoConciliacion } from '../compromisos/conciliar-compromisos.service.js';
 import { aplicarAdjudicacion, type CambioAdjudicacion } from './aplicar-adjudicacion.js';
 import { comentarioConMarca, condicionesSugeridas, exigirCotizacionesSuficientes, yaGanaLaSubpartida } from './cotizaciones-suficientes.js';
-import { cantidadCompleta, modoCotizacion, validarLineasCotizacion } from './adjudicacion.js';
+import { cantidadCompleta, validarLineasCotizacion } from './adjudicacion.js';
+import { exigirPresupuestoAprobado } from '../procura/shared/estado-paquete.js';
 import {
   bloquearPresupuesto,
   compromisosDeItems,
@@ -308,14 +309,14 @@ export class CotizacionPptoHandler {
     const { id, compromisos } = await this.db.transaction(async (tx) => {
       const q = sqlTag(this.sql);
       const ppto = await bloquearPresupuesto(this.sql, tx, idPresupuesto);
-      const modo = modoCotizacion(ppto.estado);
+      exigirPresupuestoAprobado(ppto.estado);
       await this.validarProveedor(tx, dto.id_proveedor);
       const sub = await subpartidaPresupuesto(this.sql, ppto.codigo, dto.id_detalle_categoria, tx);
       const [dup] = await q.rows<{ id: number }>({ id: I }, tx)`
         SELECT id FROM ppto_cotizacion WHERE id_detalle_categoria = ${sub.id}::int AND id_proveedor = ${dto.id_proveedor}::int`;
       if (dup) throw new ConflictException('Ese proveedor ya tiene una cotización en esta subpartida; edite la existente');
       const { items, lineas } = await this.reprorrateo.prorratear(tx, ppto, sub.id, dto.total);
-      validarLineasCotizacion(lineas, items, modo);
+      validarLineasCotizacion(lineas, items);
 
       const numero = await this.ledger.siguienteNumero(tx, 'COT');
       const [cot] = await q.rows<{ id: number }>({ id: I }, tx)`
@@ -344,7 +345,7 @@ export class CotizacionPptoHandler {
     const compromisos = await this.db.transaction(async (tx) => {
       const q = sqlTag(this.sql);
       const ppto = await bloquearPresupuesto(this.sql, tx, idPresupuesto);
-      const modo = modoCotizacion(ppto.estado);
+      exigirPresupuestoAprobado(ppto.estado);
       const [actual] = await q.rows<{ id: number; id_proveedor: number; id_detalle_categoria: number | null; total_global: string }>(
         { id: I, id_proveedor: I, id_detalle_categoria: IN, total_global: T },
         tx,
@@ -367,7 +368,7 @@ export class CotizacionPptoHandler {
         if (dup) throw new ConflictException('Ese proveedor ya tiene una cotización en esta subpartida');
       }
       const prorrateo = dto.total !== undefined ? await this.reprorrateo.prorratear(tx, ppto, actual.id_detalle_categoria, dto.total) : null;
-      if (prorrateo) validarLineasCotizacion(prorrateo.lineas, prorrateo.items, modo);
+      if (prorrateo) validarLineasCotizacion(prorrateo.lineas, prorrateo.items);
 
       await q.run(tx)`
         UPDATE ppto_cotizacion SET
@@ -409,7 +410,7 @@ export class CotizacionPptoHandler {
     const compromisos = await this.db.transaction(async (tx) => {
       const q = sqlTag(this.sql);
       const ppto = await bloquearPresupuesto(this.sql, tx, idPresupuesto);
-      modoCotizacion(ppto.estado);
+      exigirPresupuestoAprobado(ppto.estado);
       const [cot] = await q.rows<{ id: number }>({ id: I }, tx)`
         SELECT id FROM ppto_cotizacion WHERE id = ${id}::int AND id_presupuesto = ${idPresupuesto}::int FOR UPDATE`;
       if (!cot) throw new NotFoundException(`Cotización ${id} no encontrada en el presupuesto ${idPresupuesto}`);

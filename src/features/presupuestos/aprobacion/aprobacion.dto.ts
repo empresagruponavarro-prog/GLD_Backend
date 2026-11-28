@@ -11,7 +11,7 @@ export class ProblemaPresupuestoDto {
 }
 
 export class BloqueoAprobacionDto {
-  @ApiProperty({ enum: ['YA_APROBADO', 'ANULADO', 'SIN_CENTRO_COSTO', 'OTRO_PRINCIPAL', 'SIN_PRINCIPAL', 'ITEMS_SIN_ADJUDICAR', 'COMPROMISO_EN_CONFLICTO'] }) codigo: string;
+  @ApiProperty({ enum: ['YA_APROBADO', 'ANULADO', 'SIN_CENTRO_COSTO', 'OTRO_PRINCIPAL', 'SIN_PRINCIPAL', 'COMPROMISO_EN_CONFLICTO'] }) codigo: string;
   @ApiProperty() mensaje: string;
 }
 

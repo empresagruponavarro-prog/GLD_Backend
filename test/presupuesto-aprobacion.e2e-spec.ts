@@ -8,7 +8,6 @@ import { App } from 'supertest/types';
 import { aDia, deDia, lunesDe } from '../src/features/operaciones-obra/shared/control-avance/calendario.js';
 import { hoyLima } from '../src/features/operaciones-obra/shared/obra-shared.js';
 import { apiConSesion, borrarUsuarioE2E, crearUsuarioE2E } from './helpers/sesion.js';
-import { aprobarE2E } from './helpers/aprobacion.js';
 import { AppModule } from './../src/app.module.js';
 
 /**
@@ -221,8 +220,8 @@ describe('Aprobación del presupuesto (e2e)', () => {
       const { body } = await api().get('/presupuestos/E2E-GRP-P1/validacion').expect(200);
       expect(body.puede_aprobar).toBe(false);
       expect(body.tipo).toBe('Principal');
-      // Plan 09 (D-11): además de lo incompleto, los ítems sin proveedor ganador bloquean la aprobación.
-      expect(body.bloqueos.map((b: { codigo: string }) => b.codigo)).toEqual(['ITEMS_SIN_ADJUDICAR']);
+      // Plan 13: que falten proveedores ya no es un bloqueo.
+      expect(body.bloqueos).toEqual([]);
       expect(body.problemas.map((p: { codigo: string }) => p.codigo).sort()).toEqual(['CATEGORIA_SIN_ITEMS', 'FASE_SIN_CATEGORIAS', 'ITEM_VACIO']);
       expect(body.resumen).toMatchObject({ fases: 2, categorias: 3, items: 3 });
 
@@ -246,11 +245,18 @@ describe('Aprobación del presupuesto (e2e)', () => {
       expect(v.problemas.map((p: { codigo: string }) => p.codigo)).toEqual(['FASE_SIN_CATEGORIAS']);
     });
 
-    it('quitada la fase manual, el presupuesto queda completo y solo falta adjudicar sus ítems', async () => {
+    it('quitada la fase manual, el presupuesto queda completo y se puede aprobar sin proveedores (plan 13)', async () => {
       await db.query(`delete from "ppto_DetalleFases" where "IdPresupuestoDetalle" = 'E2E-GRP-DF-E2E-GRP-P1-1'`);
       const v = (await api().get('/presupuestos/E2E-GRP-P1/validacion').expect(200)).body;
-      expect(v).toMatchObject({ puede_aprobar: false, problemas: [] });
-      expect(v.bloqueos.map((b: { codigo: string }) => b.codigo)).toEqual(['ITEMS_SIN_ADJUDICAR']);
+      expect(v).toMatchObject({ puede_aprobar: true, problemas: [], bloqueos: [] });
+    });
+
+    it('no se cotiza antes de aprobar (409 PRESUPUESTO_NO_APROBADO, plan 13)', async () => {
+      const res = await api()
+        .post(`/presupuestos/${idP1}/cotizaciones`)
+        .send({ id_detalle_categoria: 1, id_proveedor: 1, total: '10', fecha: '2026-11-28', moneda_id: 'PEN', forma_pago: 'CONTADO' })
+        .expect(409);
+      expect(res.body.codigo).toBe('PRESUPUESTO_NO_APROBADO');
     });
   });
 
@@ -263,7 +269,7 @@ describe('Aprobación del presupuesto (e2e)', () => {
     });
 
     it('aprueba y captura la estructura de la obra, con su monto, en la misma operación', async () => {
-      const { body } = await aprobarE2E(api(), db, 'E2E-GRP-P1');
+      const { body } = await api().post('/presupuestos/E2E-GRP-P1/aprobar').expect(200);
       expect(body).toMatchObject({
         id: idP1,
         id_presupuesto: 'E2E-GRP-P1',
@@ -272,6 +278,7 @@ describe('Aprobación del presupuesto (e2e)', () => {
         estructura: { capturada: true, partidas: 1, subpartidas: 1 },
       });
       expect(body.reemplaza).toBeUndefined();
+      expect(body.documentos_cerrados).toBe(0); // sin proveedores no se emite ninguna orden
 
       expect(await estadoDe('E2E-GRP-P1')).toEqual({ estado_ppto: 'APROBADO', legado: 'Aprobado' });
       const fila = (await db.query(`select aprobado_por, fecha_aprobacion from "ppto_Principal" where "IdPresupuesto" = 'E2E-GRP-P1'`)).rows[0];
@@ -288,6 +295,32 @@ describe('Aprobación del presupuesto (e2e)', () => {
       expect(await ccResumen(ccA)).toEqual({ presupuesto_estado: 'Aprobado', monto: '250.00' });
       const evento = (await db.query(`select titulo from obra_evento where id_centro_costo = $1 and tipo = 'ALTA'`, [ccA])).rows;
       expect(evento.map((e: { titulo: string }) => e.titulo)).toEqual([expect.stringContaining('E2E-GRP-P1 aprobado')]);
+    });
+
+    it('«Generar FURs» pide todo mientras no haya paquetes y deja a Procura lo que se cotiza (plan 13, RN-21)', async () => {
+      const preview = async () => (await api().get('/presupuestos/E2E-GRP-P1/furs-preview').expect(200)).body;
+      const sinPaquetes = await preview();
+      expect(sinPaquetes.items_en_procura).toBe(0);
+      expect(sinPaquetes.fases).toHaveLength(1);
+
+      const items = (await db.query(`select id from "ppto_DetalleItems" where "IdPresupuesto" = 'E2E-GRP-P1' order by id`)).rows.map((r: { id: number }) => r.id);
+      const paquete = async (codigo: string, modalidad: string) =>
+        (await db.query(`insert into ppto_paquete (id_presupuesto, codigo, nombre, modalidad) values ($1, $2, 'E2E PAQUETE', $3) returning id`, [idP1, codigo, modalidad])).rows[0].id as number;
+      const cotiza = await paquete('PQ-01', 'COTIZA');
+      const propio = await paquete('PQ-02', 'PERSONAL_PROPIO');
+      try {
+        await db.query(`update "ppto_DetalleItems" set id_paquete = $1 where id = $2`, [cotiza, items[0]]);
+        await db.query(`update "ppto_DetalleItems" set id_paquete = $1 where id = $2`, [propio, items[1]]);
+        const conPaquetes = await preview();
+        expect(conPaquetes.items_en_procura).toBe(1);
+        expect(conPaquetes.fases[0].items.map((i: { id_ppto_item: number }) => i.id_ppto_item)).toEqual([items[1]]);
+
+        await db.query(`update ppto_paquete set modalidad = 'COTIZA' where id = $1`, [propio]);
+        const res = await api().post('/presupuestos/E2E-GRP-P1/generar-furs').send({}).expect(400);
+        expect(res.body.message).toMatch(/los pide Procura/);
+      } finally {
+        await db.query(`delete from ppto_paquete where id_presupuesto = $1`, [idP1]);
+      }
     });
 
     it('aprobar de nuevo es un 409 y un estado aprobado ya no se cambia por PATCH', async () => {
@@ -314,7 +347,7 @@ describe('Aprobación del presupuesto (e2e)', () => {
     it('un adicional agrega sus partidas aparte, aunque la fase ya exista en el Principal (SP-14)', async () => {
       await crearPpto('E2E-GRP-A1', ccA, 'Adicional');
       await armar('E2E-GRP-A1', ccA, [{ fase: 'E2E-GRP-F1', cats: [{ cat: 'E2E-GRP-C4', items: [[4, 25]] }] }]);
-      const { body } = await aprobarE2E(api(), db, 'E2E-GRP-A1');
+      const { body } = await api().post('/presupuestos/E2E-GRP-A1/aprobar').expect(200);
       expect(body).toMatchObject({ tipo: 'Adicional', estado_ppto: 'APROBADO', estructura: { capturada: true, partidas: 1, subpartidas: 1 } });
 
       const ps = await partidas(ccA);
@@ -339,7 +372,7 @@ describe('Aprobación del presupuesto (e2e)', () => {
     it('aprueba igual, pero no captura la estructura y dice por qué', async () => {
       await crearPpto('E2E-GRP-P3', ccSin, 'Principal');
       await armar('E2E-GRP-P3', ccSin, [{ fase: 'E2E-GRP-F1', cats: [{ cat: 'E2E-GRP-C1', items: [[3, 10]] }] }]);
-      const { body } = await aprobarE2E(api(), db, 'E2E-GRP-P3');
+      const { body } = await api().post('/presupuestos/E2E-GRP-P3/aprobar').expect(200);
       expect(body.estado_ppto).toBe('APROBADO');
       expect(body.estructura).toMatchObject({ capturada: false, partidas: 0, subpartidas: 0 });
       expect(body.estructura.motivo).toMatch(/inicio y fin programado/);
@@ -372,7 +405,7 @@ describe('Aprobación del presupuesto (e2e)', () => {
     });
 
     it('al aprobar la versión, la anterior pasa a ANULADO y se reemplaza solo la estructura contractual', async () => {
-      const { body } = await aprobarE2E(api(), db, codigoV2);
+      const { body } = await api().post(`/presupuestos/${codigoV2}/aprobar`).expect(200);
       expect(body).toMatchObject({ tipo: 'Principal', estructura: { capturada: true, partidas: 1, subpartidas: 1 } });
       expect(body.reemplaza).toEqual({ id: idP1, id_presupuesto: 'E2E-GRP-P1' });
       expect((await estadoDe('E2E-GRP-P1')).estado_ppto).toBe('ANULADO');
@@ -401,7 +434,7 @@ describe('Aprobación del presupuesto (e2e)', () => {
 
       const res = await api().post(`/presupuestos/${codigoV2}/nueva-version`).expect(409);
       expect(res.body.message).toMatch(/avance.*adicional/);
-      const res2 = await aprobarE2E(api(), db, codigoV3, 409);
+      const res2 = await api().post(`/presupuestos/${codigoV3}/aprobar`).expect(409);
       expect(res2.body.message).toMatch(/avance/);
       expect((await estadoDe(codigoV3)).estado_ppto).toBe('EN_DESARROLLO');
       expect((await estadoDe(codigoV2)).estado_ppto).toBe('APROBADO');

@@ -5,7 +5,7 @@ import { toDecimalString, toVarchar } from '../../../platform/db/varchar-helpers
 import type { AuthUser } from '../../../platform/auth/jwt/auth-user.js';
 import { InventarioLedger } from '../../almacen/shared/inventario-ledger.js';
 import { DB, type Database } from '../../../prisma/prisma.module.js';
-import { AlmacenSql, B, I, IN, T, TN, sqlTag } from '../../almacen/shared/almacen-sql.js';
+import { AlmacenSql, B, I, IN, T, TN, sqlTag, type Tx } from '../../almacen/shared/almacen-sql.js';
 import { csv } from '../../almacen/shared/oc-saldos.js';
 import { preciosOferta, totalesCotizacion } from '../../requerimientos/shared/precios-oferta.js';
 import { claveMoneda, tcVigente } from '../../tesoreria/shared/tipo-cambio.js';
@@ -27,7 +27,7 @@ import type {
 import { armarComercial, type ItemComercialEntrada, type FaseMeta, type OfertaGanadora } from './comercial.js';
 import { conflictosPorOrigen } from '../compromisos/cobertura-origen.js';
 import { ConciliarCompromisosService } from '../compromisos/conciliar-compromisos.service.js';
-import { bloquearPresupuesto, itemsSinAdjudicar } from '../cotizaciones-ppto/contexto-ppto.js';
+import { bloquearPresupuesto } from '../cotizaciones-ppto/contexto-ppto.js';
 import { recalcularMeta } from '../shared/recalcular-meta.js';
 import { ESTADOS_EDITABLES, esAdicional, esAprobado, textoLegado, type EstadoPpto } from './estados.js';
 import { sincronizarPresupuestoCc } from './sincronizar-cc.js';
@@ -207,10 +207,10 @@ export class AprobacionPresupuestoHandler {
 
       const ppto = await this.cargar(orm, previo.id);
       const { tipo, bloqueos, predecesor } = await this.evaluar(orm, ppto, tx);
-      // Primero lo de estado (409), luego que el presupuesto esté completo (400) y por último que todo ítem tenga proveedor (409):
-      // así quien arma el presupuesto ve primero qué le falta y recién después se le pide adjudicar.
-      const porAdjudicar = ['ITEMS_SIN_ADJUDICAR', 'COMPROMISO_EN_CONFLICTO'];
-      const duros = bloqueos.filter((b) => !porAdjudicar.includes(b.codigo));
+      // Primero lo de estado (409), luego que el presupuesto esté completo (400) y por último los compromisos de versiones
+      // anteriores (409). No exige proveedores: se cotiza después de aprobar (plan 13, D-14).
+      const deCompromisos = ['COMPROMISO_EN_CONFLICTO'];
+      const duros = bloqueos.filter((b) => !deCompromisos.includes(b.codigo));
       if (duros.length > 0) throw new ConflictException({ message: duros[0].mensaje, bloqueos: duros });
       const arbol = await this.arbol(orm, ppto);
       const problemas = validarPresupuesto(arbol);
@@ -220,7 +220,7 @@ export class AprobacionPresupuestoHandler {
           problemas,
         });
       }
-      const pendientes = bloqueos.filter((b) => porAdjudicar.includes(b.codigo));
+      const pendientes = bloqueos.filter((b) => deCompromisos.includes(b.codigo));
       if (pendientes.length > 0) throw new ConflictException({ message: pendientes[0].mensaje, bloqueos: pendientes });
 
       const cc = await orm.CentroCostos.first({ id: idCc });
@@ -705,7 +705,7 @@ export class AprobacionPresupuestoHandler {
   }
 
   /** Reglas de negocio que impiden aprobar (aparte de lo que falta completar en el presupuesto). */
-  private async evaluar(orm: Orm, ppto: Ppto, tx?: Parameters<typeof itemsSinAdjudicar>[2]): Promise<Evaluacion> {
+  private async evaluar(orm: Orm, ppto: Ppto, tx?: Tx): Promise<Evaluacion> {
     const tipo = esAdicional(ppto.TipoPpto, ppto.Concepto) ? 'Adicional' : 'Principal';
     const bloqueos: BloqueoAprobacionDto[] = [];
     if (esAprobado(ppto.estado_ppto)) bloqueos.push({ codigo: 'YA_APROBADO', mensaje: 'El presupuesto ya está aprobado' });
@@ -730,16 +730,7 @@ export class AprobacionPresupuestoHandler {
     } else if (!aprobados.some((p) => !esAdicional(p.TipoPpto, p.Concepto))) {
       bloqueos.push({ codigo: 'SIN_PRINCIPAL', mensaje: 'Apruebe primero el presupuesto Principal del centro de costo' });
     }
-    // Plan 09 (D-11): todo ítem tiene que tener un proveedor ganador antes de aprobar.
     if (ppto.IdPresupuesto && !esAprobado(ppto.estado_ppto) && ppto.estado_ppto !== 'ANULADO') {
-      const sin = await itemsSinAdjudicar(this.sql, String(ppto.IdPresupuesto), tx);
-      if (sin.length > 0) {
-        const lista = sin.slice(0, 5).map((i) => i.codigo).join(', ');
-        bloqueos.push({
-          codigo: 'ITEMS_SIN_ADJUDICAR',
-          mensaje: `Faltan ${sin.length} ítem(s) por adjudicar a un proveedor (${lista}${sin.length > 5 ? '…' : ''}): registre sus cotizaciones y elija al ganador`,
-        });
-      }
       // Plan 09 (§3.7): un ítem que una versión anterior ya pidió con una orden registrada a otro proveedor no se puede pedir de nuevo.
       const conflictos = await conflictosPorOrigen(this.sql, String(ppto.IdPresupuesto), tx);
       if (conflictos.length > 0) {

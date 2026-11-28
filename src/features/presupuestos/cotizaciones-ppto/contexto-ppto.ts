@@ -45,16 +45,6 @@ export async function leerPresupuesto(sql: AlmacenSql, id: number): Promise<Pres
   return p;
 }
 
-/** Ítems con cantidad que todavía no tienen un proveedor ganador (el presupuesto no se aprueba mientras haya alguno). */
-export async function itemsSinAdjudicar(sql: AlmacenSql, codigoPpto: string, tx?: Tx): Promise<Array<{ id: number; codigo: string }>> {
-  const q = sqlTag(sql);
-  return q.rows<{ id: number; codigo: string }>({ id: I, codigo: T }, tx)`
-    SELECT i.id, p.codigo::text AS codigo
-      FROM "ppto_DetalleItems" i JOIN producto p ON p.id = i.id_producto
-     WHERE i."IdPresupuesto" = ${codigoPpto}::text AND i."Cantidad" > 0 AND i.id_ppto_cot_detalle_ganadora IS NULL
-     ORDER BY i.id`;
-}
-
 export interface FasePresupuesto {
   id: number;
   nombre: string;
