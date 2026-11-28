@@ -31,3 +31,16 @@ export function estaDesactualizada(items: readonly ItemAlcance[], lineas: readon
     return cantidad === undefined || !cantidadCompleta(cantidad, i.cantidad);
   });
 }
+
+/** Holgura del redondeo del precio unitario al sumar las líneas de una cotización. */
+const HOLGURA_TOTAL = 0.05;
+
+/**
+ * Una cotización prorrateada cuyas líneas ya no suman su total perdió ítems (RN-23, «sale un ítem»): al eliminar un ítem del
+ * presupuesto su línea se borra con él, así que comparar los dos conjuntos no lo ve. `total = null`: cotización sin total.
+ */
+export function perdioLineas(total: number | null, lineas: readonly { cantidad: number; precioUnitario: number }[]): boolean {
+  if (total === null) return false;
+  const suma = lineas.reduce((s, l) => s + l.cantidad * l.precioUnitario, 0);
+  return Math.abs(suma - total) > HOLGURA_TOTAL;
+}

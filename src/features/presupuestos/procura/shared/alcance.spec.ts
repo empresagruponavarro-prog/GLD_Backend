@@ -1,4 +1,4 @@
-import { estaDesactualizada, type ItemAlcance, type LineaAlcance } from './alcance.js';
+import { estaDesactualizada, perdioLineas, type ItemAlcance, type LineaAlcance } from './alcance.js';
 
 const items: ItemAlcance[] = [
   { id: 1, cantidad: 10 },
@@ -34,5 +34,29 @@ describe('estaDesactualizada (D-6)', () => {
 
   it('una línea que dejó de ofrecerse no cubre su ítem', () => {
     expect(estaDesactualizada(items, [lineas[0], { ...lineas[1], cotiza: false }])).toBe(true);
+  });
+});
+
+describe('perdioLineas (RN-23: sale un ítem)', () => {
+  // 100,00 repartido en 3 partes con precio unitario de 8 decimales.
+  const completas = [
+    { cantidad: 3, precioUnitario: 11.11111111 },
+    { cantidad: 7, precioUnitario: 4.76190429 },
+    { cantidad: 0, precioUnitario: 0 },
+    { cantidad: 26.45, precioUnitario: 1.26023403 },
+  ];
+
+  it('las líneas que suman el total no perdieron nada, con la holgura del redondeo', () => {
+    const total = completas.reduce((s, l) => s + l.cantidad * l.precioUnitario, 0);
+    expect(perdioLineas(Math.round(total * 100) / 100, completas)).toBe(false);
+  });
+
+  it('al borrarse una línea el total ya no cuadra', () => {
+    expect(perdioLineas(100, completas.slice(1))).toBe(true);
+    expect(perdioLineas(100, [])).toBe(true);
+  });
+
+  it('una cotización sin total no se juzga', () => {
+    expect(perdioLineas(null, [])).toBe(false);
   });
 });

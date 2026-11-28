@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { AlmacenSql, B, I, T, sqlTag, type Tx } from '../../almacen/shared/almacen-sql.js';
 import { csv } from '../../almacen/shared/oc-saldos.js';
-import { estaDesactualizada } from '../procura/shared/alcance.js';
+import { estaDesactualizada, perdioLineas } from '../procura/shared/alcance.js';
 import { sigueSiendoGanadora, type ItemFase } from './adjudicacion.js';
 import { compromisosDeItems, itemsCubiertos, itemsDePaquete, type ItemDeFase, type PresupuestoBloqueado } from './contexto-ppto.js';
 import { prorratearTotal, type LineaProrrateada } from './prorrateo.js';
@@ -146,18 +146,18 @@ export class ReprorrateoService {
         continue;
       }
       const { todos, cubiertos } = await this.itemsParaCotizar(tx, ppto, idPaquete);
-      const guardadas = (
+      const todas = (
         await q.rows<{ id_ppto_item: number; cotiza: boolean; cantidad: string; precio_unitario: string }>(
           { id_ppto_item: I, cotiza: B, cantidad: T, precio_unitario: T },
           tx,
         )`
           SELECT id_ppto_item, cotiza, cantidad::text AS cantidad, precio_unitario::text AS precio_unitario
             FROM ppto_cotizacion_detalle WHERE id_cotizacion = ${c.id}::int`
-      )
-        .filter((g) => !cubiertos.has(g.id_ppto_item))
-        .map((g) => ({ id_ppto_item: g.id_ppto_item, cotiza: g.cotiza, cantidad: Number(g.cantidad), precio_unitario: Number(g.precio_unitario) }));
+      ).map((g) => ({ id_ppto_item: g.id_ppto_item, cotiza: g.cotiza, cantidad: Number(g.cantidad), precio_unitario: Number(g.precio_unitario) }));
+      const guardadas = todas.filter((g) => !cubiertos.has(g.id_ppto_item));
       const vigentes = todos.filter((i) => !cubiertos.has(i.id)).map((i) => ({ id: i.id, cantidad: Number(i.cantidad) }));
-      if (estaDesactualizada(vigentes, guardadas)) {
+      const perdio = perdioLineas(Number(c.total_global), todas.map((g) => ({ cantidad: g.cantidad, precioUnitario: g.precio_unitario })));
+      if (perdio || estaDesactualizada(vigentes, guardadas)) {
         omitir(c, 'ALCANCE_CAMBIADO');
         continue;
       }

@@ -6,7 +6,7 @@ import { claveMoneda, tcVigente } from '../../tesoreria/shared/tipo-cambio.js';
 import { esSoles } from '../../tesoreria/shared/tributos.js';
 import { coberturaPorOrigen } from '../compromisos/cobertura-origen.js';
 import { compromisosDeItems, estaCubierto } from '../cotizaciones-ppto/contexto-ppto.js';
-import { estaDesactualizada, type LineaAlcance } from './shared/alcance.js';
+import { estaDesactualizada, perdioLineas, type LineaAlcance } from './shared/alcance.js';
 import type { Modalidad } from './shared/paquetes.js';
 import type { ItemEntrada, PaqueteEntrada } from './shared/resumen-paquetes.js';
 
@@ -236,26 +236,28 @@ export async function cargarProcura(
      WHERE pq.id_presupuesto = ANY(string_to_array(${ids}::text, ',')::int[])
      ORDER BY pq.id_presupuesto, pq.orden, pq.codigo`;
 
-  const cotizaciones = await q.rows<{ id: number; id_paquete: number; id_proveedor: number; proveedor: string | null }>(
-    { id: I, id_paquete: I, id_proveedor: I, proveedor: TN },
+  const cotizaciones = await q.rows<{ id: number; id_paquete: number; id_proveedor: number; proveedor: string | null; total: string | null }>(
+    { id: I, id_paquete: I, id_proveedor: I, proveedor: TN, total: TN },
     tx,
   )`
-    SELECT c.id, c.id_paquete, c.id_proveedor, COALESCE(a."NombreComercial", a."Anexo")::text AS proveedor
+    SELECT c.id, c.id_paquete, c.id_proveedor, COALESCE(a."NombreComercial", a."Anexo")::text AS proveedor,
+           CASE WHEN c.prorrateada THEN c.total_global::text END AS total
       FROM ppto_cotizacion c LEFT JOIN anexos a ON a.id = c.id_proveedor
      WHERE c.id_presupuesto = ANY(string_to_array(${ids}::text, ',')::int[]) AND c.id_paquete IS NOT NULL
      ORDER BY c.id`;
   const lineas = cotizaciones.length
-    ? await q.rows<{ id_cotizacion: number; id_ppto_item: number; cotiza: boolean; cantidad: string }>(
-        { id_cotizacion: I, id_ppto_item: I, cotiza: B, cantidad: T },
+    ? await q.rows<{ id_cotizacion: number; id_ppto_item: number; cotiza: boolean; cantidad: string; precio_unitario: string }>(
+        { id_cotizacion: I, id_ppto_item: I, cotiza: B, cantidad: T, precio_unitario: T },
         tx,
       )`
-        SELECT id_cotizacion, id_ppto_item, cotiza, cantidad::text AS cantidad FROM ppto_cotizacion_detalle
+        SELECT id_cotizacion, id_ppto_item, cotiza, cantidad::text AS cantidad, precio_unitario::text AS precio_unitario
+          FROM ppto_cotizacion_detalle
          WHERE id_cotizacion = ANY(string_to_array(${csv(cotizaciones.map((c) => c.id))}::text, ',')::int[])`
     : [];
-  const lineasDe = new Map<number, LineaAlcance[]>();
+  const lineasDe = new Map<number, (LineaAlcance & { precioUnitario: number })[]>();
   for (const l of lineas) {
     const lista = lineasDe.get(l.id_cotizacion) ?? [];
-    lista.push({ id_ppto_item: l.id_ppto_item, cotiza: l.cotiza, cantidad: Number(l.cantidad) });
+    lista.push({ id_ppto_item: l.id_ppto_item, cotiza: l.cotiza, cantidad: Number(l.cantidad), precioUnitario: Number(l.precio_unitario) });
     lineasDe.set(l.id_cotizacion, lista);
   }
 
@@ -277,12 +279,17 @@ export async function cargarProcura(
       idPropuesta: p.id_propuesta,
       cotizaciones: cotizaciones
         .filter((c) => c.id_paquete === p.id)
-        .map((c) => ({
-          id: c.id,
-          idProveedor: c.id_proveedor,
-          proveedor: c.proveedor,
-          desactualizada: estaDesactualizada(porCotizar, (lineasDe.get(c.id) ?? []).filter((l) => !cubiertos.has(l.id_ppto_item))),
-        })),
+        .map((c) => {
+          const suyas = lineasDe.get(c.id) ?? [];
+          return {
+            id: c.id,
+            idProveedor: c.id_proveedor,
+            proveedor: c.proveedor,
+            desactualizada:
+              estaDesactualizada(porCotizar, suyas.filter((l) => !cubiertos.has(l.id_ppto_item))) ||
+              perdioLineas(c.total === null ? null : Number(c.total), suyas),
+          };
+        }),
       idArea: p.id_area,
       area: p.area,
       propuesta: p.id_propuesta === null ? null : { por: p.propuesto_por ?? '', en: p.propuesto_en, comentario: p.comentario_propuesta },

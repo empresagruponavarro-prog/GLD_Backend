@@ -5,7 +5,7 @@ import { leerPresupuesto } from '../cotizaciones-ppto/contexto-ppto.js';
 import { conflictosPorOrigen } from './cobertura-origen.js';
 import type { CompromisosPresupuestoDto } from './compromisos.dto.js';
 
-/** Panel de compromisos del presupuesto (plan 09, §3.8): qué FUR y órdenes nacieron de la adjudicación y qué falta adjudicar. */
+/** Panel de compromisos del presupuesto (plan 09, §3.8; plan 13): qué FUR y órdenes nacieron al confirmar cada paquete y qué falta confirmar. */
 @Injectable()
 export class CompromisosHandler {
   constructor(private readonly sql: AlmacenSql) {}
@@ -29,14 +29,17 @@ export class CompromisosHandler {
          AND i."Cantidad" > 0 AND i.id_ppto_cot_detalle_ganadora IS NULL
        ORDER BY f.id, c.id, i."Orden", i.id`;
 
-    const furs = await q.rows<{ id: number; numero: string; estado: string; fase: string | null; id_proveedor: number | null; proveedor: string | null; lineas: number }>(
-      { id: I, numero: T, estado: T, fase: TN, id_proveedor: IN, proveedor: TN, lineas: I },
-    )`
-      SELECT r.id, r.numero::text AS numero, r.estado::text AS estado, m."FaseProyecto"::text AS fase, cq.id_proveedor,
+    const furs = await q.rows<{
+      id: number; numero: string; estado: string; fase: string | null; id_paquete: number | null; paquete: string | null;
+      id_proveedor: number | null; proveedor: string | null; lineas: number;
+    }>({ id: I, numero: T, estado: T, fase: TN, id_paquete: IN, paquete: TN, id_proveedor: IN, proveedor: TN, lineas: I })`
+      SELECT r.id, r.numero::text AS numero, r.estado::text AS estado, m."FaseProyecto"::text AS fase,
+             r.id_ppto_paquete AS id_paquete, pq.nombre::text AS paquete, cq.id_proveedor,
              COALESCE(a."NombreComercial", a."Anexo")::text AS proveedor,
              (SELECT count(*)::int FROM requerimiento_detalle x WHERE x.id_requerimiento = r.id) AS lineas
         FROM requerimiento r
         LEFT JOIN "ppto_Fases" m ON m.id = r.id_fase
+        LEFT JOIN ppto_paquete pq ON pq.id = r.id_ppto_paquete
         LEFT JOIN cotizacion cq ON cq.id = r.id_cotizacion_ganadora
         LEFT JOIN anexos a ON a.id = cq.id_proveedor
        WHERE r.id_ppto_principal = ${ppto.id}::int AND r.origen::text = 'PPTO_ADJUDICACION'
@@ -70,6 +73,8 @@ export class CompromisosHandler {
           estado_requerimiento: f.estado,
           estado: estadoCompromiso,
           fase: f.fase,
+          id_paquete: f.id_paquete,
+          paquete: f.paquete,
           id_proveedor: f.id_proveedor,
           proveedor: f.proveedor,
           lineas: f.lineas,

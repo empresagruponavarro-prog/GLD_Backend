@@ -58,8 +58,9 @@ describe('Procura: paquetes del presupuesto aprobado (e2e)', () => {
     const id = (
       await db.query(
         `insert into ppto_cotizacion (numero, id_presupuesto, id_paquete, id_proveedor, fecha, moneda_id, forma_pago, total_global, prorrateada)
-         values ($1, $2, $3, $4, current_date, 'PEN', 'CONTADO', 100, true) returning id`,
-        [`E2E-PQ-${Math.random().toString(36).slice(2, 8)}`, idPpto, idPaquete, proveedor],
+         values ($1, $2, $3, $4, current_date, 'PEN', 'CONTADO', $5, true) returning id`,
+        // Cada línea vale 1 por unidad: el total es la suma de las cantidades, como en un prorrateo real.
+        [`E2E-PQ-${Math.random().toString(36).slice(2, 8)}`, idPpto, idPaquete, proveedor, lineas.reduce((s, [, cantidad]) => s + cantidad, 0)],
       )
     ).rows[0].id as number;
     for (const [item, cantidad] of lineas) {

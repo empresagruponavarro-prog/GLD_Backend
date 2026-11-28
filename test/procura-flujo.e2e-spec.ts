@@ -367,6 +367,7 @@ describe('Procura: cotización por paquete, propuesta y confirmación (e2e)', ()
       expect(preview).toMatchObject({ fases: [], items_en_procura: 1 }); // el ítem del paquete EXTRA lo pide Procura
       const panel = (await api().get(ruta('/compromisos')).expect(200)).body;
       expect(panel.compromisos.map((c: { estado: string }) => c.estado)).toEqual(['REGISTRADO']);
+      expect(panel.compromisos[0]).toMatchObject({ id_paquete: pqObra, paquete: 'E2E PF OBRA', fase: null });
     });
 
     it('el Adjudicado por categoría y por fase dan el mismo total (CF-09)', async () => {

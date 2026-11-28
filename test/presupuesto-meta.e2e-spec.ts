@@ -626,6 +626,26 @@ describe('Presupuesto Meta: el Meta sigue al Base (e2e)', () => {
         expect((await reparto())[iB].cant).toBe(6);
       });
 
+      it('al quitar un ítem su línea se borra y la cotización queda desactualizada: no se reparte sola (RN-23)', async () => {
+        await guardarItems(s[0], [
+          { id: iA, producto: productoA, cant: 20, pu: 100 },
+          { id: iB, producto: productoC, cant: 6, pu: 40 },
+        ]).expect(200); // sale iC
+        const oferta = async () =>
+          (await api().get(`/presupuestos/${idPpto}/paquetes`).expect(200)).body.paquetes
+            .find((p: { id: number }) => p.id === idPaquete)
+            .ofertas.find((o: { id: number }) => o.id === idCotizacion);
+        expect((await oferta()).desactualizada).toBe(true);
+
+        const meta = await itemsMeta(s[0], [{ id: iA, meta: 110 }]).expect(200);
+        expect(meta.body.reprorrateo).toEqual({ actualizadas: 0, omitidas: [expect.objectContaining({ id_cotizacion: idCotizacion, motivo: 'ALCANCE_CAMBIADO' })] });
+
+        await nuevoTotal('1200'); // procura escribe el total de lo que queda
+        expect((await oferta()).desactualizada).toBe(false);
+        const r = await reparto();
+        expect(Math.round((r[iA].monto + r[iB].monto) * 100) / 100).toBe(1200);
+      });
+
       it('una cotización con una orden registrada no se toca: se informa como omitida', async () => {
         await comoAprobado(() => confirmarGanador(api(), idPpto, idPaquete, idCotizacion));
         const antes = await reparto();
