@@ -5,7 +5,7 @@ import pg from 'pg';
 import { App } from 'supertest/types';
 import { aDia, deDia, lunesDe } from '../src/features/operaciones-obra/shared/control-avance/calendario.js';
 import { hoyLima } from '../src/features/operaciones-obra/shared/obra-shared.js';
-import { aprobarE2E } from './helpers/aprobacion.js';
+import { adjudicarPaquete, confirmarGanador, cotizarPaquete, paqueteDeSubpartida, pedirPorGenerarFurs } from './helpers/procura.js';
 import { apiConSesion, borrarUsuarioE2E, crearUsuarioE2E, USUARIO_E2E } from './helpers/sesion.js';
 import { AppModule } from './../src/app.module.js';
 
@@ -470,18 +470,38 @@ describe('Presupuesto Meta: el Meta sigue al Base (e2e)', () => {
     describe('cotizaciones de la subfase', () => {
       let iC = 0;
 
-      const cotizar = (total: string) =>
-        api()
-          .post(`/presupuestos/${idPpto}/cotizaciones`)
-          .send({ id_detalle_categoria: s[0], id_proveedor: proveedor, total, fecha: hoy, moneda_id: 'PEN', moneda_simbolo: 'S/', forma_pago: 'Contado', adjudicar: true });
+      let idPaquete = 0;
+      let idCotizacion = 0;
+
+      /**
+       * Procura cotiza sobre el presupuesto aprobado y el Meta se edita antes de aprobar: lo que ambos comparten es una versión en
+       * edición, que copia paquetes y cotizaciones. Aquí se llega a ese estado cotizando con el presupuesto «aprobado» por un momento.
+       */
+      const comoAprobado = async <R>(trabajo: () => PromiseLike<R>): Promise<R> => {
+        const estado = (valor: string) => db.query(`update "ppto_Principal" set estado_ppto = $2 where id = $1`, [idPpto, valor]);
+        await estado('APROBADO');
+        try {
+          return await trabajo();
+        } finally {
+          await estado('EN_DESARROLLO');
+        }
+      };
+      const nuevoTotal = (total: string) => comoAprobado(() => api().patch(`/presupuestos/${idPpto}/cotizaciones/${idCotizacion}`).send({ total }).expect(200));
+      /** Los ganadores llegan así a una versión en edición: copiados de la anterior. */
+      const marcarGanadora = () =>
+        db.query(
+          `update "ppto_DetalleItems" i set id_ppto_cot_detalle_ganadora = d.id, adjudicado_por = 'e2e-admin'
+             from ppto_cotizacion_detalle d where d.id_cotizacion = $1 and d.id_ppto_item = i.id`,
+          [idCotizacion],
+        );
       /** Lo que le toca a cada ítem en la cotización (importe de la línea), por ítem. */
       const reparto = async () =>
         Object.fromEntries(
           (
             await db.query(
               `select d.id_ppto_item as item, round(d.cantidad * d.precio_unitario, 2)::float as monto, d.cantidad::float as cant
-                 from ppto_cotizacion_detalle d join ppto_cotizacion c on c.id = d.id_cotizacion where c.id_detalle_categoria = $1`,
-              [s[0]],
+                 from ppto_cotizacion_detalle d where d.id_cotizacion = $1`,
+              [idCotizacion],
             )
           ).rows.map((r: { item: number; monto: number; cant: number }) => [r.item, { monto: r.monto, cant: r.cant }]),
         ) as Record<number, { monto: number; cant: number }>;
@@ -490,13 +510,19 @@ describe('Presupuesto Meta: el Meta sigue al Base (e2e)', () => {
           (await db.query(`select id, id_ppto_cot_detalle_ganadora as g from "ppto_DetalleItems" where id_detalle_categoria = $1`, [s[0]])).rows.map((r: { id: number; g: number | null }) => [r.id, r.g]),
         ) as Record<number, number | null>;
 
+      beforeAll(async () => {
+        await comoAprobado(async () => expect((await api().post(`/presupuestos/${idPpto}/paquetes/generar`)).status).toBeLessThan(300));
+        idPaquete = (await db.query(`select id_paquete from "ppto_DetalleItems" where id = $1`, [iA])).rows[0].id_paquete as number;
+      });
+
       it('una cotización nueva se reparte con los pesos Meta de los ítems', async () => {
         // Meta: A 10 × 150 = 1 500 y B 5 × 40 = 200 → de 1 200: 1 058,82 y 141,18.
         await itemsMeta(s[0], [{ id: iA, meta: 150 }, { id: iB, meta: null }]).expect(200);
-        await cotizar('1200').expect(201);
+        idCotizacion = (await comoAprobado(() => cotizarPaquete(api(), idPpto, idPaquete, proveedor, '1200'))).id;
 
         const r = await reparto();
         expect([r[iA].monto, r[iB].monto]).toEqual([1058.82, 141.18]);
+        await marcarGanadora();
         const g = await ganadoras();
         expect(g[iA]).not.toBeNull();
         expect(g[iB]).not.toBeNull();
@@ -559,7 +585,7 @@ describe('Presupuesto Meta: el Meta sigue al Base (e2e)', () => {
         expect((await ganadoras())[iA]).not.toBeNull(); // y el ganador se conserva
       });
 
-      it('la siguiente grabación del Meta incorpora la cantidad nueva y los ítems que se agregaron, y pasan al proveedor que ya gana la subfase', async () => {
+      it('con otras cantidades o ítems nuevos la cotización no se reparte sola: se informa y procura escribe el total (plan 13)', async () => {
         const nuevo = await guardarItems(s[0], [
           { id: iA, producto: productoA, cant: 20, pu: 100 },
           { id: iB, producto: productoB, cant: 5, pu: 40 },
@@ -567,21 +593,24 @@ describe('Presupuesto Meta: el Meta sigue al Base (e2e)', () => {
         ]).expect(200);
         iC = nuevo.body.items[2].id;
         expect(nuevo.body.reprorrateo).toBeUndefined(); // agregar un ítem en el Base tampoco reparte
-        expect(Object.keys(await reparto())).toHaveLength(2);
-        expect((await ganadoras())[iC]).toBeNull();
+        expect((await db.query(`select id_paquete from "ppto_DetalleItems" where id = $1`, [iC])).rows[0].id_paquete).toBe(idPaquete); // D-16
 
-        // Al grabar el Meta se reparte con lo de hoy: A 2 000 (20 × 100), B 200 y C 100 → de 1 200: 1 043,48, 104,35 y 52,17.
-        const res = await itemsMeta(s[0], [{ id: iA, meta: 100 }]).expect(200);
-        expect(res.body.reprorrateo).toMatchObject({ actualizadas: 1 });
+        const meta = await itemsMeta(s[0], [{ id: iA, meta: 100 }]).expect(200);
+        expect(meta.body.reprorrateo).toEqual({ actualizadas: 0, omitidas: [expect.objectContaining({ id_cotizacion: idCotizacion, motivo: 'ALCANCE_CAMBIADO' })] });
+        expect(Object.keys(await reparto())).toHaveLength(2);
+
+        // Con el total nuevo del proveedor se reparte lo de hoy: A 2 000 (20 × 100), B 200 y C 100 → de 1 200: 1 043,48, 104,35 y 52,17.
+        await nuevoTotal('1200');
         const r = await reparto();
         expect(r[iA].cant).toBe(20);
         expect(Object.keys(r)).toHaveLength(3);
         expect([r[iA].monto, r[iB].monto, r[iC].monto]).toEqual([1043.48, 104.35, 52.17]);
-        expect(Math.round((r[iA].monto + r[iB].monto + r[iC].monto) * 100) / 100).toBe(1200); // el total del proveedor no cambia
-        expect((await ganadoras())[iC]).not.toBeNull();
+        const g = await ganadoras();
+        expect(g[iA]).not.toBeNull(); // quien ya ganaba sigue ganando
+        expect(g[iC]).toBeNull(); // el ítem nuevo lo decide la confirmación
       });
 
-      it('un ítem al que se le cambió el producto pierde su ganador y el reparto no se lo devuelve', async () => {
+      it('un ítem al que se le cambió el producto pierde su ganador y repartir de nuevo no se lo devuelve', async () => {
         const res = await guardarItems(s[0], [
           { id: iA, producto: productoA, cant: 20, pu: 100 },
           { id: iB, producto: productoC, cant: 6, pu: 40 }, // otro producto y otra cantidad
@@ -590,22 +619,35 @@ describe('Presupuesto Meta: el Meta sigue al Base (e2e)', () => {
         expect(res.body.reprorrateo).toBeUndefined();
         expect((await ganadoras())[iB]).toBeNull(); // la cotización era de otro producto: se vuelve a elegir
 
-        // El reparto de la siguiente grabación del Meta sí toma su cantidad, pero no readjudica ese ítem.
-        const meta = await itemsMeta(s[0], [{ id: iA, meta: 100 }]).expect(200);
-        expect(meta.body.reprorrateo).toMatchObject({ actualizadas: 1 });
+        await nuevoTotal('1200');
         const g = await ganadoras();
         expect(g[iB]).toBeNull();
         expect(g[iA]).not.toBeNull();
-        expect(g[iC]).not.toBeNull();
         expect((await reparto())[iB].cant).toBe(6);
       });
 
+      it('al quitar un ítem su línea se borra y la cotización queda desactualizada: no se reparte sola (RN-23)', async () => {
+        await guardarItems(s[0], [
+          { id: iA, producto: productoA, cant: 20, pu: 100 },
+          { id: iB, producto: productoC, cant: 6, pu: 40 },
+        ]).expect(200); // sale iC
+        const oferta = async () =>
+          (await api().get(`/presupuestos/${idPpto}/paquetes`).expect(200)).body.paquetes
+            .find((p: { id: number }) => p.id === idPaquete)
+            .ofertas.find((o: { id: number }) => o.id === idCotizacion);
+        expect((await oferta()).desactualizada).toBe(true);
+
+        const meta = await itemsMeta(s[0], [{ id: iA, meta: 110 }]).expect(200);
+        expect(meta.body.reprorrateo).toEqual({ actualizadas: 0, omitidas: [expect.objectContaining({ id_cotizacion: idCotizacion, motivo: 'ALCANCE_CAMBIADO' })] });
+
+        await nuevoTotal('1200'); // procura escribe el total de lo que queda
+        expect((await oferta()).desactualizada).toBe(false);
+        const r = await reparto();
+        expect(Math.round((r[iA].monto + r[iB].monto) * 100) / 100).toBe(1200);
+      });
+
       it('una cotización con una orden registrada no se toca: se informa como omitida', async () => {
-        await db.query(
-          `update "documentosOrigen" set estado = 'REGISTRADO'
-            where id_requerimiento in (select id from requerimiento where id_ppto_principal = $1 and origen = 'PPTO_ADJUDICACION')`,
-          [idPpto],
-        );
+        await comoAprobado(() => confirmarGanador(api(), idPpto, idPaquete, idCotizacion));
         const antes = await reparto();
 
         const res = await itemsMeta(s[0], [{ id: iA, meta: 120 }]).expect(200);
@@ -684,28 +726,6 @@ describe('Presupuesto Meta: el Meta sigue al Base (e2e)', () => {
       expect(c.fases[0]).toMatchObject({ meta: 1500, comercial: 1500, fuente: 'META' });
     });
 
-    it('con un proveedor, el Comercial muestra la diferencia contra el Meta (no contra el Base)', async () => {
-      await api()
-        .post(`/presupuestos/${idPpto5}/cotizaciones`)
-        .send({ id_detalle_categoria: sub5, id_proveedor: proveedor, total: '1350', fecha: hoy, moneda_id: 'PEN', moneda_simbolo: 'S/', forma_pago: 'Contado', adjudicar: true })
-        .expect(201);
-
-      const c = await comercial();
-      expect(c.fases[0]).toMatchObject({ meta: 1500, comercial: 1350, fuente: 'ADJUDICACION' });
-      expect(c.fases[0].items[0]).toMatchObject({ meta: 1500, comercial: 1350, diferencia: -150, diferencia_pct: -10 });
-    });
-
-    it('el FUR de la adjudicación lleva el precio Meta como precio referencial', async () => {
-      const lineas = (
-        await db.query(
-          `select rd.precio_referencial::float as precio from requerimiento_detalle rd join requerimiento r on r.id = rd.id_requerimiento
-            where r.id_ppto_principal = $1 and r.origen = 'PPTO_ADJUDICACION'`,
-          [idPpto5],
-        )
-      ).rows;
-      expect(lineas.map((l: { precio: number }) => l.precio)).toEqual([150]);
-    });
-
     it('al aprobar, la obra toma el Meta de cada subfase y todo lo demás sigue sobre el Base', async () => {
       const res = await api().post(`/presupuestos/${P5}/aprobar`).expect(200);
       expect(res.body.estructura).toMatchObject({ capturada: true, partidas: 1, subpartidas: 1 });
@@ -728,9 +748,29 @@ describe('Presupuesto Meta: el Meta sigue al Base (e2e)', () => {
       expect(monto_cc.monto).toBe(1000);
     });
 
+    it('con un proveedor, el Comercial muestra la diferencia contra el Meta (no contra el Base)', async () => {
+      await adjudicarPaquete(api(), idPpto5, await paqueteDeSubpartida(api(), idPpto5, sub5), proveedor, '1350');
+
+      const c = await comercial();
+      expect(c.fases[0]).toMatchObject({ meta: 1500, comercial: 1350, fuente: 'ADJUDICACION' });
+      expect(c.fases[0].items[0]).toMatchObject({ meta: 1500, comercial: 1350, diferencia: -150, diferencia_pct: -10 });
+    });
+
+    it('el FUR de la adjudicación lleva el precio Meta como precio referencial', async () => {
+      const lineas = (
+        await db.query(
+          `select rd.precio_referencial::float as precio from requerimiento_detalle rd join requerimiento r on r.id = rd.id_requerimiento
+            where r.id_ppto_principal = $1 and r.origen = 'PPTO_ADJUDICACION'`,
+          [idPpto5],
+        )
+      ).rows;
+      expect(lineas.map((l: { precio: number }) => l.precio)).toEqual([150]);
+    });
+
     it('«Generar FURs» (presupuestos aprobados sin adjudicar) también parte del precio Meta', async () => {
       await armar(P6, 'E2E-PM-OBRA-4');
-      await aprobarE2E(api(), db, P6); // aprobado y sin adjudicar, como los presupuestos anteriores al plan 09
+      await api().post(`/presupuestos/${P6}/aprobar`).expect(200); // aprobado y sin adjudicar, como los presupuestos anteriores al plan 09
+      await pedirPorGenerarFurs(api(), db, P6); // plan 13: sin esto, las compras las pide Procura
 
       const vista = (await api().get(`/presupuestos/${P6}/furs-preview`).expect(200)).body;
       expect(vista.fases).toHaveLength(1);

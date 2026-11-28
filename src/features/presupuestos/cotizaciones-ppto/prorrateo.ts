@@ -1,8 +1,8 @@
 import { BadRequestException } from '@nestjs/common';
 
 /**
- * Prorrateo de la cotización de una subpartida (plan 09, cotización a nivel de subpartida): el proveedor da UN total por toda
- * la subpartida y el sistema lo reparte entre sus ítems en proporción a su costo en el Meta. Puro: sin Nest-inyección ni BD.
+ * Prorrateo de la cotización de un paquete (plan 09, plan 13): el proveedor da UN total por todo
+ * el paquete y el sistema lo reparte entre sus ítems en proporción a su costo en el Meta. Puro: sin Nest-inyección ni BD.
  */
 
 export interface ItemParaProrrateo {
@@ -39,13 +39,13 @@ const deCentimos = (c: number): string => (c / 100).toFixed(2);
 export function prorratearTotal(total: number, items: readonly ItemParaProrrateo[]): LineaProrrateada[] {
   if (!Number.isFinite(total) || !(total > 0)) throw new BadRequestException('El total de la cotización debe ser mayor a 0');
   const ids = items.map((i) => i.id);
-  if (new Set(ids).size !== ids.length) throw new BadRequestException('Hay ítems repetidos en la subpartida');
+  if (new Set(ids).size !== ids.length) throw new BadRequestException('Hay ítems repetidos en el paquete');
 
   const conCantidad = items.filter((i) => i.cantidad > 0);
-  if (conCantidad.length === 0) throw new BadRequestException('La subpartida no tiene ítems con cantidad: no hay nada que cotizar');
+  if (conCantidad.length === 0) throw new BadRequestException('El paquete no tiene ítems con cantidad: no hay nada que cotizar');
   const pesoTotal = conCantidad.reduce((s, i) => s + Math.max(i.costoTotal, 0), 0);
   if (!(pesoTotal > 0)) {
-    throw new BadRequestException('La subpartida no tiene costo en el Meta: asigne costos a sus ítems para poder prorratear la cotización');
+    throw new BadRequestException('El paquete no tiene costo en el Meta: asigne costos a sus ítems para poder prorratear la cotización');
   }
 
   const totalCentimos = aCentimos(total);

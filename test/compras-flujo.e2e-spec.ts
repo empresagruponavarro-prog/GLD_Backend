@@ -28,7 +28,7 @@ describe('Compras: FUR, OC y recepción (e2e)', () => {
   async function crearItem(tipo: 'PRODUCTO' | 'SERVICIO'): Promise<number> {
     const r = await db.query(
       `insert into producto (codigo, descripcion, id_categoria, id_unidad_medida, tipo_producto)
-       values ($1, $2, 1, 1, $3) returning id`,
+       values ($1, $2, (select id from categoria order by id limit 1), 1, $3) returning id`,
       [`ZZ-FUR-${Math.random().toString(36).slice(2, 8)}`, `${tipo} DE PRUEBA FUR`, tipo],
     );
     return r.rows[0].id;

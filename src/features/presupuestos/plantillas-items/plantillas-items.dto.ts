@@ -1,7 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsArray, IsInt, IsNumber, IsOptional, IsPositive, IsString, MaxLength, Min, ValidateNested } from 'class-validator';
-import { ConciliacionResponseDto } from '../compromisos/compromisos.dto.js';
 import { ReprorrateoResponseDto } from '../cotizaciones-ppto/reprorrateo.dto.js';
 
 // ─── Request ──────────────────────────────────────────────────────────────────
@@ -154,6 +153,4 @@ export class PartidaItemsResponseDto {
     description: 'Solo al guardar ítems o el Meta de una subfase de un presupuesto (plan 11): lo que pasó con las cotizaciones de la subfase al cambiar sus pesos',
   })
   reprorrateo?: ReprorrateoResponseDto;
-  @ApiPropertyOptional({ type: () => ConciliacionResponseDto, description: 'Solo en el PUT de ítems de un presupuesto: lo que se actualizó en los compromisos' })
-  compromisos?: ConciliacionResponseDto;
 }

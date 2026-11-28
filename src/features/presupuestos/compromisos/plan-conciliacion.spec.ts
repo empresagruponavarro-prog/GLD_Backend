@@ -33,6 +33,7 @@ const cabecera = (over: Partial<CabeceraFirma> = {}): CabeceraFirma => ({
 
 const item = (idItem: number, over: Partial<ItemDeseado> = {}): ItemDeseado => ({
   idItem,
+  idPaquete: null,
   idDetalleFase: 10,
   idFaseMaestra: 100,
   idProveedor: 1,
@@ -67,8 +68,23 @@ describe('compromisos / plan de conciliación', () => {
   });
 
   it('una fase fuera del catálogo se identifica por su fase del presupuesto', () => {
-    expect(claveGrupo(null, 1, 10)).toBe('d10|1');
-    expect(claveGrupo(100, 1, 10)).toBe('100|1');
+    expect(claveGrupo(null, null, 1, 10)).toBe('d10|1');
+    expect(claveGrupo(null, 100, 1, 10)).toBe('100|1');
+  });
+
+  it('un paquete que cruza fases es un solo grupo por proveedor, sin fase (plan 13, CF-05)', () => {
+    const g = grupos([item(1, { idPaquete: 9 }), item(2, { idPaquete: 9, idFaseMaestra: 200, idDetalleFase: 20 }), item(3, { idPaquete: 8 })]);
+    expect(g.map((x) => [x.base, x.idPaquete, x.idFaseMaestra, x.items.length])).toEqual([
+      ['pq9|1', 9, null, 2],
+      ['pq8|1', 8, 100, 1],
+    ]);
+  });
+
+  it('en un mismo paquete, condiciones distintas van en órdenes distintas', () => {
+    const items = [item(1, { idPaquete: 9 }), item(2, { idPaquete: 9, idCotizacion: 501 })];
+    const g = agruparDeseados(items, (id) => cabecera(id === 501 ? { diasCredito: 30 } : {}));
+    expect(g).toHaveLength(2);
+    expect(new Set(g.map((x) => x.base))).toEqual(new Set(['pq9|1']));
   });
 
   it('sin nada existente: se crea todo', () => {

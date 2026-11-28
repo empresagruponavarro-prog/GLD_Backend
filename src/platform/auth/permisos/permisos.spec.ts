@@ -5,6 +5,7 @@ import {
   MODULOS_ADMINISTRACION,
   MODULOS_ADMITEN_ANULAR,
   MODULOS_ADMITEN_APROBAR,
+  MODULOS_ESTRICTOS_PROCURA,
   MODULOS_ESTRICTOS_VALORIZACIONES,
   SIN_PERMISOS,
   esAccion,
@@ -36,6 +37,7 @@ const OPS_JSON_MODULOS_NUEVOS = [
   new URL('../../../../migrations/app/20261105T0241_grp_cadena_obra/ops.json', import.meta.url),
   new URL('../../../../migrations/app/20261124T0534_valorizaciones/ops.json', import.meta.url),
   new URL('../../../../migrations/app/20261124T1500_modulo_categorias/ops.json', import.meta.url),
+  new URL('../../../../migrations/app/20261128T1534_procura_paquetes/ops.json', import.meta.url),
 ];
 
 interface Operacion {
@@ -64,6 +66,7 @@ function semillaModulos() {
     sqlDe('data.modulo.proyectos_catalogos', OPS_JSON_MODULOS_NUEVOS[5]),
     sqlDe('data.modulo.valorizaciones', OPS_JSON_MODULOS_NUEVOS[6]),
     sqlDe('data.modulo.proyectos_categorias', OPS_JSON_MODULOS_NUEVOS[7]),
+    sqlDe('data.modulo.procura', OPS_JSON_MODULOS_NUEVOS[8]),
   ];
   return sqls.flatMap((sql) => [...sql.matchAll(patron)]).map((m) => ({
     clave: m[1],
@@ -86,11 +89,12 @@ function aprobarHabilitadoPorGrp(): string[] {
 describe('CLAVES_MODULO vs semilla de la tabla modulo', () => {
   const semilla = semillaModulos();
 
-  it('las semillas traen los 44 módulos de CLAVES_MODULO, en el mismo orden', () => {
-    expect(CLAVES_MODULO).toHaveLength(44);
+  it('las semillas traen los 45 módulos de CLAVES_MODULO, en el mismo orden', () => {
+    expect(CLAVES_MODULO).toHaveLength(45);
     expect(semilla.map((m) => m.clave)).toEqual([...CLAVES_MODULO]);
-    // Los primeros 43 van 1..43; `proyectos.categorias` (rama paralela a valorizaciones) también nació con orden 42 en el grupo Proyectos.
-    expect(semilla.map((m) => m.orden)).toEqual([...CLAVES_MODULO.slice(0, 43).map((_c, i) => i + 1), 42]);
+    // Los primeros 43 van 1..43; `proyectos.categorias` (rama paralela a valorizaciones) también nació con orden 42 en el grupo
+    // Proyectos, y `procura` nació con orden 44.
+    expect(semilla.map((m) => m.orden)).toEqual([...CLAVES_MODULO.slice(0, 43).map((_c, i) => i + 1), 42, 44]);
     expect(new Set(CLAVES_MODULO).size).toBe(CLAVES_MODULO.length);
   });
 
@@ -102,7 +106,7 @@ describe('CLAVES_MODULO vs semilla de la tabla modulo', () => {
   it('aprobar/anular según el plan §5', () => {
     const conAprobar = semilla.filter((m) => m.aprobar).map((m) => m.clave);
     const conAnular = semilla.filter((m) => m.anular).map((m) => m.clave);
-    expect(conAprobar).toEqual(['documentos.administracion', 'requerimientos.aprobacion', 'valorizaciones', 'valorizaciones.administracion']);
+    expect(conAprobar).toEqual(['documentos.administracion', 'requerimientos.aprobacion', 'valorizaciones', 'valorizaciones.administracion', 'procura']);
     expect(conAnular).toEqual([
       'documentos.administracion',
       'documentos.origen',
@@ -155,6 +159,15 @@ describe('CLAVES_MODULO vs semilla de la tabla modulo', () => {
     expect([...MODULOS_ESTRICTOS_VALORIZACIONES]).toEqual(['valorizaciones', 'valorizaciones.administracion']);
     for (const c of ['valorizaciones', 'valorizaciones.administracion', 'admin.usuarios']) expect(esModuloEstricto(c)).toBe(true);
     for (const c of ['tesoreria.pagos', 'presupuestos', 'documentos.administracion']) expect(esModuloEstricto(c)).toBe(false);
+  });
+
+  it('Procura se aplica siempre en estricto y la migración solo da «ver» a quien ve Presupuestos', () => {
+    expect([...MODULOS_ESTRICTOS_PROCURA]).toEqual(['procura']);
+    expect(esModuloEstricto('procura')).toBe(true);
+    const sql = sqlDe('data.modulo.procura', OPS_JSON_MODULOS_NUEVOS[8]);
+    expect(sql).toContain(`m."clave" = 'presupuestos'`);
+    expect(sql).toContain('true, false, false, false, false, false');
+    expect(sql).toContain('AND rp."ver"');
   });
 
   it('D5: los roles que no son de sistema reciben todo salvo Administración', () => {

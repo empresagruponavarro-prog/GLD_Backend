@@ -5,8 +5,8 @@ import pg from 'pg';
 import { App } from 'supertest/types';
 import { aDia, deDia, lunesDe } from '../src/features/operaciones-obra/shared/control-avance/calendario.js';
 import { hoyLima } from '../src/features/operaciones-obra/shared/obra-shared.js';
+import { pedirPorGenerarFurs } from './helpers/procura.js';
 import { apiConSesion, borrarUsuarioE2E, crearUsuarioE2E } from './helpers/sesion.js';
-import { aprobarE2E } from './helpers/aprobacion.js';
 import { AppModule } from './../src/app.module.js';
 
 /**
@@ -75,7 +75,7 @@ describe('Subfase en compras y almacén, y gasto por subfase (e2e)', () => {
 
   async function crearItem(tipo: 'PRODUCTO' | 'SERVICIO'): Promise<number> {
     const r = await db.query(
-      `insert into producto (codigo, descripcion, id_categoria, id_unidad_medida, tipo_producto) values ($1, $2, 1, 1, $3) returning id`,
+      `insert into producto (codigo, descripcion, id_categoria, id_unidad_medida, tipo_producto) values ($1, $2, (select id from categoria order by id limit 1), 1, $3) returning id`,
       [`ZZ-SUB-${Math.random().toString(36).slice(2, 8)}`, `${tipo} DE PRUEBA SUBFASE`, tipo],
     );
     return r.rows[0].id;
@@ -185,7 +185,8 @@ describe('Subfase en compras y almacén, y gasto por subfase (e2e)', () => {
         { cat: 'E2E-SUB-C1', items: [[producto, 10, 5]] },
         { cat: 'E2E-SUB-C2', items: [[producto, 4, 6], [servicio, 2, 15]] },
       ]);
-      await aprobarE2E(api(), db, 'E2E-SUB-P1'); // aprobado y sin adjudicar: el recorrido anterior (Generar FURs)
+      await api().post('/presupuestos/E2E-SUB-P1/aprobar').expect(200); // aprobado y sin adjudicar: el recorrido anterior (Generar FURs)
+      await pedirPorGenerarFurs(api(), db, 'E2E-SUB-P1'); // plan 13: sin esto, las compras las pide Procura
 
       const preview = (await api().get('/presupuestos/E2E-SUB-P1/furs-preview').expect(200)).body;
       expect(preview.fases).toHaveLength(1);

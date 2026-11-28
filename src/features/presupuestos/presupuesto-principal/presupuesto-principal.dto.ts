@@ -342,6 +342,8 @@ export class PreviewFursPresupuestoResponseDto {
   @ApiProperty() id_centro_costo: number;
   @ApiProperty() centro_costo: string | null;
   @ApiProperty({ type: [FaseFurPreviewDto] }) fases: FaseFurPreviewDto[];
+  @ApiProperty({ description: 'Ítems con cantidad que no se piden aquí porque los pide Procura (paquetes que se cotizan o sin paquete)' })
+  items_en_procura: number;
 }
 
 export class GenerarFursPresupuestoResponseDto {

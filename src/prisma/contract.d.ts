@@ -33,7 +33,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'789ecbd62c75f699a93a55e4cfb406987728e84a2e8ac80cc82477398a1b9371'>;
+  StorageHashBase<'c68ada4968bf2e7af570af73116f88ec10111b58055f0ffd63c08e04de23283e'>;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
@@ -1322,7 +1322,8 @@ export type FieldOutputTypes = {
       readonly id: CodecTypes['pg/int4@1']['output'];
       readonly numero: Varchar<20>;
       readonly id_presupuesto: CodecTypes['pg/int4@1']['output'];
-      readonly id_detalle_fase: CodecTypes['pg/int4@1']['output'];
+      readonly id_detalle_fase: CodecTypes['pg/int4@1']['output'] | null;
+      readonly id_paquete: CodecTypes['pg/int4@1']['output'] | null;
       readonly id_detalle_categoria: CodecTypes['pg/int4@1']['output'] | null;
       readonly total_global: CodecTypes['pg/numeric@1']['output'] | null;
       readonly prorrateada: CodecTypes['pg/bool@1']['output'];
@@ -1409,6 +1410,7 @@ export type FieldOutputTypes = {
       readonly fecha_adjudicacion: CodecTypes['pg/timestamptz-temporal@1']['output'] | null;
       readonly comentario_adjudicacion: CodecTypes['pg/text@1']['output'] | null;
       readonly id_item_origen: CodecTypes['pg/int4@1']['output'] | null;
+      readonly id_paquete: CodecTypes['pg/int4@1']['output'] | null;
     };
     readonly ppto_Fases: {
       readonly id: CodecTypes['pg/int4@1']['output'];
@@ -1422,6 +1424,30 @@ export type FieldOutputTypes = {
       readonly IdpptoFaseCategoria: Varchar<255> | null;
       readonly IdpptoFase: Varchar<255> | null;
       readonly Descripcion: Varchar<255> | null;
+    };
+    readonly ppto_paquete: {
+      readonly id: CodecTypes['pg/int4@1']['output'];
+      readonly id_presupuesto: CodecTypes['pg/int4@1']['output'];
+      readonly codigo: Varchar<10>;
+      readonly nombre: Varchar<120>;
+      readonly id_categoria: CodecTypes['pg/int4@1']['output'] | null;
+      readonly modalidad: 'COTIZA' | 'PERSONAL_PROPIO' | 'OTRA_AREA';
+      readonly id_area: CodecTypes['pg/int4@1']['output'] | null;
+      readonly observacion: CodecTypes['pg/text@1']['output'] | null;
+      readonly orden: CodecTypes['pg/int4@1']['output'];
+      readonly id_cotizacion_propuesta: CodecTypes['pg/int4@1']['output'] | null;
+      readonly propuesto_por: Varchar<255> | null;
+      readonly propuesto_en: CodecTypes['pg/timestamptz-temporal@1']['output'] | null;
+      readonly comentario_propuesta: CodecTypes['pg/text@1']['output'] | null;
+      readonly observado_por: Varchar<255> | null;
+      readonly observado_en: CodecTypes['pg/timestamptz-temporal@1']['output'] | null;
+      readonly motivo_observacion: CodecTypes['pg/text@1']['output'] | null;
+      readonly confirmado_por: Varchar<255> | null;
+      readonly confirmado_en: CodecTypes['pg/timestamptz-temporal@1']['output'] | null;
+      readonly id_paquete_origen: CodecTypes['pg/int4@1']['output'] | null;
+      readonly creado_por: Varchar<255> | null;
+      readonly created_at: CodecTypes['pg/timestamptz-temporal@1']['output'];
+      readonly updated_at: CodecTypes['pg/timestamptz-temporal@1']['output'];
     };
     readonly ppto_Plantillas: {
       readonly id: CodecTypes['pg/int4@1']['output'];
@@ -1589,6 +1615,7 @@ export type FieldOutputTypes = {
       readonly id_cotizacion_ganadora: CodecTypes['pg/int4@1']['output'] | null;
       readonly comentario_adjudicacion: CodecTypes['pg/text@1']['output'] | null;
       readonly id_ppto_principal: CodecTypes['pg/int4@1']['output'] | null;
+      readonly id_ppto_paquete: CodecTypes['pg/int4@1']['output'] | null;
       readonly origen: 'MANUAL' | 'PPTO_FASE' | 'PPTO_ADJUDICACION';
       readonly created_at: CodecTypes['pg/timestamptz-temporal@1']['output'];
     };
@@ -2936,7 +2963,8 @@ export type FieldInputTypes = {
       readonly id: CodecTypes['pg/int4@1']['input'];
       readonly numero: CodecTypes['sql/varchar@1']['input'];
       readonly id_presupuesto: CodecTypes['pg/int4@1']['input'];
-      readonly id_detalle_fase: CodecTypes['pg/int4@1']['input'];
+      readonly id_detalle_fase: CodecTypes['pg/int4@1']['input'] | null;
+      readonly id_paquete: CodecTypes['pg/int4@1']['input'] | null;
       readonly id_detalle_categoria: CodecTypes['pg/int4@1']['input'] | null;
       readonly total_global: CodecTypes['pg/numeric@1']['input'] | null;
       readonly prorrateada: CodecTypes['pg/bool@1']['input'];
@@ -3023,6 +3051,7 @@ export type FieldInputTypes = {
       readonly fecha_adjudicacion: CodecTypes['pg/timestamptz-temporal@1']['input'] | null;
       readonly comentario_adjudicacion: CodecTypes['pg/text@1']['input'] | null;
       readonly id_item_origen: CodecTypes['pg/int4@1']['input'] | null;
+      readonly id_paquete: CodecTypes['pg/int4@1']['input'] | null;
     };
     readonly ppto_Fases: {
       readonly id: CodecTypes['pg/int4@1']['input'];
@@ -3036,6 +3065,30 @@ export type FieldInputTypes = {
       readonly IdpptoFaseCategoria: CodecTypes['sql/varchar@1']['input'] | null;
       readonly IdpptoFase: CodecTypes['sql/varchar@1']['input'] | null;
       readonly Descripcion: CodecTypes['sql/varchar@1']['input'] | null;
+    };
+    readonly ppto_paquete: {
+      readonly id: CodecTypes['pg/int4@1']['input'];
+      readonly id_presupuesto: CodecTypes['pg/int4@1']['input'];
+      readonly codigo: CodecTypes['sql/varchar@1']['input'];
+      readonly nombre: CodecTypes['sql/varchar@1']['input'];
+      readonly id_categoria: CodecTypes['pg/int4@1']['input'] | null;
+      readonly modalidad: 'COTIZA' | 'PERSONAL_PROPIO' | 'OTRA_AREA';
+      readonly id_area: CodecTypes['pg/int4@1']['input'] | null;
+      readonly observacion: CodecTypes['pg/text@1']['input'] | null;
+      readonly orden: CodecTypes['pg/int4@1']['input'];
+      readonly id_cotizacion_propuesta: CodecTypes['pg/int4@1']['input'] | null;
+      readonly propuesto_por: CodecTypes['sql/varchar@1']['input'] | null;
+      readonly propuesto_en: CodecTypes['pg/timestamptz-temporal@1']['input'] | null;
+      readonly comentario_propuesta: CodecTypes['pg/text@1']['input'] | null;
+      readonly observado_por: CodecTypes['sql/varchar@1']['input'] | null;
+      readonly observado_en: CodecTypes['pg/timestamptz-temporal@1']['input'] | null;
+      readonly motivo_observacion: CodecTypes['pg/text@1']['input'] | null;
+      readonly confirmado_por: CodecTypes['sql/varchar@1']['input'] | null;
+      readonly confirmado_en: CodecTypes['pg/timestamptz-temporal@1']['input'] | null;
+      readonly id_paquete_origen: CodecTypes['pg/int4@1']['input'] | null;
+      readonly creado_por: CodecTypes['sql/varchar@1']['input'] | null;
+      readonly created_at: CodecTypes['pg/timestamptz-temporal@1']['input'];
+      readonly updated_at: CodecTypes['pg/timestamptz-temporal@1']['input'];
     };
     readonly ppto_Plantillas: {
       readonly id: CodecTypes['pg/int4@1']['input'];
@@ -3203,6 +3256,7 @@ export type FieldInputTypes = {
       readonly id_cotizacion_ganadora: CodecTypes['pg/int4@1']['input'] | null;
       readonly comentario_adjudicacion: CodecTypes['pg/text@1']['input'] | null;
       readonly id_ppto_principal: CodecTypes['pg/int4@1']['input'] | null;
+      readonly id_ppto_paquete: CodecTypes['pg/int4@1']['input'] | null;
       readonly origen: 'MANUAL' | 'PPTO_FASE' | 'PPTO_ADJUDICACION';
       readonly created_at: CodecTypes['pg/timestamptz-temporal@1']['input'];
     };
@@ -4555,7 +4609,8 @@ export type StorageColumnTypes = {
       readonly garantia: Varchar<100> | null;
       readonly id: CodecTypes['pg/int4@1']['output'];
       readonly id_detalle_categoria: CodecTypes['pg/int4@1']['output'] | null;
-      readonly id_detalle_fase: CodecTypes['pg/int4@1']['output'];
+      readonly id_detalle_fase: CodecTypes['pg/int4@1']['output'] | null;
+      readonly id_paquete: CodecTypes['pg/int4@1']['output'] | null;
       readonly id_presupuesto: CodecTypes['pg/int4@1']['output'];
       readonly id_proveedor: CodecTypes['pg/int4@1']['output'];
       readonly incluye_igv: CodecTypes['pg/bool@1']['output'];
@@ -4626,6 +4681,7 @@ export type StorageColumnTypes = {
       readonly id: CodecTypes['pg/int4@1']['output'];
       readonly id_detalle_categoria: CodecTypes['pg/int4@1']['output'];
       readonly id_item_origen: CodecTypes['pg/int4@1']['output'] | null;
+      readonly id_paquete: CodecTypes['pg/int4@1']['output'] | null;
       readonly id_ppto_cot_detalle_ganadora: CodecTypes['pg/int4@1']['output'] | null;
       readonly id_producto: CodecTypes['pg/int4@1']['output'];
       readonly id_unidad_medida: CodecTypes['pg/int4@1']['output'];
@@ -4647,6 +4703,30 @@ export type StorageColumnTypes = {
       readonly id: CodecTypes['pg/int4@1']['output'];
       readonly IdpptoFase: Varchar<255> | null;
       readonly IdpptoFaseCategoria: Varchar<255> | null;
+    };
+    readonly ppto_paquete: {
+      readonly codigo: Varchar<10>;
+      readonly comentario_propuesta: CodecTypes['pg/text@1']['output'] | null;
+      readonly confirmado_en: CodecTypes['pg/timestamptz-temporal@1']['output'] | null;
+      readonly confirmado_por: Varchar<255> | null;
+      readonly creado_por: Varchar<255> | null;
+      readonly created_at: CodecTypes['pg/timestamptz-temporal@1']['output'];
+      readonly id: CodecTypes['pg/int4@1']['output'];
+      readonly id_area: CodecTypes['pg/int4@1']['output'] | null;
+      readonly id_categoria: CodecTypes['pg/int4@1']['output'] | null;
+      readonly id_cotizacion_propuesta: CodecTypes['pg/int4@1']['output'] | null;
+      readonly id_paquete_origen: CodecTypes['pg/int4@1']['output'] | null;
+      readonly id_presupuesto: CodecTypes['pg/int4@1']['output'];
+      readonly modalidad: 'COTIZA' | 'PERSONAL_PROPIO' | 'OTRA_AREA';
+      readonly motivo_observacion: CodecTypes['pg/text@1']['output'] | null;
+      readonly nombre: Varchar<120>;
+      readonly observacion: CodecTypes['pg/text@1']['output'] | null;
+      readonly observado_en: CodecTypes['pg/timestamptz-temporal@1']['output'] | null;
+      readonly observado_por: Varchar<255> | null;
+      readonly orden: CodecTypes['pg/int4@1']['output'];
+      readonly propuesto_en: CodecTypes['pg/timestamptz-temporal@1']['output'] | null;
+      readonly propuesto_por: Varchar<255> | null;
+      readonly updated_at: CodecTypes['pg/timestamptz-temporal@1']['output'];
     };
     readonly ppto_Plantillas: {
       readonly Activo: CodecTypes['pg/bool@1']['output'];
@@ -4803,6 +4883,7 @@ export type StorageColumnTypes = {
       readonly id_centro_costo: CodecTypes['pg/int4@1']['output'];
       readonly id_cotizacion_ganadora: CodecTypes['pg/int4@1']['output'] | null;
       readonly id_fase: CodecTypes['pg/int4@1']['output'] | null;
+      readonly id_ppto_paquete: CodecTypes['pg/int4@1']['output'] | null;
       readonly id_ppto_principal: CodecTypes['pg/int4@1']['output'] | null;
       readonly id_solicitante: CodecTypes['pg/int4@1']['output'];
       readonly justificacion: CodecTypes['pg/text@1']['output'];
@@ -6169,7 +6250,8 @@ export type StorageColumnInputTypes = {
       readonly garantia: CodecTypes['sql/varchar@1']['input'] | null;
       readonly id: CodecTypes['pg/int4@1']['input'];
       readonly id_detalle_categoria: CodecTypes['pg/int4@1']['input'] | null;
-      readonly id_detalle_fase: CodecTypes['pg/int4@1']['input'];
+      readonly id_detalle_fase: CodecTypes['pg/int4@1']['input'] | null;
+      readonly id_paquete: CodecTypes['pg/int4@1']['input'] | null;
       readonly id_presupuesto: CodecTypes['pg/int4@1']['input'];
       readonly id_proveedor: CodecTypes['pg/int4@1']['input'];
       readonly incluye_igv: CodecTypes['pg/bool@1']['input'];
@@ -6240,6 +6322,7 @@ export type StorageColumnInputTypes = {
       readonly id: CodecTypes['pg/int4@1']['input'];
       readonly id_detalle_categoria: CodecTypes['pg/int4@1']['input'];
       readonly id_item_origen: CodecTypes['pg/int4@1']['input'] | null;
+      readonly id_paquete: CodecTypes['pg/int4@1']['input'] | null;
       readonly id_ppto_cot_detalle_ganadora: CodecTypes['pg/int4@1']['input'] | null;
       readonly id_producto: CodecTypes['pg/int4@1']['input'];
       readonly id_unidad_medida: CodecTypes['pg/int4@1']['input'];
@@ -6261,6 +6344,30 @@ export type StorageColumnInputTypes = {
       readonly id: CodecTypes['pg/int4@1']['input'];
       readonly IdpptoFase: CodecTypes['sql/varchar@1']['input'] | null;
       readonly IdpptoFaseCategoria: CodecTypes['sql/varchar@1']['input'] | null;
+    };
+    readonly ppto_paquete: {
+      readonly codigo: CodecTypes['sql/varchar@1']['input'];
+      readonly comentario_propuesta: CodecTypes['pg/text@1']['input'] | null;
+      readonly confirmado_en: CodecTypes['pg/timestamptz-temporal@1']['input'] | null;
+      readonly confirmado_por: CodecTypes['sql/varchar@1']['input'] | null;
+      readonly creado_por: CodecTypes['sql/varchar@1']['input'] | null;
+      readonly created_at: CodecTypes['pg/timestamptz-temporal@1']['input'];
+      readonly id: CodecTypes['pg/int4@1']['input'];
+      readonly id_area: CodecTypes['pg/int4@1']['input'] | null;
+      readonly id_categoria: CodecTypes['pg/int4@1']['input'] | null;
+      readonly id_cotizacion_propuesta: CodecTypes['pg/int4@1']['input'] | null;
+      readonly id_paquete_origen: CodecTypes['pg/int4@1']['input'] | null;
+      readonly id_presupuesto: CodecTypes['pg/int4@1']['input'];
+      readonly modalidad: 'COTIZA' | 'PERSONAL_PROPIO' | 'OTRA_AREA';
+      readonly motivo_observacion: CodecTypes['pg/text@1']['input'] | null;
+      readonly nombre: CodecTypes['sql/varchar@1']['input'];
+      readonly observacion: CodecTypes['pg/text@1']['input'] | null;
+      readonly observado_en: CodecTypes['pg/timestamptz-temporal@1']['input'] | null;
+      readonly observado_por: CodecTypes['sql/varchar@1']['input'] | null;
+      readonly orden: CodecTypes['pg/int4@1']['input'];
+      readonly propuesto_en: CodecTypes['pg/timestamptz-temporal@1']['input'] | null;
+      readonly propuesto_por: CodecTypes['sql/varchar@1']['input'] | null;
+      readonly updated_at: CodecTypes['pg/timestamptz-temporal@1']['input'];
     };
     readonly ppto_Plantillas: {
       readonly Activo: CodecTypes['pg/bool@1']['input'];
@@ -6417,6 +6524,7 @@ export type StorageColumnInputTypes = {
       readonly id_centro_costo: CodecTypes['pg/int4@1']['input'];
       readonly id_cotizacion_ganadora: CodecTypes['pg/int4@1']['input'] | null;
       readonly id_fase: CodecTypes['pg/int4@1']['input'] | null;
+      readonly id_ppto_paquete: CodecTypes['pg/int4@1']['input'] | null;
       readonly id_ppto_principal: CodecTypes['pg/int4@1']['input'] | null;
       readonly id_solicitante: CodecTypes['pg/int4@1']['input'];
       readonly justificacion: CodecTypes['pg/text@1']['input'];
@@ -15121,7 +15229,12 @@ type ContractBase = Omit<
                 readonly id_detalle_fase: {
                   readonly nativeType: 'int4';
                   readonly codecId: 'pg/int4@1';
-                  readonly nullable: false;
+                  readonly nullable: true;
+                };
+                readonly id_paquete: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
                 };
                 readonly id_detalle_categoria: {
                   readonly nativeType: 'int4';
@@ -15257,6 +15370,7 @@ type ContractBase = Omit<
               uniques: readonly [
                 { readonly columns: readonly ['numero'] },
                 { readonly columns: readonly ['id_detalle_categoria', 'id_proveedor'] },
+                { readonly columns: readonly ['id_paquete', 'id_proveedor'] },
               ];
               indexes: readonly [
                 {
@@ -15269,6 +15383,12 @@ type ContractBase = Omit<
                   readonly name: 'ppto_cotizacion_id_detalle_fase_idx_baca5911';
                   readonly prefix: 'ppto_cotizacion_id_detalle_fase_idx';
                   readonly columns: readonly ['id_detalle_fase'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'ppto_cotizacion_id_paquete_idx_8ad43c5c';
+                  readonly prefix: 'ppto_cotizacion_id_paquete_idx';
+                  readonly columns: readonly ['id_paquete'];
                   readonly unique: false;
                 },
                 {
@@ -15294,6 +15414,18 @@ type ContractBase = Omit<
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'ppto_Principal';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ppto_cotizacion';
+                    readonly columns: readonly ['id_paquete'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ppto_paquete';
                     readonly columns: readonly ['id'];
                   };
                 },
@@ -15931,6 +16063,11 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/int4@1';
                   readonly nullable: true;
                 };
+                readonly id_paquete: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                };
               };
               primaryKey: { readonly columns: readonly ['id'] };
               uniques: readonly [];
@@ -15957,6 +16094,12 @@ type ContractBase = Omit<
                   readonly name: 'ppto_DetalleItems_id_item_origen_idx_0ff49c6d';
                   readonly prefix: 'ppto_DetalleItems_id_item_origen_idx';
                   readonly columns: readonly ['id_item_origen'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'ppto_DetalleItems_id_paquete_idx_8ad43c5c';
+                  readonly prefix: 'ppto_DetalleItems_id_paquete_idx';
+                  readonly columns: readonly ['id_paquete'];
                   readonly unique: false;
                 },
                 {
@@ -16006,6 +16149,18 @@ type ContractBase = Omit<
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'ppto_DetalleItems';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ppto_DetalleItems';
+                    readonly columns: readonly ['id_paquete'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ppto_paquete';
                     readonly columns: readonly ['id'];
                   };
                 },
@@ -16163,6 +16318,236 @@ type ContractBase = Omit<
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'ppto_Fases';
                     readonly columns: readonly ['IdpptoFase'];
+                  };
+                },
+              ];
+            };
+            readonly ppto_paquete: {
+              columns: {
+                readonly id: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                };
+                readonly id_presupuesto: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                };
+                readonly codigo: {
+                  readonly nativeType: 'character varying';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly length: 10 };
+                };
+                readonly nombre: {
+                  readonly nativeType: 'character varying';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly length: 120 };
+                };
+                readonly id_categoria: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                };
+                readonly modalidad: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'COTIZA'>;
+                  };
+                };
+                readonly id_area: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                };
+                readonly observacion: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly orden: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
+                  };
+                };
+                readonly id_cotizacion_propuesta: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                };
+                readonly propuesto_por: {
+                  readonly nativeType: 'character varying';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly length: 255 };
+                };
+                readonly propuesto_en: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                  readonly nullable: true;
+                };
+                readonly comentario_propuesta: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly observado_por: {
+                  readonly nativeType: 'character varying';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly length: 255 };
+                };
+                readonly observado_en: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                  readonly nullable: true;
+                };
+                readonly motivo_observacion: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
+                readonly confirmado_por: {
+                  readonly nativeType: 'character varying';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly length: 255 };
+                };
+                readonly confirmado_en: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                  readonly nullable: true;
+                };
+                readonly id_paquete_origen: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                };
+                readonly creado_por: {
+                  readonly nativeType: 'character varying';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly length: 255 };
+                };
+                readonly created_at: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                };
+                readonly updated_at: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['id_presupuesto', 'codigo'] }];
+              indexes: readonly [
+                {
+                  readonly name: 'ppto_paquete_id_presupuesto_idx_c44c4c50';
+                  readonly prefix: 'ppto_paquete_id_presupuesto_idx';
+                  readonly columns: readonly ['id_presupuesto'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'ppto_paquete_id_categoria_idx_dc879264';
+                  readonly prefix: 'ppto_paquete_id_categoria_idx';
+                  readonly columns: readonly ['id_categoria'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'ppto_paquete_id_area_idx_2da0f6a6';
+                  readonly prefix: 'ppto_paquete_id_area_idx';
+                  readonly columns: readonly ['id_area'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'ppto_paquete_id_cotizacion_propuesta_idx_be35d7e8';
+                  readonly prefix: 'ppto_paquete_id_cotizacion_propuesta_idx';
+                  readonly columns: readonly ['id_cotizacion_propuesta'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'ppto_paquete_id_paquete_origen_idx_8b87f4ad';
+                  readonly prefix: 'ppto_paquete_id_paquete_origen_idx';
+                  readonly columns: readonly ['id_paquete_origen'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ppto_paquete';
+                    readonly columns: readonly ['id_presupuesto'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ppto_Principal';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ppto_paquete';
+                    readonly columns: readonly ['id_categoria'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'categoria';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ppto_paquete';
+                    readonly columns: readonly ['id_area'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'area';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ppto_paquete';
+                    readonly columns: readonly ['id_cotizacion_propuesta'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ppto_cotizacion';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ppto_paquete';
+                    readonly columns: readonly ['id_paquete_origen'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ppto_paquete';
+                    readonly columns: readonly ['id'];
                   };
                 },
               ];
@@ -17421,6 +17806,11 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/int4@1';
                   readonly nullable: true;
                 };
+                readonly id_ppto_paquete: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                };
                 readonly origen: {
                   readonly nativeType: 'text';
                   readonly codecId: 'pg/text@1';
@@ -17450,6 +17840,12 @@ type ContractBase = Omit<
                   readonly name: 'requerimiento_id_ppto_principal_idx_4f26647a';
                   readonly prefix: 'requerimiento_id_ppto_principal_idx';
                   readonly columns: readonly ['id_ppto_principal'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'requerimiento_id_ppto_paquete_idx_0712a876';
+                  readonly prefix: 'requerimiento_id_ppto_paquete_idx';
+                  readonly columns: readonly ['id_ppto_paquete'];
                   readonly unique: false;
                 },
                 {
@@ -17505,6 +17901,18 @@ type ContractBase = Omit<
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'ppto_Principal';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'requerimiento';
+                    readonly columns: readonly ['id_ppto_paquete'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ppto_paquete';
                     readonly columns: readonly ['id'];
                   };
                 },
@@ -19785,6 +20193,10 @@ type ContractBase = Omit<
                 'OTRO',
               ];
             };
+            readonly modalidad_paquete: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['COTIZA', 'PERSONAL_PROPIO', 'OTRA_AREA'];
+            };
             readonly motivo_deductivo: {
               readonly kind: 'valueSet';
               readonly values: readonly [
@@ -20203,6 +20615,10 @@ type ContractBase = Omit<
     readonly ppto_cotizacion_detalle: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'ppto_cotizacion_detalle';
+    };
+    readonly ppto_paquete: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'ppto_paquete';
     };
     readonly area: { readonly namespace: 'public' & NamespaceId; readonly model: 'area' };
     readonly cotizacion: {
@@ -22405,6 +22821,17 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['id'];
                 };
               };
+              readonly paquetesPpto: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ppto_paquete';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['id_area'];
+                };
+              };
               readonly requerimientos: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -23147,6 +23574,17 @@ type ContractBase = Omit<
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
                   readonly model: 'OrdenCompra';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['id_categoria'];
+                };
+              };
+              readonly paquetesPpto: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ppto_paquete';
                 };
                 readonly cardinality: '1:N';
                 readonly on: {
@@ -30055,7 +30493,11 @@ type ContractBase = Omit<
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
               readonly id_detalle_fase: {
-                readonly nullable: false;
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly id_paquete: {
+                readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
               readonly id_detalle_categoria: {
@@ -30197,6 +30639,28 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['id_cotizacion'];
                 };
               };
+              readonly paquete: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ppto_paquete';
+                };
+                readonly cardinality: 'N:1';
+                readonly on: {
+                  readonly localFields: readonly ['id_paquete'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly paquetesPropuestos: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ppto_paquete';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['id_cotizacion_propuesta'];
+                };
+              };
               readonly presupuesto: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -30239,6 +30703,7 @@ type ContractBase = Omit<
                 readonly numero: { readonly column: 'numero' };
                 readonly id_presupuesto: { readonly column: 'id_presupuesto' };
                 readonly id_detalle_fase: { readonly column: 'id_detalle_fase' };
+                readonly id_paquete: { readonly column: 'id_paquete' };
                 readonly id_detalle_categoria: { readonly column: 'id_detalle_categoria' };
                 readonly total_global: { readonly column: 'total_global' };
                 readonly prorrateada: { readonly column: 'prorrateada' };
@@ -30889,6 +31354,10 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
+              readonly id_paquete: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
             };
             readonly relations: {
               readonly cotDetalleGanadora: {
@@ -30933,6 +31402,17 @@ type ContractBase = Omit<
                 readonly on: {
                   readonly localFields: readonly ['id'];
                   readonly targetFields: readonly ['id_item_origen'];
+                };
+              };
+              readonly paquete: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ppto_paquete';
+                };
+                readonly cardinality: 'N:1';
+                readonly on: {
+                  readonly localFields: readonly ['id_paquete'];
+                  readonly targetFields: readonly ['id'];
                 };
               };
               readonly partida: {
@@ -31005,6 +31485,7 @@ type ContractBase = Omit<
                 readonly fecha_adjudicacion: { readonly column: 'fecha_adjudicacion' };
                 readonly comentario_adjudicacion: { readonly column: 'comentario_adjudicacion' };
                 readonly id_item_origen: { readonly column: 'id_item_origen' };
+                readonly id_paquete: { readonly column: 'id_paquete' };
               };
             };
           };
@@ -31173,6 +31654,263 @@ type ContractBase = Omit<
                 readonly IdpptoFaseCategoria: { readonly column: 'IdpptoFaseCategoria' };
                 readonly IdpptoFase: { readonly column: 'IdpptoFase' };
                 readonly Descripcion: { readonly column: 'Descripcion' };
+              };
+            };
+          };
+          readonly ppto_paquete: {
+            readonly fields: {
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly id_presupuesto: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly codigo: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 10 };
+                };
+              };
+              readonly nombre: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 120 };
+                };
+              };
+              readonly id_categoria: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly modalidad: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly id_area: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly observacion: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly orden: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly id_cotizacion_propuesta: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly propuesto_por: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 255 };
+                };
+              };
+              readonly propuesto_en: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                };
+              };
+              readonly comentario_propuesta: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly observado_por: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 255 };
+                };
+              };
+              readonly observado_en: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                };
+              };
+              readonly motivo_observacion: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly confirmado_por: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 255 };
+                };
+              };
+              readonly confirmado_en: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                };
+              };
+              readonly id_paquete_origen: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly creado_por: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 255 };
+                };
+              };
+              readonly created_at: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                };
+              };
+              readonly updated_at: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                };
+              };
+            };
+            readonly relations: {
+              readonly area: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'area' };
+                readonly cardinality: 'N:1';
+                readonly on: {
+                  readonly localFields: readonly ['id_area'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly categoria: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'categoria';
+                };
+                readonly cardinality: 'N:1';
+                readonly on: {
+                  readonly localFields: readonly ['id_categoria'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly cotizacionPropuesta: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ppto_cotizacion';
+                };
+                readonly cardinality: 'N:1';
+                readonly on: {
+                  readonly localFields: readonly ['id_cotizacion_propuesta'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly cotizaciones: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ppto_cotizacion';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['id_paquete'];
+                };
+              };
+              readonly items: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ppto_DetalleItems';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['id_paquete'];
+                };
+              };
+              readonly paqueteOrigen: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ppto_paquete';
+                };
+                readonly cardinality: 'N:1';
+                readonly on: {
+                  readonly localFields: readonly ['id_paquete_origen'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly paquetesDerivados: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ppto_paquete';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['id_paquete_origen'];
+                };
+              };
+              readonly presupuesto: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ppto_Principal';
+                };
+                readonly cardinality: 'N:1';
+                readonly on: {
+                  readonly localFields: readonly ['id_presupuesto'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly requerimientos: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'requerimiento';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['id_ppto_paquete'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'ppto_paquete';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly id: { readonly column: 'id' };
+                readonly id_presupuesto: { readonly column: 'id_presupuesto' };
+                readonly codigo: { readonly column: 'codigo' };
+                readonly nombre: { readonly column: 'nombre' };
+                readonly id_categoria: { readonly column: 'id_categoria' };
+                readonly modalidad: { readonly column: 'modalidad' };
+                readonly id_area: { readonly column: 'id_area' };
+                readonly observacion: { readonly column: 'observacion' };
+                readonly orden: { readonly column: 'orden' };
+                readonly id_cotizacion_propuesta: { readonly column: 'id_cotizacion_propuesta' };
+                readonly propuesto_por: { readonly column: 'propuesto_por' };
+                readonly propuesto_en: { readonly column: 'propuesto_en' };
+                readonly comentario_propuesta: { readonly column: 'comentario_propuesta' };
+                readonly observado_por: { readonly column: 'observado_por' };
+                readonly observado_en: { readonly column: 'observado_en' };
+                readonly motivo_observacion: { readonly column: 'motivo_observacion' };
+                readonly confirmado_por: { readonly column: 'confirmado_por' };
+                readonly confirmado_en: { readonly column: 'confirmado_en' };
+                readonly id_paquete_origen: { readonly column: 'id_paquete_origen' };
+                readonly creado_por: { readonly column: 'creado_por' };
+                readonly created_at: { readonly column: 'created_at' };
+                readonly updated_at: { readonly column: 'updated_at' };
               };
             };
           };
@@ -31806,6 +32544,17 @@ type ContractBase = Omit<
                 readonly on: {
                   readonly localFields: readonly ['id'];
                   readonly targetFields: readonly ['id_presupuesto_origen'];
+                };
+              };
+              readonly paquetes: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ppto_paquete';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['id_presupuesto'];
                 };
               };
               readonly requerimientosPpto: {
@@ -32538,6 +33287,10 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
+              readonly id_ppto_paquete: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
               readonly origen: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -32658,6 +33411,17 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['id_requerimiento'];
                 };
               };
+              readonly pptoPaquete: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ppto_paquete';
+                };
+                readonly cardinality: 'N:1';
+                readonly on: {
+                  readonly localFields: readonly ['id_ppto_paquete'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
               readonly pptoPrincipal: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -32704,6 +33468,7 @@ type ContractBase = Omit<
                 readonly id_cotizacion_ganadora: { readonly column: 'id_cotizacion_ganadora' };
                 readonly comentario_adjudicacion: { readonly column: 'comentario_adjudicacion' };
                 readonly id_ppto_principal: { readonly column: 'id_ppto_principal' };
+                readonly id_ppto_paquete: { readonly column: 'id_ppto_paquete' };
                 readonly origen: { readonly column: 'origen' };
                 readonly created_at: { readonly column: 'created_at' };
               };
@@ -34955,6 +35720,14 @@ type ContractBase = Omit<
               { readonly name: 'VIGENTE'; readonly value: 'VIGENTE' },
               { readonly name: 'LIQUIDADO'; readonly value: 'LIQUIDADO' },
               { readonly name: 'ANULADO'; readonly value: 'ANULADO' },
+            ];
+          };
+          readonly modalidad_paquete: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'COTIZA'; readonly value: 'COTIZA' },
+              { readonly name: 'PERSONAL_PROPIO'; readonly value: 'PERSONAL_PROPIO' },
+              { readonly name: 'OTRA_AREA'; readonly value: 'OTRA_AREA' },
             ];
           };
           readonly tipo_valorizacion: {
