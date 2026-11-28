@@ -119,7 +119,7 @@ describe('Recorrido GRP: del presupuesto a la liquidación (e2e)', () => {
     trabajador = (await db.query(`select id from anexos where "tipoAnexo" = 'Trabajador' and "Anexo" not like 'E2E-REC%' limit 1`)).rows[0].id;
     const item = async (tipo: 'PRODUCTO' | 'SERVICIO') =>
       (
-        await db.query(`insert into producto (codigo, descripcion, id_categoria, id_unidad_medida, tipo_producto) values ($1, $2, 1, 1, $3) returning id`, [
+        await db.query(`insert into producto (codigo, descripcion, id_categoria, id_unidad_medida, tipo_producto) values ($1, $2, (select id from categoria order by id limit 1), 1, $3) returning id`, [
           `ZZ-REC-${Math.random().toString(36).slice(2, 8)}`,
           `${tipo} DE PRUEBA RECORRIDO`,
           tipo,
