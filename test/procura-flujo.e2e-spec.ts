@@ -377,6 +377,29 @@ describe('Procura: cotización por paquete, propuesta y confirmación (e2e)', ()
       expect(items.filter((i: { adjudicado: boolean }) => i.adjudicado)).toHaveLength(4);
     });
 
+    it('el Meta vs Adjudicado convierte a soles una oferta en otra moneda; sin tipo de cambio la deja pendiente', async () => {
+      // Monedas inventadas: no se toca ningún tipo de cambio real de la BD.
+      const moneda = (id: string, simbolo: string) =>
+        db.query('update ppto_cotizacion set moneda_id = $2, moneda_simbolo = $3 where id = $1', [cotA, id, simbolo]);
+      const reporte = async () => (await api().get(`/presupuestos/${idPpto}/meta-adjudicado`).expect(200)).body;
+      try {
+        await db.query(`insert into tipo_cambio_diario (fecha, moneda_id, compra, venta) values ('2000-01-01', 'E2X', 1.9, 2)`);
+        await moneda('E2X', 'X');
+        const convertido = await reporte();
+        expect(convertido.totales).toMatchObject({ adjudicado: '230.40', meta_adjudicado: '128.00', pendiente: '100.00' });
+        expect(convertido.items_sin_tipo_cambio).toBe(0);
+
+        await moneda('E2Y', 'Y');
+        const sinTc = await reporte();
+        expect(sinTc.totales).toMatchObject({ adjudicado: '0.00', meta_adjudicado: '0.00', pendiente: '228.00' });
+        expect(sinTc.items_sin_tipo_cambio).toBe(4);
+        expect((await api().get(ruta('/adjudicado')).expect(200)).body.items_sin_tipo_cambio).toBe(4);
+      } finally {
+        await moneda('PEN', 'S/');
+        await db.query(`delete from tipo_cambio_diario where moneda_id = 'E2X'`);
+      }
+    });
+
     it('el Adjudicado por categoría y por fase dan el mismo total (CF-09)', async () => {
       const porFase = (await api().get(ruta('/adjudicado')).expect(200)).body;
       const porPaquete = (await api().get(`/presupuestos/${CODIGO}/adjudicado?agrupar=paquete`).expect(200)).body;

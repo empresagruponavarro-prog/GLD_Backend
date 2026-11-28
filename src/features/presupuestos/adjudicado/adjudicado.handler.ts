@@ -1,10 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { AlmacenSql, B, I, IN, T, TN, sqlTag } from '../../almacen/shared/almacen-sql.js';
-import { hoyLima } from '../../operaciones-obra/shared/obra-shared.js';
-import { preciosOferta } from '../../requerimientos/shared/precios-oferta.js';
-import { claveMoneda, tcVigente } from '../../tesoreria/shared/tipo-cambio.js';
-import { esSoles } from '../../tesoreria/shared/tributos.js';
 import { leerPresupuesto, type PresupuestoBloqueado } from '../cotizaciones-ppto/contexto-ppto.js';
+import { precioAdjudicadoEnSoles } from '../shared/precio-adjudicado-soles.js';
 import { armarAdjudicado, armarAdjudicadoPorPaquete, type FilaPorPaquete, type PaqueteDelAdjudicado } from './adjudicado.js';
 
 export const AGRUPAR_ADJUDICADO = { fase: 'fase', paquete: 'paquete' } as const;
@@ -59,14 +56,15 @@ export class AdjudicadoHandler {
       let puAdj: number | null = null;
       let sinTc = false;
       if (f['precio'] !== null && f['moneda_id'] !== null) {
-        const sin = preciosOferta(Number(f['precio']), (f['incluye_igv'] as boolean | null) ?? false, (f['afecto_igv'] as boolean | null) ?? true).sin;
-        if (esSoles(f['moneda_id'] as string, f['simbolo'] as string | null)) {
-          puAdj = sin;
-        } else {
-          const tc = await tcVigente(this.sql, claveMoneda(f['moneda_id'] as string, f['simbolo'] as string | null), (f['fecha'] as string | null) ?? hoyLima());
-          if (tc) puAdj = sin * Number(tc.venta);
-          else sinTc = true;
-        }
+        puAdj = await precioAdjudicadoEnSoles(this.sql, {
+          precio: Number(f['precio']),
+          moneda_id: f['moneda_id'] as string,
+          simbolo: f['simbolo'] as string | null,
+          incluye_igv: f['incluye_igv'] as boolean | null,
+          afecto_igv: f['afecto_igv'] as boolean | null,
+          fecha: f['fecha'] as string | null,
+        });
+        sinTc = puAdj === null;
       }
       entrada.push({
         id_paquete: f['id_paquete'] as number | null,
