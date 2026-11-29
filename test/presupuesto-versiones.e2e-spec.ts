@@ -5,7 +5,7 @@ import pg from 'pg';
 import { App } from 'supertest/types';
 import { aDia, deDia, lunesDe } from '../src/features/operaciones-obra/shared/control-avance/calendario.js';
 import { hoyLima } from '../src/features/operaciones-obra/shared/obra-shared.js';
-import { adjudicarPaquete, confirmarGanador, cotizarPaquete, paqueteDeSubpartida } from './helpers/procura.js';
+import { adjudicarPaquete, confirmarGanador, cotizarPaquete, paqueteDeSubpartida, quitarPlanDePagos } from './helpers/procura.js';
 import { apiConSesion, borrarUsuarioE2E, crearUsuarioE2E, USUARIO_E2E } from './helpers/sesion.js';
 import { AppModule } from './../src/app.module.js';
 
@@ -229,7 +229,7 @@ describe('Presupuesto Meta: nuevas versiones con cotizaciones y compromisos (e2e
     it('confirmar a otro proveedor un ítem ya pedido es un conflicto: no genera nada (409)', async () => {
       const cotB = await cotizarPaquete(api(), v2.id, paquetes[0], provB, '60');
       const base = `/presupuestos/${v2.id}/paquetes/${paquetes[0]}`;
-      await api().put(`${base}/propuesta`).send({ id_cotizacion: cotB.id, sin_tres_cotizaciones: true, motivo: 'PRUEBA E2E' }).expect(200);
+      await api().put(`${base}/propuesta`).send({ id_cotizacion: cotB.id, motivo: 'PRUEBA E2E' }).expect(200);
       const res = await api().post(`${base}/confirmar`).send({}).expect(409);
       expect(res.body.codigo).toBe('COMPROMISO_EN_CONFLICTO');
       expect(res.body.message).toMatch(/OC-\d{6}/);
@@ -260,6 +260,8 @@ describe('Presupuesto Meta: nuevas versiones con cotizaciones y compromisos (e2e
       expect(subs.map((s) => s.sub).sort()).toEqual([...v2.subs].sort()); // la estructura es la de la versión 2
       await api().put(`${obra}/avance/semanas/1`).send({ lineas: [{ idSubpartida: subs.find((s) => s.sub === v2.subs[1])!.id, avance: 60 }] }).expect(200);
 
+      // El tope por avance rige las órdenes sin plan de pagos (plan 14: las de Procura nacen con contrato).
+      expect(await quitarPlanDePagos(db, ccObra1)).toBeGreaterThan(0);
       const os = (await dos('E2E-PV-P1')).find((d) => d.clase_documento === 'ORDEN_SERVICIO')!;
       const det = (await api().get(`/administracion/documentos-origen/${os.id}`).expect(200)).body;
       expect(det.tope_avance).toMatchObject({ avance_pct: 60 });

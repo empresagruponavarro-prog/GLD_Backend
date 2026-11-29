@@ -16,7 +16,7 @@ import {
   PptoCuadroProveedorDto,
   UpdatePptoCotizacionDto,
 } from './cotizacion-ppto.dto.js';
-import { condicionesSugeridas } from './cotizaciones-suficientes.js';
+import { condicionesSugeridas } from './condiciones-sugeridas.js';
 import { cantidadCompleta, validarLineasCotizacion } from './adjudicacion.js';
 import {
   bloquearPresupuesto,
@@ -308,6 +308,7 @@ export class CotizacionPptoHandler {
       items_adjudicados: items.filter((i) => i.id_cot_detalle_ganadora !== null).length,
       id_cotizacion_ganadora: idGanadora,
       id_cotizacion_propuesta: paquete.id_cotizacion_propuesta,
+      comentario_propuesta: paquete.id_cotizacion_propuesta === null ? null : paquete.comentario_propuesta,
       lineas,
       proveedores,
     };

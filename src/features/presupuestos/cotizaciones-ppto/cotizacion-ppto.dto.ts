@@ -166,6 +166,7 @@ export class PptoCuadroComparativoDto {
   @ApiProperty({ description: 'Ítems con ganador' }) items_adjudicados: number;
   @ApiPropertyOptional({ description: '`ppto_cotizacion.id` ganadora del paquete' }) id_cotizacion_ganadora: number | null;
   @ApiPropertyOptional({ description: '`ppto_cotizacion.id` propuesta, pendiente de confirmación' }) id_cotizacion_propuesta: number | null;
+  @ApiPropertyOptional({ nullable: true, type: String, description: 'Justificación de la propuesta pendiente (con la marca «sobre el Meta»)' }) comentario_propuesta: string | null;
   @ApiProperty({ type: [PptoCuadroLineaDto] }) lineas: PptoCuadroLineaDto[];
   @ApiProperty({ type: [PptoCuadroProveedorDto] }) proveedores: PptoCuadroProveedorDto[];
 }

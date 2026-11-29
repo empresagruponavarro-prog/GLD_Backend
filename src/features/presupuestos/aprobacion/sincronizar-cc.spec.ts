@@ -1,4 +1,4 @@
-import { calcularResumenCc } from './sincronizar-cc.js';
+import { calcularResumenCc, montoDePresupuesto, presupuestoParaCc } from './sincronizar-cc.js';
 
 describe('calcularResumenCc (DG15)', () => {
   it('sin presupuestos: monto 0 y sin estado', () => {
@@ -49,3 +49,42 @@ describe('calcularResumenCc (DG15)', () => {
     expect(r).toEqual({ monto: 87182.39, estado: 'APROBADO' });
   });
 });
+
+describe('monto del centro de costos sobre el Meta (plan 14, N-8)', () => {
+  /** PPTO-2026-351: Base 16 535,37 y Meta 16 343,47, con GG 3 000, utilidad 1 000 y viáticos 1 000. */
+  const fila = (estado: string, subTotal: string) => ({
+    estado_ppto: estado,
+    CostoDirecto: '16535.37',
+    CostoDirectoMeta: '16343.47',
+    SubTotalSinIGV: subTotal,
+    GastosGenerales: '3000',
+    Utilidad: '1000',
+    Viaticos: '1000',
+    CajaChica: null,
+    DsctoComercial: '0',
+  });
+  const monto = (estado: string, subTotal: string) => montoDePresupuesto(presupuestoParaCc(fila(estado, subTotal), 16535.37));
+
+  it('mientras se arma vale el Meta', () => {
+    for (const estado of ['EN_DESARROLLO', 'EN_REVISION', 'OBSERVADO']) expect(monto(estado, '21343.47')).toBe(16343.47);
+  });
+
+  it('aprobado con la liquidación sobre el Meta, vale el Meta', () => {
+    for (const estado of ['APROBADO', 'ENTREGADO', 'LIQUIDADO']) expect(monto(estado, '21343.47')).toBe(16343.47);
+  });
+
+  it('aprobado antes del cambio (liquidación sobre el Base) conserva el Base; el anulado también', () => {
+    expect(monto('APROBADO', '21535.37')).toBe(16535.37);
+    expect(monto('ANULADO', '21343.47')).toBe(16535.37);
+  });
+
+  it('sin Meta propio vale el Base', () => {
+    expect(montoDePresupuesto(presupuestoParaCc({ estado_ppto: 'EN_DESARROLLO', CostoDirecto: '500', CostoDirectoMeta: null }, 0))).toBe(500);
+  });
+
+  it('el resumen suma cada presupuesto con su regla', () => {
+    const r = calcularResumenCc([presupuestoParaCc(fila('APROBADO', '21343.47'), 0), presupuestoParaCc(fila('APROBADO', '21535.37'), 0)]);
+    expect(r).toEqual({ monto: 32878.84, estado: 'APROBADO' });
+  });
+});
+

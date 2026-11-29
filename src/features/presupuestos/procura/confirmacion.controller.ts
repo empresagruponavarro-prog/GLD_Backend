@@ -19,12 +19,12 @@ export class ConfirmacionController {
   @Put('propuesta')
   @ApiOperation({
     summary: 'Procura propone (o cambia) al ganador del paquete',
-    description: 'No emite órdenes. Si la oferta supera el Meta y hay menos de 3 cotizaciones exige `sin_tres_cotizaciones` y `motivo`.',
+    description: 'No emite órdenes. Si la oferta supera el Meta exige `motivo`, haya las cotizaciones que haya; la propuesta queda marcada.',
   })
   @ApiOkResponse({ type: ResumenProcuraDto })
   @ApiBadRequestResponse({ description: 'La cotización no es del paquete' })
   @ApiConflictResponse({
-    description: 'PRESUPUESTO_NO_APROBADO, PAQUETE_NO_COTIZA, PAQUETE_ADJUDICADO, COTIZACION_DESACTUALIZADA, COTIZACIONES_INSUFICIENTES o MOTIVO_REQUERIDO',
+    description: 'PRESUPUESTO_NO_APROBADO, PAQUETE_NO_COTIZA, PAQUETE_ADJUDICADO, COTIZACION_DESACTUALIZADA o MOTIVO_SOBRE_META',
   })
   proponer(@Param('id', ParseIntPipe) id: number, @Param('idPq', ParseIntPipe) idPq: number, @Body() dto: ProponerGanadorDto, @CurrentUser() user?: AuthUser) {
     return this.handler.proponer(id, idPq, dto, user);

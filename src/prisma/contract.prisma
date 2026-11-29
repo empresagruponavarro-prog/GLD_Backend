@@ -1599,13 +1599,16 @@ model ppto_Principal {
   FechaRequerimiento    VarChar(255)?
   FechaEntrega          VarChar(255)?
   CostoDirecto          Decimal?
-  // Plan 11: CostoDirecto es el Base (sobre él se calculan GG, utilidad, IGV y total). Σ Meta efectivo de sus fases; no entra en esos cálculos.
+  // Plan 11: CostoDirecto es el Base (referencia). CostoDirectoMeta = suma del Meta efectivo de sus fases; sobre él va la liquidación (plan 14).
   CostoDirectoMeta      Decimal?
   GGPorcentaje          Decimal?
   GastosGenerales       Decimal?
   UtiliPorcentaje       Decimal?
   Utilidad              Decimal?
   Viaticos              Decimal?
+  // Plan 14: la liquidacion se calcula sobre el Meta; caja chica es una linea propia y el IGV se puede dejar en cero.
+  CajaChica             Decimal?
+  IncluyeIgv            Boolean       @default(true)
   DsctoComercial        Decimal?
   SubTotalSinIGV        Decimal?
   IGV                   Decimal?

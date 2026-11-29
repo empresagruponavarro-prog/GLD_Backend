@@ -12,11 +12,11 @@ export class BandejaProcuraController {
 
   @Get()
   @ApiOperation({
-    summary: 'Presupuestos aprobados con el avance de sus paquetes',
-    description: 'Con `estado=POR_CONFIRMAR` es la bandeja del jefe de procura.',
+    summary: 'Presupuestos no anulados con su estado y, los aprobados, el avance de sus paquetes',
+    description: '`estado_ppto` filtra por el estado del presupuesto. Con `estado=POR_CONFIRMAR` es la bandeja del jefe de procura.',
   })
   @ApiOkResponse({ type: BandejaProcuraDto, isArray: true })
   bandeja(@Query() filtro: FiltroBandejaDto) {
-    return this.handler.bandeja(filtro.estado);
+    return this.handler.bandeja(filtro.estado, filtro.estado_ppto);
   }
 }
