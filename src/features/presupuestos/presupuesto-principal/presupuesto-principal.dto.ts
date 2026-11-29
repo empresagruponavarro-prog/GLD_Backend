@@ -121,6 +121,18 @@ export class CreatePresupuestoPrincipalDto {
   @IsNumber()
   Viaticos?: number;
 
+  @ApiPropertyOptional({ example: 500.0, description: 'Caja chica proyectada, en soles' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  CajaChica?: number;
+
+  @ApiPropertyOptional({ default: true, description: 'false = el presupuesto va sin IGV (el total es el subtotal)' })
+  @IsOptional()
+  @IsBoolean()
+  IncluyeIgv?: boolean;
+
   @ApiPropertyOptional({ example: 0, description: 'Descuento comercial' })
   @IsOptional()
   @Type(() => Number)
@@ -228,12 +240,12 @@ export class PresupuestoPrincipalResponseDto {
   @ApiPropertyOptional({ example: '2026-06-30' })
   FechaEntrega: string | null;
 
-  @ApiPropertyOptional({ example: '150000.00', description: 'Costo directo del Presupuesto BASE (sobre él se calculan GG, utilidad, IGV y total)' })
+  @ApiPropertyOptional({ example: '150000.00', description: 'Costo directo del Presupuesto BASE (referencia; la liquidación se calcula sobre el Meta)' })
   CostoDirecto: string | null;
 
   @ApiPropertyOptional({
     example: '132000.00',
-    description: 'Costo directo del Presupuesto META (plan 11): suma del Meta efectivo de sus fases; null = igual al Base. No entra en GG, utilidad, IGV ni total',
+    description: 'Costo directo del Presupuesto META (plan 11): suma del Meta efectivo de sus fases; null = igual al Base. La liquidación (GG, utilidad, IGV y total) se calcula sobre él (plan 14)',
   })
   CostoDirectoMeta: string | null;
 
@@ -251,6 +263,12 @@ export class PresupuestoPrincipalResponseDto {
 
   @ApiPropertyOptional({ example: '5000.00' })
   Viaticos: string | null;
+
+  @ApiPropertyOptional({ example: '500.00', description: 'Caja chica proyectada' })
+  CajaChica: string | null;
+
+  @ApiProperty({ example: true, description: 'false = sin IGV' })
+  IncluyeIgv: boolean;
 
   @ApiPropertyOptional({ example: '0.00' })
   DsctoComercial: string | null;

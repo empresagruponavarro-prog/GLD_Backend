@@ -3,12 +3,14 @@ import type { AuthUser } from '../../../platform/auth/jwt/auth-user.js';
 import { DB, type Database } from '../../../prisma/prisma.module.js';
 import { AlmacenSql, I, IN, T, TN, sqlTag, type Tx } from '../../almacen/shared/almacen-sql.js';
 import { bloquearPresupuesto, leerPresupuesto, subpartidaPresupuesto, type PresupuestoBloqueado } from '../cotizaciones-ppto/contexto-ppto.js';
+import { esAprobado } from '../aprobacion/estados.js';
 import { cargarProcura, type DatosProcura, type ItemProcura, type PaqueteProcura } from './carga-procura.js';
 import { asignarItems, generarPaquetes, insertarPaquete } from './generar-paquetes.js';
 import type {
   AsignarItemsDto,
   BandejaProcuraDto,
   CreatePaqueteDto,
+  EstadoBandeja,
   FiltroItemsDto,
   GenerarPaquetesResponseDto,
   HojasProcuraDto,
@@ -38,6 +40,7 @@ const itemDto = (i: ItemProcura): ItemProcuraDto => ({
   cantidad: i.cantidad,
   pu_meta: i.puMeta,
   total_meta: i.totalMeta,
+  adjudicado: i.adjudicado,
   cubierto: i.cubierto,
   proveedor: i.proveedor,
 });
@@ -118,24 +121,40 @@ export class PaquetesHandler {
       .map(itemDto);
   }
 
-  /** Presupuestos aprobados con el avance de sus paquetes; con `estado`, solo los que tienen alguno en ese estado. */
-  async bandeja(estado?: EstadoPaquete): Promise<BandejaProcuraDto[]> {
+  /**
+   * Presupuestos no anulados (plan 14, RC-09). Los aprobados traen el avance de sus paquetes; los demás, solo su Meta (todavía no se
+   * cotizan). Con `estado`, solo los que tienen algún paquete así; con `estadoPpto`, solo los de ese estado.
+   */
+  async bandeja(estado?: EstadoPaquete, estadoPpto?: EstadoBandeja): Promise<BandejaProcuraDto[]> {
     const q = sqlTag(this.sql);
-    const presupuestos = await q.rows<{ id: number; codigo: string; proyecto: string | null; id_centro_costo: number | null; centro_costo: string | null }>(
-      { id: I, codigo: T, proyecto: TN, id_centro_costo: IN, centro_costo: TN },
-    )`
-      SELECT p.id, p."IdPresupuesto"::text AS codigo, p."Proyecto"::text AS proyecto, p.id_centro_costo, cc.centro_costo::text AS centro_costo
+    const filtro = estadoPpto ?? '';
+    const presupuestos = await q.rows<{
+      id: number;
+      codigo: string;
+      estado: string;
+      meta: string;
+      proyecto: string | null;
+      id_centro_costo: number | null;
+      centro_costo: string | null;
+    }>({ id: I, codigo: T, estado: T, meta: T, proyecto: TN, id_centro_costo: IN, centro_costo: TN })`
+      SELECT p.id, p."IdPresupuesto"::text AS codigo, p.estado_ppto::text AS estado,
+             COALESCE(p."CostoDirectoMeta", p."CostoDirecto", 0)::text AS meta, p."Proyecto"::text AS proyecto, p.id_centro_costo,
+             cc.centro_costo::text AS centro_costo
         FROM "ppto_Principal" p LEFT JOIN "CentroCostos" cc ON cc.id = p.id_centro_costo
-       WHERE p.estado_ppto = 'APROBADO' AND p."IdPresupuesto" IS NOT NULL
+       WHERE p.estado_ppto <> 'ANULADO' AND p."IdPresupuesto" IS NOT NULL
+         AND (${filtro}::text = '' OR p.estado_ppto::text = ${filtro}::text)
        ORDER BY p.id DESC`;
-    const datos = await cargarProcura(this.sql, presupuestos);
+    // Solo los aprobados tienen avance: así no se leen los ítems de los que todavía se están armando.
+    const datos = await cargarProcura(
+      this.sql,
+      presupuestos.filter((p) => esAprobado(p.estado)),
+    );
     return presupuestos.flatMap((p) => {
       const d = datos.get(p.id);
-      if (!d) return [];
-      const resumen = armarResumen(d.paquetes, d.items, d.metaPresupuesto);
-      if (estado && !resumen.paquetes.some((x) => x.estado === estado)) return [];
+      const resumen = d ? armarResumen(d.paquetes, d.items, d.metaPresupuesto) : null;
+      if (estado && !resumen?.paquetes.some((x) => x.estado === estado)) return [];
       const porEstado: Record<string, number> = {};
-      for (const x of resumen.paquetes) porEstado[x.estado] = (porEstado[x.estado] ?? 0) + 1;
+      for (const x of resumen?.paquetes ?? []) porEstado[x.estado] = (porEstado[x.estado] ?? 0) + 1;
       return [
         {
           id: p.id,
@@ -143,11 +162,13 @@ export class PaquetesHandler {
           proyecto: p.proyecto,
           id_centro_costo: p.id_centro_costo,
           centro_costo: p.centro_costo,
-          meta_sin_igv: resumen.totales.meta_sin_igv,
-          adjudicado: resumen.totales.adjudicado,
-          paquetes: resumen.paquetes.length,
+          estado_ppto: p.estado as EstadoBandeja,
+          abierto: resumen !== null,
+          meta_sin_igv: resumen ? resumen.totales.meta_sin_igv : Number(p.meta),
+          adjudicado: resumen ? resumen.totales.adjudicado : null,
+          paquetes: resumen?.paquetes.length ?? 0,
           por_estado: porEstado,
-          items_sin_paquete: resumen.sin_paquete.items,
+          items_sin_paquete: resumen?.sin_paquete.items ?? 0,
         },
       ];
     });

@@ -146,11 +146,20 @@ export class FiltroItemsDto {
   id_paquete?: number;
 }
 
+/** Estados que lista la bandeja de Procura: todos menos los anulados. */
+export const ESTADOS_BANDEJA = ['EN_DESARROLLO', 'EN_REVISION', 'OBSERVADO', 'APROBADO', 'ENTREGADO', 'LIQUIDADO'] as const;
+export type EstadoBandeja = (typeof ESTADOS_BANDEJA)[number];
+
 export class FiltroBandejaDto {
   @ApiPropertyOptional({ enum: ESTADOS_PAQUETE, description: 'Solo presupuestos con algún paquete en ese estado (`POR_CONFIRMAR` = bandeja del jefe)' })
   @IsOptional()
   @IsIn(ESTADOS_PAQUETE)
   estado?: EstadoPaquete;
+
+  @ApiPropertyOptional({ enum: ESTADOS_BANDEJA, description: 'Solo presupuestos en ese estado; sin valor, todos los no anulados' })
+  @IsOptional()
+  @IsIn(ESTADOS_BANDEJA)
+  estado_ppto?: EstadoBandeja;
 }
 
 // ------------------------------------------------------------------ salida
@@ -251,6 +260,7 @@ export class ItemProcuraDto {
   @ApiProperty() cantidad: number;
   @ApiProperty({ description: 'Precio unitario Meta, sin IGV' }) pu_meta: number;
   @ApiProperty() total_meta: number;
+  @ApiProperty({ nullable: true, type: Number, description: 'Importe con el proveedor ganador, en soles y sin IGV; null sin ganador o sin tipo de cambio' }) adjudicado: number | null;
   @ApiProperty({ description: 'Con orden registrada: no cambia de paquete' }) cubierto: boolean;
   @ApiProperty({ nullable: true, type: String }) proveedor: string | null;
 }
@@ -280,8 +290,10 @@ export class BandejaProcuraDto {
   @ApiProperty({ nullable: true, type: String }) proyecto: string | null;
   @ApiProperty({ nullable: true, type: Number }) id_centro_costo: number | null;
   @ApiProperty({ nullable: true, type: String }) centro_costo: string | null;
+  @ApiProperty({ enum: ESTADOS_BANDEJA }) estado_ppto: EstadoBandeja;
+  @ApiProperty({ description: 'Ya se aprobó el Meta: se puede entrar a sus paquetes' }) abierto: boolean;
   @ApiProperty() meta_sin_igv: number;
-  @ApiProperty() adjudicado: number;
+  @ApiProperty({ nullable: true, type: Number, description: 'null mientras el Meta no esté aprobado' }) adjudicado: number | null;
   @ApiProperty() paquetes: number;
   @ApiProperty({ description: 'Paquetes por estado', example: { SIN_COTIZAR: 12, POR_CONFIRMAR: 2 } }) por_estado: Record<string, number>;
   @ApiProperty({ description: 'Ítems con cantidad sin paquete' }) items_sin_paquete: number;

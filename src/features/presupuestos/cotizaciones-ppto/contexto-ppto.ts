@@ -209,13 +209,14 @@ export interface PaquetePresupuesto {
   modalidad: string;
   id_categoria: number | null;
   id_cotizacion_propuesta: number | null;
+  comentario_propuesta: string | null;
 }
 
 /** El paquete de procura debe ser del presupuesto: 400 si no existe o es de otro. */
 export async function paquetePresupuesto(sql: AlmacenSql, idPresupuesto: number, idPaquete: number, tx?: Tx): Promise<PaquetePresupuesto> {
   const q = sqlTag(sql);
-  const [p] = await q.rows<PaquetePresupuesto>({ id: I, nombre: T, modalidad: T, id_categoria: IN, id_cotizacion_propuesta: IN }, tx)`
-    SELECT id, nombre::text AS nombre, modalidad::text AS modalidad, id_categoria, id_cotizacion_propuesta
+  const [p] = await q.rows<PaquetePresupuesto>({ id: I, nombre: T, modalidad: T, id_categoria: IN, id_cotizacion_propuesta: IN, comentario_propuesta: TN }, tx)`
+    SELECT id, nombre::text AS nombre, modalidad::text AS modalidad, id_categoria, id_cotizacion_propuesta, comentario_propuesta
       FROM ppto_paquete WHERE id = ${idPaquete}::int AND id_presupuesto = ${idPresupuesto}::int`;
   if (!p) throw new BadRequestException(`El paquete ${idPaquete} no pertenece al presupuesto`);
   return p;

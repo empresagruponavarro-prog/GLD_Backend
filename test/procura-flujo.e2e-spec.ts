@@ -54,6 +54,7 @@ describe('Procura: cotización por paquete, propuesta y confirmación (e2e)', ()
     const auth = `Bearer ${app.get(JwtService, { strict: false }).sign({ sub: 'E2E-PF', usuario: 'e2e-pf', rol: 'E2E-PF-ROL' })}`;
     const server = app.getHttpServer();
     return {
+      get: (url: string) => request(server).get(url).set('Authorization', auth),
       post: (url: string) => request(server).post(url).set('Authorization', auth),
       put: (url: string) => request(server).put(url).set('Authorization', auth),
     };
@@ -251,16 +252,17 @@ describe('Procura: cotización por paquete, propuesta y confirmación (e2e)', ()
   });
 
   describe('proponer y observar (RN-14 a RN-16)', () => {
-    it('una oferta sobre el Meta con menos de 3 cotizaciones exige el motivo (D-17)', async () => {
+    it('una oferta sobre el Meta exige la justificación y queda marcada con sus cotizaciones (plan 14)', async () => {
       const r = await proponer(pqObra, cotB).expect(409);
-      expect(r.body).toMatchObject({ codigo: 'COTIZACIONES_INSUFICIENTES', cotizaciones: 2, minimas: 3 });
-      expect((await proponer(pqObra, cotB, { sin_tres_cotizaciones: true }).expect(409)).body.codigo).toBe('MOTIVO_REQUERIDO');
-      const ok = (await proponer(pqObra, cotB, { sin_tres_cotizaciones: true, motivo: 'unico con stock' }).expect(200)).body;
+      expect(r.body).toMatchObject({ codigo: 'MOTIVO_SOBRE_META', cotizaciones: 2 });
+      expect((await proponer(pqObra, cotB, { motivo: '   ' }).expect(409)).body.codigo).toBe('MOTIVO_SOBRE_META');
+      const ok = (await proponer(pqObra, cotB, { motivo: 'unico con stock' }).expect(200)).body;
       expect(ok.paquetes.find((p: { id: number }) => p.id === pqObra)).toMatchObject({
         estado: 'POR_CONFIRMAR',
         id_propuesta: cotB,
-        propuesta: { por: 'e2e-admin', comentario: '[SIN 3 COTIZACIONES] UNICO CON STOCK' },
+        propuesta: { por: 'e2e-admin', comentario: '[SOBRE EL META · 2 COTIZACIONES] UNICO CON STOCK' },
       });
+      expect((await cuadro(pqObra)).comentario_propuesta).toBe('[SOBRE EL META · 2 COTIZACIONES] UNICO CON STOCK');
     });
 
     it('proponer no emite órdenes, y la cotización propuesta no se edita ni se elimina', async () => {
@@ -314,6 +316,11 @@ describe('Procura: cotización por paquete, propuesta y confirmación (e2e)', ()
       expect(res.compromisos.creados).toHaveLength(1);
       expect(res.compromisos.creados[0]).toMatchObject({ fase: 'VARIAS FASES', id_proveedor: provA });
       const o = await vigentes();
+      // Plan 14: la orden de servicio nace con su plan de pagos (contrato en borrador) aunque VALORIZACIONES_ALTA sea «manual»; la de compra no.
+      const contratos = (
+        await db.query(`select cv.estado::text as estado, d.clase_documento::text as clase from contrato_valorizacion cv join "documentosOrigen" d on d.id = cv.id_documento_origen where d.id_centro_costo = $1`, [cc])
+      ).rows;
+      expect(contratos).toEqual([{ estado: 'BORRADOR', clase: 'ORDEN_SERVICIO' }]);
       expect(o.map((d) => [d.clase_documento, d.estado, d.monto, d.id_anexo]).sort()).toEqual([
         ['ORDEN_COMPRA', 'REGISTRADO', 88.2, provA], // 45 + 21.6 + 21.6
         ['ORDEN_SERVICIO', 'REGISTRADO', 27, provA],
@@ -413,17 +420,20 @@ describe('Procura: cotización por paquete, propuesta y confirmación (e2e)', ()
     });
   });
 
-  describe('regla de 1 o 3 cotizaciones (D-17)', () => {
-    it('con 3 cotizaciones una oferta sobre el Meta se propone sin motivo', async () => {
+  describe('oferta sobre el Meta (plan 14, RC-11)', () => {
+    it('con una sola cotización se acepta si lleva justificación; bajo el Meta no se pide nada', async () => {
       const cara = (await cotizar(pqExtra, provA, '150').expect(201)).body.id; // Meta del paquete: 100
-      expect((await proponer(pqExtra, cara).expect(409)).body.codigo).toBe('COTIZACIONES_INSUFICIENTES');
-      const b = (await cotizar(pqExtra, provB, '160').expect(201)).body.id;
-      const c = (await cotizar(pqExtra, provC, '170').expect(201)).body.id;
-      await proponer(pqExtra, cara).expect(200);
+      expect((await proponer(pqExtra, cara).expect(409)).body).toMatchObject({ codigo: 'MOTIVO_SOBRE_META', cotizaciones: 1, meta: '100.00' });
+      await proponer(pqExtra, cara, { motivo: 'proveedor unico' }).expect(200);
+      expect((await paquete(pqExtra)).propuesta.comentario).toBe('[SOBRE EL META · 1 COTIZACIÓN] PROVEEDOR UNICO');
+      await api().delete(rutaPq(pqExtra, '/propuesta')).expect(200);
+
+      const barata = (await cotizar(pqExtra, provB, '90').expect(201)).body.id;
+      await proponer(pqExtra, barata).expect(200);
       expect((await paquete(pqExtra)).propuesta.comentario).toBeNull();
       await api().delete(rutaPq(pqExtra, '/propuesta')).expect(200);
-      for (const id of [cara, b, c]) await api().delete(ruta(`/cotizaciones/${id}`)).expect(200);
-      await api().get(ruta(`/cotizaciones/${c}`)).expect(404);
+      for (const id of [cara, barata]) await api().delete(ruta(`/cotizaciones/${id}`)).expect(200);
+      await api().get(ruta(`/cotizaciones/${barata}`)).expect(404);
       await api().get('/presupuestos/999999999/cotizaciones').expect(404);
       await api().get('/presupuestos/NO-EXISTE-9/adjudicado').expect(404);
     });
@@ -457,6 +467,14 @@ describe('Procura: cotización por paquete, propuesta y confirmación (e2e)', ()
       const saldo = (await db.query(`select cantidad_aprobada::float as a from requerimiento_detalle where id_requerimiento = $1 and id_ppto_item = $2`, [antes.id_fur, items[1]])).rows[0];
       expect(saldo.a).toBe(0);
       expect(res.paquetes.find((p: { id: number }) => p.id === pqObra)).toMatchObject({ estado: 'ADJUDICADO', adjudicado: 113.2 });
+
+      // El Adjudicado sigue «parcial» mientras el otro paquete no tenga orden, y dice quién confirmó el que sí.
+      const adj = (await procura().get(`/presupuestos/${CODIGO}/adjudicado?agrupar=paquete`).expect(200)).body;
+      expect(adj.situacion).toBe('PARCIAL');
+      expect(adj.confirmaciones).toEqual([expect.objectContaining({ paquete: 'E2E PF OBRA', por: 'e2e-admin' })]);
+      await procura().get(`/presupuestos/${idPpto}/compromisos`).expect(200); // con permiso de Procura, sin el de Presupuestos
+      await procura().get(`/presupuestos/${CODIGO}/meta-adjudicado`).expect(200);
+      await procura().get(`/presupuestos/${CODIGO}/furs-preview`).expect(200);
     });
 
     it('anuladas todas las órdenes de un FUR, al confirmar de nuevo el FUR se anula y nace otro', async () => {

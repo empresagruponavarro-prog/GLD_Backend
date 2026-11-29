@@ -2,7 +2,7 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import type { AuthUser } from '../../../platform/auth/jwt/auth-user.js';
 import { exigirTrabajadorVinculado, trabajadorDelUsuario } from '../../../platform/auth/usuarios/trabajador-del-usuario.js';
 import { AlmacenSql, B, I, IN, T, TN, sqlTag, type Tx } from '../../almacen/shared/almacen-sql.js';
-import { altaAutomaticaDeOrdenes } from '../../valorizaciones/shared/alta-contrato.js';
+import { altaAutomaticaDeOrdenes, exigirContratoDeOrden } from '../../valorizaciones/shared/alta-contrato.js';
 import { csv } from '../../almacen/shared/oc-saldos.js';
 import { InventarioLedger } from '../../almacen/shared/inventario-ledger.js';
 import { calcularMontosDocumento, insertarDocumentoOrigen, insertarLineasDocumento, periodoYMes } from '../../documentos/shared/documento-origen-insert.js';
@@ -643,7 +643,8 @@ export class ConciliarCompromisosService {
       estado: ctx.estadoDoc,
       lineas: g.lineas,
     });
-    if (clase === 'ORDEN_SERVICIO' && ctx.estadoDoc === 'REGISTRADO') await altaAutomaticaDeOrdenes(this.sql, ctx.tx, [doc.id], 'SISTEMA');
+    // Plan 14: cada orden de servicio nace con su plan de pagos.
+    if (clase === 'ORDEN_SERVICIO' && ctx.estadoDoc === 'REGISTRADO') await exigirContratoDeOrden(this.sql, ctx.tx, doc.id, doc.numero_documento, 'SISTEMA');
     return [{ ...doc, clase }];
   }
 

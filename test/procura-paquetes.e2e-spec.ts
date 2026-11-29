@@ -219,6 +219,7 @@ describe('Procura: paquetes del presupuesto aprobado (e2e)', () => {
       expect(await ids(`?id_subfase=${subs[1]}`)).toEqual([items[2]]);
       expect(await ids('?q=subfase 2')).toEqual([items[2]]);
       expect(await ids('?id_paquete=0')).toEqual([]);
+      expect((await api().get(ruta('/items')).expect(200)).body[0]).toMatchObject({ total_meta: expect.any(Number), adjudicado: null });
     });
 
     it('la bandeja muestra el presupuesto y filtra por estado', async () => {
@@ -227,6 +228,25 @@ describe('Procura: paquetes del presupuesto aprobado (e2e)', () => {
       expect(await bandeja('?estado=SIN_COTIZAR')).toBeDefined();
       expect(await bandeja('?estado=POR_CONFIRMAR')).toBeUndefined();
       await api().get('/procura?estado=OTRO').expect(400);
+      expect(await bandeja()).toMatchObject({ estado_ppto: 'APROBADO', abierto: true, adjudicado: 180 });
+      expect(await bandeja('?estado_ppto=APROBADO')).toBeDefined();
+      expect(await bandeja('?estado_ppto=EN_DESARROLLO')).toBeUndefined();
+      await api().get('/procura?estado_ppto=ANULADO').expect(400);
+    });
+
+    it('la bandeja lista también el presupuesto sin aprobar, con su Meta y sin avance (plan 14)', async () => {
+      const bandeja = async (query = '') => (await api().get(`/procura${query}`).expect(200)).body.find((p: { id: number }) => p.id === idPpto);
+      await db.query(`update "ppto_Principal" set estado_ppto = 'EN_REVISION' where id = $1`, [idPpto]);
+      try {
+        expect(await bandeja()).toMatchObject({ estado_ppto: 'EN_REVISION', abierto: false, adjudicado: null, paquetes: 0, por_estado: {}, meta_sin_igv: 180 });
+        expect(await bandeja('?estado_ppto=APROBADO')).toBeUndefined();
+        expect(await bandeja('?estado=SIN_COTIZAR')).toBeUndefined();
+
+        await db.query(`update "ppto_Principal" set estado_ppto = 'ANULADO' where id = $1`, [idPpto]);
+        expect(await bandeja()).toBeUndefined();
+      } finally {
+        await db.query(`update "ppto_Principal" set estado_ppto = 'APROBADO' where id = $1`, [idPpto]);
+      }
     });
 
     it('con solo «ver» se lee pero no se escribe (403)', async () => {

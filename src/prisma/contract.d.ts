@@ -33,7 +33,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'c68ada4968bf2e7af570af73116f88ec10111b58055f0ffd63c08e04de23283e'>;
+  StorageHashBase<'4b913d2781fcb9bd890286560cd8a4edfd1b530ba976dbae2143a00cc15f3555'>;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
@@ -1506,6 +1506,8 @@ export type FieldOutputTypes = {
       readonly UtiliPorcentaje: CodecTypes['pg/numeric@1']['output'] | null;
       readonly Utilidad: CodecTypes['pg/numeric@1']['output'] | null;
       readonly Viaticos: CodecTypes['pg/numeric@1']['output'] | null;
+      readonly CajaChica: CodecTypes['pg/numeric@1']['output'] | null;
+      readonly IncluyeIgv: CodecTypes['pg/bool@1']['output'];
       readonly DsctoComercial: CodecTypes['pg/numeric@1']['output'] | null;
       readonly SubTotalSinIGV: CodecTypes['pg/numeric@1']['output'] | null;
       readonly IGV: CodecTypes['pg/numeric@1']['output'] | null;
@@ -3147,6 +3149,8 @@ export type FieldInputTypes = {
       readonly UtiliPorcentaje: CodecTypes['pg/numeric@1']['input'] | null;
       readonly Utilidad: CodecTypes['pg/numeric@1']['input'] | null;
       readonly Viaticos: CodecTypes['pg/numeric@1']['input'] | null;
+      readonly CajaChica: CodecTypes['pg/numeric@1']['input'] | null;
+      readonly IncluyeIgv: CodecTypes['pg/bool@1']['input'];
       readonly DsctoComercial: CodecTypes['pg/numeric@1']['input'] | null;
       readonly SubTotalSinIGV: CodecTypes['pg/numeric@1']['input'] | null;
       readonly IGV: CodecTypes['pg/numeric@1']['input'] | null;
@@ -4765,6 +4769,7 @@ export type StorageColumnTypes = {
     };
     readonly ppto_Principal: {
       readonly aprobado_por: Varchar<255> | null;
+      readonly CajaChica: CodecTypes['pg/numeric@1']['output'] | null;
       readonly CodCentroCto: Varchar<255> | null;
       readonly CodCentroCtoPrincipal: Varchar<255> | null;
       readonly CodigoAnexo: Varchar<255> | null;
@@ -4798,6 +4803,7 @@ export type StorageColumnTypes = {
       readonly IdPresupuesto: Varchar<255> | null;
       readonly IdUsuario: Varchar<255> | null;
       readonly IGV: CodecTypes['pg/numeric@1']['output'] | null;
+      readonly IncluyeIgv: CodecTypes['pg/bool@1']['output'];
       readonly numero_version: CodecTypes['pg/int4@1']['output'];
       readonly periodo: CodecTypes['pg/int4@1']['output'] | null;
       readonly Proyecto: Varchar<255> | null;
@@ -6406,6 +6412,7 @@ export type StorageColumnInputTypes = {
     };
     readonly ppto_Principal: {
       readonly aprobado_por: CodecTypes['sql/varchar@1']['input'] | null;
+      readonly CajaChica: CodecTypes['pg/numeric@1']['input'] | null;
       readonly CodCentroCto: CodecTypes['sql/varchar@1']['input'] | null;
       readonly CodCentroCtoPrincipal: CodecTypes['sql/varchar@1']['input'] | null;
       readonly CodigoAnexo: CodecTypes['sql/varchar@1']['input'] | null;
@@ -6439,6 +6446,7 @@ export type StorageColumnInputTypes = {
       readonly IdPresupuesto: CodecTypes['sql/varchar@1']['input'] | null;
       readonly IdUsuario: CodecTypes['sql/varchar@1']['input'] | null;
       readonly IGV: CodecTypes['pg/numeric@1']['input'] | null;
+      readonly IncluyeIgv: CodecTypes['pg/bool@1']['input'];
       readonly numero_version: CodecTypes['pg/int4@1']['input'];
       readonly periodo: CodecTypes['pg/int4@1']['input'] | null;
       readonly Proyecto: CodecTypes['sql/varchar@1']['input'] | null;
@@ -17010,6 +17018,20 @@ type ContractBase = Omit<
                   readonly nativeType: 'numeric';
                   readonly codecId: 'pg/numeric@1';
                   readonly nullable: true;
+                };
+                readonly CajaChica: {
+                  readonly nativeType: 'numeric';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly nullable: true;
+                };
+                readonly IncluyeIgv: {
+                  readonly nativeType: 'bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', true>;
+                  };
                 };
                 readonly DsctoComercial: {
                   readonly nativeType: 'numeric';
@@ -32357,6 +32379,14 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/numeric@1' };
               };
+              readonly CajaChica: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/numeric@1' };
+              };
+              readonly IncluyeIgv: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
               readonly DsctoComercial: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/numeric@1' };
@@ -32616,6 +32646,8 @@ type ContractBase = Omit<
                 readonly UtiliPorcentaje: { readonly column: 'UtiliPorcentaje' };
                 readonly Utilidad: { readonly column: 'Utilidad' };
                 readonly Viaticos: { readonly column: 'Viaticos' };
+                readonly CajaChica: { readonly column: 'CajaChica' };
+                readonly IncluyeIgv: { readonly column: 'IncluyeIgv' };
                 readonly DsctoComercial: { readonly column: 'DsctoComercial' };
                 readonly SubTotalSinIGV: { readonly column: 'SubTotalSinIGV' };
                 readonly IGV: { readonly column: 'IGV' };

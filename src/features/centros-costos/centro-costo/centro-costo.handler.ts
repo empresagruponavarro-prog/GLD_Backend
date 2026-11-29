@@ -21,6 +21,7 @@ import {
   type PptoEstadoGrupo,
   UpdateCentroCostoDto,
 } from './centro-costo.dto.js';
+import { montoDePresupuesto, presupuestoParaCc } from '../../presupuestos/aprobacion/sincronizar-cc.js';
 
 @Injectable()
 export class CentroCostoHandler {
@@ -85,9 +86,9 @@ export class CentroCostoHandler {
 
     for (const p of pptos) {
       const pptoCode = p.IdPresupuesto ? String(p.IdPresupuesto) : '';
-      const cdPrincipal = Number(p.CostoDirecto) || 0;
       const cdFases = pptoCode ? (fasesByPpto.get(pptoCode) ?? 0) : 0;
-      const cdReal = Math.max(cdPrincipal, cdFases);
+      // Plan 14: el Meta (los aprobados antes de ese cambio, el Base).
+      const cdReal = montoDePresupuesto(presupuestoParaCc(p, cdFases));
 
       if (p.id_centro_costo != null) {
         const prev = pptoMontoByCC.get(p.id_centro_costo) ?? 0;
@@ -97,8 +98,8 @@ export class CentroCostoHandler {
     }
 
     for (const [ccId, fasesMonto] of fasesByCC.entries()) {
-      const current = pptoMontoByCC.get(ccId) ?? 0;
-      if (fasesMonto > current) {
+      // Fases sueltas (sin un presupuesto que las sume): solo si el centro de costo no tiene otro monto.
+      if (!pptoMontoByCC.get(ccId) && fasesMonto > 0) {
         pptoMontoByCC.set(ccId, fasesMonto);
       }
     }
@@ -177,9 +178,11 @@ export class CentroCostoHandler {
     ]);
 
     if (!row) throw new NotFoundException(`Centro de costo ${id} no encontrado`);
-    const totalPptoCd = pptos.reduce((acc, p) => acc + (Number(p.CostoDirecto) || 0), 0);
+    const fasesDe = (codigo: unknown) =>
+      fases.filter((f) => f.IdPresupuesto === codigo).reduce((acc, f) => acc + (Number(f.CostoDirecto) || 0), 0);
+    const totalPptoCd = pptos.reduce((acc, p) => acc + montoDePresupuesto(presupuestoParaCc(p, p.IdPresupuesto ? fasesDe(p.IdPresupuesto) : 0)), 0);
     const totalFasesCd = fases.reduce((acc, f) => acc + (Number(f.CostoDirecto) || 0), 0);
-    const totalCd = Math.max(totalPptoCd, totalFasesCd);
+    const totalCd = totalPptoCd > 0 ? totalPptoCd : totalFasesCd;
 
     const pptoMonto = totalCd > 0
       ? String(totalCd)
@@ -438,6 +441,7 @@ export class CentroCostoHandler {
             costoDirecto: agg.sum('CostoDirecto'),
             gastosGenerales: agg.sum('GastosGenerales'),
             viaticos: agg.sum('Viaticos'),
+            cajaChica: agg.sum('CajaChica'),
             totalComercial: agg.sum('Total'),
           })),
         this.db.orm.public.DocCompra.where((d) => d.id_centro_costo.eq(id)).aggregate((agg) => ({
@@ -454,7 +458,7 @@ export class CentroCostoHandler {
         })),
       ]);
 
-      let pptoBase = toNumber(ppto.costoDirecto) + toNumber(ppto.gastosGenerales) + toNumber(ppto.viaticos);
+      let pptoBase = toNumber(ppto.costoDirecto) + toNumber(ppto.gastosGenerales) + toNumber(ppto.viaticos) + toNumber(ppto.cajaChica);
       let pptoComercial = toNumber(ppto.totalComercial);
       const directPptoMonto = toNumber(centroCosto.presupuesto_monto);
       if (pptoComercial === 0 && directPptoMonto > 0) {

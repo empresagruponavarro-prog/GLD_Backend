@@ -1,3 +1,4 @@
+import { ConflictException } from '@nestjs/common';
 import { AlmacenSql, I, IN, T, TN, sqlTag, type Tx } from '../../almacen/shared/almacen-sql.js';
 import { hoyLima } from '../../operaciones-obra/shared/obra-shared.js';
 import { contratoDeDocumento, leerDocumento } from './datos.js';
@@ -117,3 +118,14 @@ export async function altaAutomaticaDeOrdenes(sql: AlmacenSql, tx: Tx, idsDocume
   for (const id of idsDocumento) if ((await altaContrato(sql, tx, id, quien)).creado) creados += 1;
   return creados;
 }
+
+/**
+ * Alta **obligatoria** (plan 14, RC-17): la orden de servicio que nace al confirmar en Procura abre siempre su contrato en borrador, que
+ * es su plan de pagos, sin mirar `VALORIZACIONES_ALTA`. Si no se puede crear, 409 `SIN_PLAN_DE_PAGOS` y la confirmación no se aplica.
+ */
+export async function exigirContratoDeOrden(sql: AlmacenSql, tx: Tx, idDocumento: number, numero: string, quien: string): Promise<void> {
+  const r = await altaContrato(sql, tx, idDocumento, quien);
+  if (r.id !== null) return;
+  throw new ConflictException({ codigo: 'SIN_PLAN_DE_PAGOS', message: `No se pudo crear el plan de pagos de la orden ${numero}: ${r.motivo}` });
+}
+

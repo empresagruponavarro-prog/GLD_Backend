@@ -18492,6 +18492,13 @@
           },
           "ppto_Principal": {
             "fields": {
+              "CajaChica": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar"
+                }
+              },
               "CodCentroCto": {
                 "nullable": true,
                 "type": {
@@ -18656,6 +18663,13 @@
                   "typeParams": {
                     "length": 255
                   }
+                }
+              },
+              "IncluyeIgv": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
                 }
               },
               "Proyecto": {
@@ -18997,6 +19011,9 @@
             },
             "storage": {
               "fields": {
+                "CajaChica": {
+                  "column": "CajaChica"
+                },
                 "CodCentroCto": {
                   "column": "CodCentroCto"
                 },
@@ -19053,6 +19070,9 @@
                 },
                 "IdUsuario": {
                   "column": "IdUsuario"
+                },
+                "IncluyeIgv": {
+                  "column": "IncluyeIgv"
                 },
                 "Proyecto": {
                   "column": "Proyecto"
@@ -36184,6 +36204,11 @@
                 }
               ],
               "columns": {
+                "CajaChica": {
+                  "codecId": "pg/numeric@1",
+                  "nativeType": "numeric",
+                  "nullable": true
+                },
                 "CodCentroCto": {
                   "codecId": "sql/varchar@1",
                   "nativeType": "character varying",
@@ -36311,6 +36336,15 @@
                   "typeParams": {
                     "length": 255
                   }
+                },
+                "IncluyeIgv": {
+                  "codecId": "pg/bool@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": true
+                  },
+                  "nativeType": "bool",
+                  "nullable": false
                 },
                 "Proyecto": {
                   "codecId": "sql/varchar@1",
@@ -41430,7 +41464,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "c68ada4968bf2e7af570af73116f88ec10111b58055f0ffd63c08e04de23283e"
+    "storageHash": "4b913d2781fcb9bd890286560cd8a4edfd1b530ba976dbae2143a00cc15f3555"
   },
   "capabilities": {
     "postgres": {

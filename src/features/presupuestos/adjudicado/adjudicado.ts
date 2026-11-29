@@ -211,3 +211,34 @@ export function armarAdjudicadoPorPaquete(filas: readonly FilaPorPaquete[], paqu
   const todos = resultado.flatMap((p) => p.items);
   return { paquetes: resultado, totales: sumar(resultado), ...contar(todos), items_no_cotizan: todos.filter((i) => i.estado === 'NO_COTIZA').length };
 }
+
+// ------------------------------------------------------------------ situación (plan 14, RC-15)
+
+export type SituacionAdjudicado = 'PARCIAL' | 'COMPLETO';
+
+export interface PaqueteParaSituacion {
+  modalidad: PaqueteDelAdjudicado['modalidad'];
+  /** Ítems con cantidad. */
+  items: number;
+  /** Estado calculado de Procura: `ADJUDICADO` = todos sus ítems tienen orden registrada. */
+  estado: string;
+}
+
+/**
+ * «COMPLETO» cuando todo paquete que se cotiza (y tiene ítems) tiene sus órdenes y no queda ningún ítem sin paquete; si no, «PARCIAL».
+ * Sin ningún paquete cotizado también es parcial: todavía no se adjudicó nada.
+ */
+export function situacionAdjudicado(paquetes: readonly PaqueteParaSituacion[], itemsSinPaquete: number): SituacionAdjudicado {
+  const cotizables = paquetes.filter((p) => p.modalidad === 'COTIZA' && p.items > 0);
+  return cotizables.length > 0 && itemsSinPaquete === 0 && cotizables.every((p) => p.estado === 'ADJUDICADO') ? 'COMPLETO' : 'PARCIAL';
+}
+
+export interface ConfirmacionDePaquete {
+  codigo: string;
+  paquete: string;
+  por: string;
+  en: string | null;
+  /** Justificaciones con que se confirmaron sus ítems (con la marca «sobre el Meta» cuando la hubo). */
+  justificaciones: string[];
+}
+
