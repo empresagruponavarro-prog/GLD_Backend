@@ -21,6 +21,7 @@ import { sincronizarPresupuestoCc } from '../aprobacion/sincronizar-cc.js';
 import { InventarioLedger } from '../../almacen/shared/inventario-ledger.js';
 import { hoyLima } from '../../operaciones-obra/shared/obra-shared.js';
 import { agruparLineasFur, separarItemsPedidos, type LineaPedida } from './lineas-fur.js';
+import type { Modalidad } from '../procura/shared/paquetes.js';
 import { exigirPeriodoValido } from '../../proyectos-catalogos/periodo-fiscal/validar-periodo.js';
 
 @Injectable()
@@ -345,7 +346,7 @@ const [centroCosto, detallesFases, historiales, todasCategorias, pptoFases, ppto
       throw new BadRequestException(`El presupuesto debe estar vinculado a un Centro de Costos para generar requerimientos (FURs)`);
     }
 
-    const [cc, detallesFases, todasCategorias, pptoFases, itemsPresupuesto, todosProductos, todasUnidades, fursExistentes] = await Promise.all([
+    const [cc, detallesFases, todasCategorias, pptoFases, itemsPresupuesto, todosProductos, todasUnidades, fursExistentes, paquetes] = await Promise.all([
       this.db.orm.public.CentroCostos.first({ id: ppto.id_centro_costo }),
       this.db.orm.public.ppto_DetalleFases.where((d) => d.IdPresupuesto.eq(toVarchar(idPresupuesto))).all(),
       this.db.orm.public.ppto_DetalleFasesCate.where((c) => c.IdPresupuesto.eq(toVarchar(idPresupuesto))).all(),
@@ -354,6 +355,7 @@ const [centroCosto, detallesFases, historiales, todasCategorias, pptoFases, ppto
       this.db.orm.public.producto.all(),
       this.db.orm.public.unidad_medida.all(),
       this.db.orm.public.requerimiento.where((r) => r.id_centro_costo.eq(ppto.id_centro_costo!)).all(),
+      this.db.orm.public.ppto_paquete.where({ id_presupuesto: ppto.id }).all(),
     ]);
 
     const prodMap = new Map(todosProductos.map((p) => [p.id, p]));
@@ -378,6 +380,7 @@ const [centroCosto, detallesFases, historiales, todasCategorias, pptoFases, ppto
     }
 
     // Plan 09: «Generar FURs» solo pide lo que la adjudicación de cotizaciones no cubre (ítems sin ganador y sin FUR vigente).
+    // Plan 13: y, si el presupuesto tiene paquetes, solo lo que no pide Procura.
     const idsItems = itemsPresupuesto.map((i) => i.id);
     const lineasDeFur = idsItems.length ? await this.db.orm.public.requerimiento_detalle.where((d) => d.id_ppto_item.in(idsItems)).all() : [];
     const furPorId = new Map(fursExistentes.map((r) => [r.id, r]));
@@ -392,7 +395,11 @@ const [centroCosto, detallesFases, historiales, todasCategorias, pptoFases, ppto
         id_ppto_detalle_categoria: l.id_ppto_detalle_categoria ?? null,
         deAdjudicacion: furPorId.get(l.id_requerimiento)?.origen === 'PPTO_ADJUDICACION',
       }));
-    const { libres, excluidos } = separarItemsPedidos(itemsPresupuesto.filter((i) => !!i.id_producto), pedidas);
+    const { libres, excluidos, deProcura } = separarItemsPedidos(
+      itemsPresupuesto.filter((i) => !!i.id_producto),
+      pedidas,
+      new Map(paquetes.map((p) => [p.id, p.modalidad as Modalidad])),
+    );
     const itemsPorDetalleFase = new Map<string, typeof itemsPresupuesto>();
     const yaPedidosPorDetalleFase = new Map<string, number>();
     for (const it of libres) {
@@ -474,6 +481,7 @@ const [centroCosto, detallesFases, historiales, todasCategorias, pptoFases, ppto
       id_centro_costo: ppto.id_centro_costo,
       centro_costo: cc ? (cc.centro_costo ? String(cc.centro_costo) : null) : null,
       fases: fasesPreview,
+      items_en_procura: deProcura.filter((i) => Number(i.Cantidad) > 0).length,
     };
   }
 
@@ -488,7 +496,11 @@ const [centroCosto, detallesFases, historiales, todasCategorias, pptoFases, ppto
     }
     const preview = await this.previewFursPorFase(idOrCode);
     if (preview.fases.length === 0) {
-      throw new BadRequestException('El presupuesto no tiene fases con ítems de productos para generar requerimientos.');
+      throw new BadRequestException(
+        preview.items_en_procura > 0
+          ? `No hay nada que pedir aquí: ${preview.items_en_procura} ítem(s) pendientes los pide Procura (paquetes que se cotizan o sin paquete).`
+          : 'El presupuesto no tiene fases con ítems de productos para generar requerimientos.',
+      );
     }
 
     let idSolicitante = dto.id_solicitante;

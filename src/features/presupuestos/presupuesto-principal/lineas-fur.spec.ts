@@ -71,4 +71,32 @@ describe('presupuestos / separarItemsPedidos (ítems que «Generar FURs» ya no 
     expect(r.excluidos.map((i) => i.id)).toEqual([1]);
     expect(r.libres.map((i) => i.id)).toEqual([2]);
   });
+
+  describe('con paquetes de Procura (plan 13, RN-21)', () => {
+    const enPaquete = (id: number, paquete: number | null, ganadora: number | null = null) => ({ ...it2(id, id, 100, ganadora), id_paquete: paquete });
+    const modalidades = new Map([
+      [1, 'COTIZA' as const],
+      [2, 'PERSONAL_PROPIO' as const],
+      [3, 'OTRA_AREA' as const],
+    ]);
+
+    it('aparta lo que se cotiza y lo que está sin paquete; lo propio y lo de otra área se siguen pidiendo', () => {
+      const r = separarItemsPedidos([enPaquete(1, 1), enPaquete(2, 2), enPaquete(3, 3), enPaquete(4, null)], [], modalidades);
+      expect(r.libres.map((i) => i.id)).toEqual([2, 3]);
+      expect(r.deProcura.map((i) => i.id)).toEqual([1, 4]);
+      expect(r.excluidos).toEqual([]);
+    });
+
+    it('lo ya pedido o adjudicado se cuenta como pedido, no como de Procura', () => {
+      const r = separarItemsPedidos([enPaquete(1, 1, 55), enPaquete(2, 1)], [pedida(2, 2, 100, true)], modalidades);
+      expect(r.excluidos.map((i) => i.id)).toEqual([1, 2]);
+      expect(r.deProcura).toEqual([]);
+    });
+
+    it('sin paquetes en el presupuesto se pide todo, como antes', () => {
+      const r = separarItemsPedidos([enPaquete(1, null), enPaquete(2, null)], []);
+      expect(r.libres.map((i) => i.id)).toEqual([1, 2]);
+      expect(r.deProcura).toEqual([]);
+    });
+  });
 });

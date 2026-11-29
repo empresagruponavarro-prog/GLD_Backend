@@ -2,25 +2,12 @@ import { BadRequestException, ConflictException } from '@nestjs/common';
 
 /**
  * Reglas puras de las cotizaciones y la adjudicación por ítem del presupuesto Meta (plan 09, §3.4).
- * Sin Nest-inyección ni BD: reciben lo ya leído y lanzan 400/409.
+ * Sin Nest-inyección ni BD: reciben lo ya leído y lanzan 400/409. Que el presupuesto admita cotizaciones (solo aprobado, plan 13)
+ * se exige antes, con `exigirPresupuestoAprobado` (`procura/shared/estado-paquete.ts`).
  */
 
 /** Tolerancia al comparar cantidades (los ítems guardan 2 decimales). */
 const EPS = 0.005;
-
-/**
- *  - `LIBRE`: el presupuesto todavía se edita (desarrollo, revisión, observado): se cotiza y adjudica todo.
- *  - `SOLO_NO_CUBIERTOS`: presupuesto aprobado (D-12): solo se readjudican los ítems cuya orden se anuló.
- */
-export type ModoCotizacion = 'LIBRE' | 'SOLO_NO_CUBIERTOS';
-
-const EDITABLES = ['EN_DESARROLLO', 'EN_REVISION', 'OBSERVADO'];
-
-export function modoCotizacion(estadoPpto: string): ModoCotizacion {
-  if (EDITABLES.includes(estadoPpto)) return 'LIBRE';
-  if (estadoPpto === 'APROBADO') return 'SOLO_NO_CUBIERTOS';
-  throw new ConflictException(`El presupuesto está ${estadoPpto}: ya no admite cotizaciones ni cambios de proveedor`);
-}
 
 /** Un ítem de la fase tal como lo ve la validación. `cubierto` = ya tiene una orden de compra o de servicio REGISTRADA. */
 export interface ItemFase {
@@ -43,15 +30,15 @@ export function cantidadCompleta(cantidadCotizada: number, cantidadItem: number)
   return Math.abs(cantidadCotizada - cantidadItem) < EPS;
 }
 
-/** Valida las líneas de una cotización contra los ítems de su fase. */
-export function validarLineasCotizacion(lineas: readonly LineaEntrada[], items: ReadonlyMap<number, ItemFase>, modo: ModoCotizacion): void {
+/** Valida las líneas de una cotización contra los ítems de su fase. Un ítem con orden registrada no se cotiza de nuevo. */
+export function validarLineasCotizacion(lineas: readonly LineaEntrada[], items: ReadonlyMap<number, ItemFase>): void {
   const ids = lineas.map((l) => l.id_ppto_item);
   if (new Set(ids).size !== ids.length) throw new BadRequestException('Hay ítems repetidos en la cotización');
 
   for (const l of lineas) {
     const item = items.get(l.id_ppto_item);
     if (!item) throw new BadRequestException(`El ítem ${l.id_ppto_item} no pertenece a la fase que se cotiza`);
-    if (modo === 'SOLO_NO_CUBIERTOS' && item.cubierto) {
+    if (item.cubierto) {
       throw new ConflictException(`El ítem ${item.etiqueta} ya tiene una orden registrada: anule la orden antes de cotizarlo de nuevo`);
     }
     if (l.cotiza === false) continue;

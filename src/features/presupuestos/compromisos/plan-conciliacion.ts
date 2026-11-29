@@ -21,6 +21,8 @@ export function claseDe(tipo: TipoProducto): ClaseOrden {
 /** Un ítem adjudicado que debe estar pedido. */
 export interface ItemDeseado {
   idItem: number;
+  /** Paquete de procura del ítem (plan 13); `null` en datos anteriores sin paquete (se agrupan por fase). */
+  idPaquete: number | null;
   idDetalleFase: number;
   /** `ppto_Fases.id` (lo que guarda `requerimiento.id_fase`); `null` si la fase del presupuesto no es del catálogo. */
   idFaseMaestra: number | null;
@@ -43,13 +45,15 @@ export interface ItemDeseado {
   observaciones: string | null;
 }
 
-/** Lo que se pide a un proveedor en una fase **con unas mismas condiciones**: un FUR con su(s) orden(es). */
+/** Lo que se pide a un proveedor en un paquete **con unas mismas condiciones**: un FUR con su(s) orden(es). */
 export interface GrupoDeseado<C extends CabeceraFirma = CabeceraFirma> {
   /** Identidad completa: la base (fase y proveedor) más las condiciones. */
   clave: string;
-  /** Fase y proveedor, sin las condiciones. */
+  /** Paquete (o fase) y proveedor, sin las condiciones. */
   base: string;
+  idPaquete: number | null;
   idDetalleFase: number;
+  /** La fase de sus ítems si es una sola; `null` si el paquete cruza fases. */
   idFaseMaestra: number | null;
   idProveedor: number;
   /** Cotización de la que sale la cabecera (la primera del grupo). */
@@ -79,9 +83,13 @@ export interface PlanConciliacion<C extends CabeceraFirma = CabeceraFirma> {
   sinCambio: number;
 }
 
-/** Fase del catálogo + proveedor: la base de la identidad de un FUR de adjudicación. */
-export function claveGrupo(idFaseMaestra: number | null, idProveedor: number, idDetalleFase: number): string {
-  return `${idFaseMaestra ?? `d${idDetalleFase}`}|${idProveedor}`;
+/**
+ * La base de la identidad de un FUR de adjudicación: paquete + proveedor (plan 13, D-7). Sin paquete (datos anteriores), fase del
+ * catálogo + proveedor.
+ */
+export function claveGrupo(idPaquete: number | null, idFaseMaestra: number | null, idProveedor: number, idDetalleFase: number): string {
+  const origen = idPaquete !== null ? `pq${idPaquete}` : (idFaseMaestra ?? `d${idDetalleFase}`);
+  return `${origen}|${idProveedor}`;
 }
 
 const n4 = (v: string | number | null | undefined): string => Number(v ?? 0).toFixed(4);
@@ -203,13 +211,13 @@ export function firmaGrupo(cabecera: CabeceraFirma, lineas: readonly LineaFirma[
 }
 
 /**
- * Agrupa los ítems adjudicados por (fase, proveedor, condiciones de su cotización). `cabeceraDe` entrega la cabecera de cada cotización; las
+ * Agrupa los ítems adjudicados por (paquete, proveedor, condiciones de su cotización). `cabeceraDe` entrega la cabecera de cada cotización; las
  * cotizaciones de un mismo grupo se funden en una (`fusionarCabeceras`) y la huella se arma con ella y con los ítems ya normalizados.
  */
 export function agruparDeseados<C extends CabeceraFirma>(items: readonly ItemDeseado[], cabeceraDe: (idCotizacion: number) => C): GrupoDeseado<C>[] {
   const parciales = new Map<string, { base: string; items: ItemDeseado[]; cotizaciones: number[] }>();
   for (const it of items) {
-    const base = claveGrupo(it.idFaseMaestra, it.idProveedor, it.idDetalleFase);
+    const base = claveGrupo(it.idPaquete, it.idFaseMaestra, it.idProveedor, it.idDetalleFase);
     const clave = claveCompleta(base, cabeceraDe(it.idCotizacion));
     const p = parciales.get(clave) ?? { base, items: [], cotizaciones: [] };
     p.items.push(it);
@@ -223,8 +231,9 @@ export function agruparDeseados<C extends CabeceraFirma>(items: readonly ItemDes
     return {
       clave,
       base: p.base,
+      idPaquete: primero.idPaquete,
       idDetalleFase: primero.idDetalleFase,
-      idFaseMaestra: primero.idFaseMaestra,
+      idFaseMaestra: p.items.every((i) => i.idFaseMaestra === primero.idFaseMaestra) ? primero.idFaseMaestra : null,
       idProveedor: primero.idProveedor,
       idCotizacion: primero.idCotizacion,
       idsCotizacion: p.cotizaciones,

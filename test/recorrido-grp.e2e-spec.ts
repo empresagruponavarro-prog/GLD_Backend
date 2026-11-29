@@ -7,8 +7,8 @@ import request from 'supertest';
 import { App } from 'supertest/types';
 import { aDia, deDia, lunesDe } from '../src/features/operaciones-obra/shared/control-avance/calendario.js';
 import { hoyLima } from '../src/features/operaciones-obra/shared/obra-shared.js';
+import { pedirPorGenerarFurs } from './helpers/procura.js';
 import { apiConSesion, borrarUsuarioE2E, crearUsuarioE2E } from './helpers/sesion.js';
-import { aprobarE2E } from './helpers/aprobacion.js';
 import { AppModule } from './../src/app.module.js';
 
 /**
@@ -119,7 +119,7 @@ describe('Recorrido GRP: del presupuesto a la liquidación (e2e)', () => {
     trabajador = (await db.query(`select id from anexos where "tipoAnexo" = 'Trabajador' and "Anexo" not like 'E2E-REC%' limit 1`)).rows[0].id;
     const item = async (tipo: 'PRODUCTO' | 'SERVICIO') =>
       (
-        await db.query(`insert into producto (codigo, descripcion, id_categoria, id_unidad_medida, tipo_producto) values ($1, $2, 1, 1, $3) returning id`, [
+        await db.query(`insert into producto (codigo, descripcion, id_categoria, id_unidad_medida, tipo_producto) values ($1, $2, (select id from categoria order by id limit 1), 1, $3) returning id`, [
           `ZZ-REC-${Math.random().toString(36).slice(2, 8)}`,
           `${tipo} DE PRUEBA RECORRIDO`,
           tipo,
@@ -229,9 +229,9 @@ describe('Recorrido GRP: del presupuesto a la liquidación (e2e)', () => {
       expect(limpio).toMatchObject({ items_eliminados: 1, categorias_eliminadas: 1 });
       const completo = (await api().get('/presupuestos/E2E-REC-P1/validacion').expect(200)).body;
       expect(completo.problemas).toEqual([]);
-      expect(completo.bloqueos.map((b: { codigo: string }) => b.codigo)).toEqual(['ITEMS_SIN_ADJUDICAR']); // plan 09: solo falta adjudicar
+      expect(completo).toMatchObject({ puede_aprobar: true, bloqueos: [] }); // plan 13: se aprueba sin proveedores
 
-      const ok = (await aprobarE2E(api(), db, 'E2E-REC-P1')).body;
+      const ok = (await api().post('/presupuestos/E2E-REC-P1/aprobar').expect(200)).body;
       expect(ok).toMatchObject({ estado_ppto: 'APROBADO', tipo: 'Principal', estructura: { capturada: true, partidas: 1, subpartidas: 2 } });
     });
   });
@@ -303,6 +303,7 @@ describe('Recorrido GRP: del presupuesto a la liquidación (e2e)', () => {
     let ocBienes = 0;
 
     it('generar FURs crea una línea por producto y subfase', async () => {
+      await pedirPorGenerarFurs(api(), db, 'E2E-REC-P1'); // plan 13: sin esto, las compras las pide Procura
       const gen = (await api().post('/presupuestos/E2E-REC-P1/generar-furs').send({ id_solicitante: trabajador }).expect(201)).body;
       expect(gen.furs_generados).toHaveLength(1);
       idFur = gen.furs_generados[0].id;
@@ -373,7 +374,7 @@ describe('Recorrido GRP: del presupuesto a la liquidación (e2e)', () => {
     it('un adicional agrega partidas adicionales; una nueva versión con avance se rechaza', async () => {
       await api().post('/presupuestos').send({ IdPresupuesto: 'E2E-REC-A1', id_centro_costo: cc, TipoPpto: 'Adicional', Proyecto: 'adicional', Estado: 'PENDIENTE' }).expect(201);
       await armar('E2E-REC-A1', [{ cat: 'E2E-REC-C1', items: [[producto, 1, 10]] }]);
-      const ad = (await aprobarE2E(api(), db, 'E2E-REC-A1')).body;
+      const ad = (await api().post('/presupuestos/E2E-REC-A1/aprobar').expect(200)).body;
       expect(ad).toMatchObject({ tipo: 'Adicional', estado_ppto: 'APROBADO' });
       const subs = await subpartidas();
       expect(subs.filter((s) => s.tipo === 'ADICIONAL')).toHaveLength(1);

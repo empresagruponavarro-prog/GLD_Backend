@@ -26,6 +26,8 @@ export interface LineaNuevoDocumento {
   cantidad: string;
   precio: string;
   idRequerimientoDetalle: number | null;
+  /** Importe exacto de la línea cuando viene de un prorrateo; sin valor = cantidad × precio. */
+  monto?: number;
 }
 
 export interface NuevoDocumentoOrigen {
@@ -133,7 +135,7 @@ export async function calcularMontosDocumento(sql: AlmacenSql, tx: Tx, e: Entrad
 export async function insertarLineasDocumento(sql: AlmacenSql, tx: Tx, idDocumento: number, lineas: LineaNuevoDocumento[]): Promise<void> {
   const q = sqlTag(sql);
   for (const l of lineas) {
-    const sub = redondear(Number(l.cantidad) * Number(l.precio));
+    const sub = redondear(l.monto ?? Number(l.cantidad) * Number(l.precio));
     await q.run(tx)`
       INSERT INTO "ordenCompraDetalle" ("TipoProducto", "ProductoCodigo", "Cantidad", "Precio", monto, id_orden_compra,
                                         id_requerimiento_detalle, id_producto)
