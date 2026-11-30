@@ -80,12 +80,12 @@ export class PresupuestoPrincipalHandler {
 
 const [centroCosto, detallesFases, historiales, todasCategorias, pptoFases, pptoFasesCat, dbCategorias, itemsPresupuesto] = await Promise.all([
       ppto.id_centro_costo ? this.db.orm.public.CentroCostos.first({ id: ppto.id_centro_costo }) : null,
-      this.db.orm.public.ppto_DetalleFases.where((d) => d.IdPresupuesto.eq(toVarchar(idPresupuesto))).all(),
+      this.db.orm.public.ppto_DetalleFases.orderBy((x) => x.id.asc()).where((d) => d.IdPresupuesto.eq(toVarchar(idPresupuesto))).all(),
       this.db.orm.public.ppto_Principal_Historial.where((h) => h.IdPresupuesto.eq(toVarchar(idPresupuesto))).all(),
-      this.db.orm.public.ppto_DetalleFasesCate.where((c) => c.IdPresupuesto.eq(toVarchar(idPresupuesto))).all(),
+      this.db.orm.public.ppto_DetalleFasesCate.orderBy((x) => x.id.asc()).where((c) => c.IdPresupuesto.eq(toVarchar(idPresupuesto))).all(),
       this.db.orm.public.ppto_Fases.all(),
       this.db.orm.public.ppto_FasesCategorias.all(), this.db.orm.public.categoria.all(),
-      this.db.orm.public.ppto_DetalleItems.where((i) => i.IdPresupuesto.eq(toVarchar(idPresupuesto))).all(),
+      this.db.orm.public.ppto_DetalleItems.orderBy((x) => x.id.asc()).where((i) => i.IdPresupuesto.eq(toVarchar(idPresupuesto))).all(),
     ]);
 
     const fasesMap = new Map(pptoFases.map(f => [f.IdpptoFase, f]));
@@ -364,10 +364,10 @@ const [centroCosto, detallesFases, historiales, todasCategorias, pptoFases, ppto
 
     const [cc, detallesFases, todasCategorias, pptoFases, itemsPresupuesto, todosProductos, todasUnidades, fursExistentes, paquetes] = await Promise.all([
       this.db.orm.public.CentroCostos.first({ id: ppto.id_centro_costo }),
-      this.db.orm.public.ppto_DetalleFases.where((d) => d.IdPresupuesto.eq(toVarchar(idPresupuesto))).all(),
-      this.db.orm.public.ppto_DetalleFasesCate.where((c) => c.IdPresupuesto.eq(toVarchar(idPresupuesto))).all(),
+      this.db.orm.public.ppto_DetalleFases.orderBy((x) => x.id.asc()).where((d) => d.IdPresupuesto.eq(toVarchar(idPresupuesto))).all(),
+      this.db.orm.public.ppto_DetalleFasesCate.orderBy((x) => x.id.asc()).where((c) => c.IdPresupuesto.eq(toVarchar(idPresupuesto))).all(),
       this.db.orm.public.ppto_Fases.all(),
-      this.db.orm.public.ppto_DetalleItems.where((i) => i.IdPresupuesto.eq(toVarchar(idPresupuesto))).all(),
+      this.db.orm.public.ppto_DetalleItems.orderBy((x) => x.id.asc()).where((i) => i.IdPresupuesto.eq(toVarchar(idPresupuesto))).all(),
       this.db.orm.public.producto.all(),
       this.db.orm.public.unidad_medida.all(),
       this.db.orm.public.requerimiento.where((r) => r.id_centro_costo.eq(ppto.id_centro_costo!)).all(),

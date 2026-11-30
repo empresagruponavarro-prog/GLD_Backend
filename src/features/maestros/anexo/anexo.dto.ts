@@ -132,6 +132,12 @@ export class ListAnexoQueryDto extends PaginationQueryDto {
   @toBoolean()
   @IsBoolean()
   sinTrabajadores?: boolean;
+
+  @ApiPropertyOptional({ description: 'Solo los anexos sin tipo (por clasificar como proveedor o cliente); se ignora si se indica tipoAnexo' })
+  @IsOptional()
+  @toBoolean()
+  @IsBoolean()
+  sinTipo?: boolean;
 }
 
 export class AnexoSelectQueryDto {

@@ -7,6 +7,7 @@ import { sincronizarPlanosRequeridos } from '../../operaciones-obra/planos-reque
 import { exigirEjecucionCompleta } from '../../operaciones-obra/shared/avance-obra.js';
 import { exigirPlazoEditable, semanasPorPlazo } from '../../operaciones-obra/shared/plazo-obra.js';
 import { exigirPeriodoValido } from '../../proyectos-catalogos/periodo-fiscal/validar-periodo.js';
+import { pgErrorCode } from '../../../platform/db/pg-errors.js';
 import { toDecimalString, toVarchar, type Varchar255, type Varchar50 } from '../../../platform/db/varchar-helpers.js';
 import {
   CatalogosFiltrosResponseDto,
@@ -373,7 +374,17 @@ export class CentroCostoHandler {
   async remove(id: number): Promise<{ deleted: boolean; id: number }> {
     const current = await this.db.orm.public.CentroCostos.first({ id });
     if (!current) throw new NotFoundException(`Centro de costo ${id} no encontrado`);
-    await this.db.orm.public.CentroCostos.where({ id: current.id }).delete();
+    try {
+      await this.db.orm.public.CentroCostos.where({ id: current.id }).delete();
+    } catch (error) {
+      if (pgErrorCode(error) === '23503') {
+        throw new ConflictException(
+          `No se puede eliminar el centro de costos «${current.centro_costo ?? id}»: ya tiene ${usoDeCentroCosto(error)}. ` +
+            'Solo se pueden eliminar los que no tienen movimientos.',
+        );
+      }
+      throw error;
+    }
     return { deleted: true, id: current.id };
   }
 
@@ -586,5 +597,29 @@ function normalizePptoEstado(val: string | null | undefined): string {
 function toDateString(val: string | null | undefined): string | undefined {
   if (!val || val.trim() === '') return undefined;
   return val.trim();
+}
+
+/** Tabla del error de llave foránea (`table`), también cuando viene dentro de `cause`. */
+function tablaDelError(error: unknown): string | undefined {
+  if (!error || typeof error !== 'object') return undefined;
+  const { table, cause } = error as { table?: unknown; cause?: unknown };
+  return typeof table === 'string' ? table : tablaDelError(cause);
+}
+
+const USOS_DE_CENTRO_COSTO: Readonly<Record<string, string>> = {
+  requerimiento: 'requerimientos (FUR)',
+  requerimiento_detalle: 'requerimientos (FUR)',
+  ppto_Principal: 'presupuestos',
+  documentosOrigen: 'órdenes o documentos de pago',
+  almacen_documento: 'movimientos de almacén',
+  obra_datos_generales: 'datos de obra',
+  contrato_valorizacion: 'valorizaciones',
+  activo_fijo: 'activos fijos',
+};
+
+/** Qué impide borrar el centro de costos, dicho para el usuario ("requerimientos (FUR)", "presupuestos"…). */
+function usoDeCentroCosto(error: unknown): string {
+  const tabla = tablaDelError(error);
+  return (tabla && USOS_DE_CENTRO_COSTO[tabla]) || 'registros asociados';
 }
 
