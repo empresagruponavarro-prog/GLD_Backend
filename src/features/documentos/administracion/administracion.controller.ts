@@ -35,6 +35,14 @@ export class AdministracionController {
     return this.handler.list(query);
   }
 
+  /** Antes que `:id`: si no, «grupos» se leería como un identificador. */
+  @Get('grupos')
+  @ApiOperation({ summary: 'Subtotales por centro de costos y paquete (y moneda), con los mismos filtros de la lista' })
+  @ApiOkResponse({ description: 'Grupos; los anulados se cuentan pero no suman' })
+  grupos(@Query() query: ListDocumentosAdminQueryDto): Promise<unknown[]> {
+    return this.handler.grupos(query);
+  }
+
   @LecturaCompartida()
   @Get(':id')
   @ApiOperation({ summary: 'Detalle: lineas, programaciones, pagos y motivo de la retencion' })

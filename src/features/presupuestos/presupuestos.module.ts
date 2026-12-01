@@ -18,6 +18,8 @@ import { PptoFasesController } from './fases/fases.controller.js';
 import { PptoFasesHandler } from './fases/fases.handler.js';
 import { PresupuestoHistorialController } from './presupuesto-historial/presupuesto-historial.controller.js';
 import { PresupuestoHistorialHandler } from './presupuesto-historial/presupuesto-historial.handler.js';
+import { PaquetesCcController } from './paquetes-cc/paquetes-cc.controller.js';
+import { PaquetesCcHandler } from './paquetes-cc/paquetes-cc.handler.js';
 import { SubfasesController } from './subfases/subfases.controller.js';
 import { SubfasesHandler } from './subfases/subfases.handler.js';
 import { PresupuestoPrincipalController } from './presupuesto-principal/presupuesto-principal.controller.js';
@@ -52,6 +54,7 @@ import { ConfirmacionHandler } from './procura/confirmacion.handler.js';
     PresupuestoPrincipalController,
     AprobacionPresupuestoController,
     SubfasesController,
+    PaquetesCcController,
     PlantillasController,
     AplicarPlantillaController,
     PlantillasItemsController,
@@ -68,6 +71,7 @@ import { ConfirmacionHandler } from './procura/confirmacion.handler.js';
     PresupuestoPrincipalHandler,
     AprobacionPresupuestoHandler,
     SubfasesHandler,
+    PaquetesCcHandler,
     PptoFasesHandler,
     PptoFasesCategoriasHandler,
     PptoDetalleFasesHandler,

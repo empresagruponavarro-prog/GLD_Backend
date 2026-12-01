@@ -256,6 +256,10 @@
       "model": "obra_incidencias_rfi",
       "namespace": "public"
     },
+    "obra_paquete_semana": {
+      "model": "obra_paquete_semana",
+      "namespace": "public"
+    },
     "obra_partida": {
       "model": "obra_partida",
       "namespace": "public"
@@ -3631,6 +3635,21 @@
                 },
                 "to": {
                   "model": "obra_evento",
+                  "namespace": "public"
+                }
+              },
+              "obraPaqueteSemanas": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_centro_costo"
+                  ]
+                },
+                "to": {
+                  "model": "obra_paquete_semana",
                   "namespace": "public"
                 }
               },
@@ -7682,6 +7701,13 @@
                   }
                 }
               },
+              "id_ppto_paquete": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
               "id_requerimiento": {
                 "nullable": true,
                 "type": {
@@ -8020,6 +8046,21 @@
                   "namespace": "public"
                 }
               },
+              "pptoPaquete": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_ppto_paquete"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "ppto_paquete",
+                  "namespace": "public"
+                }
+              },
               "requerimiento": {
                 "cardinality": "N:1",
                 "on": {
@@ -8109,6 +8150,9 @@
                 },
                 "id_oc": {
                   "column": "id_oc"
+                },
+                "id_ppto_paquete": {
+                  "column": "id_ppto_paquete"
                 },
                 "id_requerimiento": {
                   "column": "id_requerimiento"
@@ -12467,6 +12511,13 @@
                   }
                 }
               },
+              "garantia_porcentaje": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar"
+                }
+              },
               "id": {
                 "nullable": false,
                 "type": {
@@ -12508,6 +12559,13 @@
                   "plane": "domain"
                 }
               },
+              "meses_garantia": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
               "moneda_id": {
                 "nullable": false,
                 "type": {
@@ -12536,6 +12594,13 @@
                   "typeParams": {
                     "length": 20
                   }
+                }
+              },
+              "numero_valorizaciones": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
                 }
               },
               "plazo_entrega_dias": {
@@ -12669,6 +12734,9 @@
                 "garantia": {
                   "column": "garantia"
                 },
+                "garantia_porcentaje": {
+                  "column": "garantia_porcentaje"
+                },
                 "id": {
                   "column": "id"
                 },
@@ -12684,6 +12752,9 @@
                 "medio_pago": {
                   "column": "medio_pago"
                 },
+                "meses_garantia": {
+                  "column": "meses_garantia"
+                },
                 "moneda_id": {
                   "column": "moneda_id"
                 },
@@ -12692,6 +12763,9 @@
                 },
                 "numero": {
                   "column": "numero"
+                },
+                "numero_valorizaciones": {
+                  "column": "numero_valorizaciones"
                 },
                 "plazo_entrega_dias": {
                   "column": "plazo_entrega_dias"
@@ -14905,6 +14979,121 @@
               },
               "namespaceId": "public",
               "table": "obra_incidencias_rfi"
+            }
+          },
+          "obra_paquete_semana": {
+            "fields": {
+              "avance": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_centro_costo": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_paquete": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "numero_semana": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "registrado_en": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "kind": "scalar"
+                }
+              },
+              "registrado_por": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 255
+                  }
+                }
+              }
+            },
+            "relations": {
+              "centroCosto": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_centro_costo"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "CentroCostos",
+                  "namespace": "public"
+                }
+              },
+              "paquete": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_paquete"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "ppto_paquete",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "avance": {
+                  "column": "avance"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "id_centro_costo": {
+                  "column": "id_centro_costo"
+                },
+                "id_paquete": {
+                  "column": "id_paquete"
+                },
+                "numero_semana": {
+                  "column": "numero_semana"
+                },
+                "registrado_en": {
+                  "column": "registrado_en"
+                },
+                "registrado_por": {
+                  "column": "registrado_por"
+                }
+              },
+              "namespaceId": "public",
+              "table": "obra_paquete_semana"
             }
           },
           "obra_partida": {
@@ -19312,6 +19501,13 @@
                   }
                 }
               },
+              "garantia_porcentaje": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar"
+                }
+              },
               "id": {
                 "nullable": false,
                 "type": {
@@ -19374,6 +19570,13 @@
                   "plane": "domain"
                 }
               },
+              "meses_garantia": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
               "moneda_id": {
                 "nullable": false,
                 "type": {
@@ -19402,6 +19605,13 @@
                   "typeParams": {
                     "length": 20
                   }
+                }
+              },
+              "numero_valorizaciones": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
                 }
               },
               "plazo_entrega_dias": {
@@ -19589,6 +19799,9 @@
                 "garantia": {
                   "column": "garantia"
                 },
+                "garantia_porcentaje": {
+                  "column": "garantia_porcentaje"
+                },
                 "id": {
                   "column": "id"
                 },
@@ -19613,6 +19826,9 @@
                 "medio_pago": {
                   "column": "medio_pago"
                 },
+                "meses_garantia": {
+                  "column": "meses_garantia"
+                },
                 "moneda_id": {
                   "column": "moneda_id"
                 },
@@ -19621,6 +19837,9 @@
                 },
                 "numero": {
                   "column": "numero"
+                },
+                "numero_valorizaciones": {
+                  "column": "numero_valorizaciones"
                 },
                 "plazo_entrega_dias": {
                   "column": "plazo_entrega_dias"
@@ -19992,6 +20211,21 @@
                   "namespace": "public"
                 }
               },
+              "avances": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_paquete"
+                  ]
+                },
+                "to": {
+                  "model": "obra_paquete_semana",
+                  "namespace": "public"
+                }
+              },
               "categoria": {
                 "cardinality": "N:1",
                 "on": {
@@ -20034,6 +20268,21 @@
                 },
                 "to": {
                   "model": "ppto_cotizacion",
+                  "namespace": "public"
+                }
+              },
+              "documentos": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_ppto_paquete"
+                  ]
+                },
+                "to": {
+                  "model": "OrdenCompra",
                   "namespace": "public"
                 }
               },
@@ -28348,6 +28597,11 @@
                     "length": 100
                   }
                 },
+                "garantia_porcentaje": {
+                  "codecId": "pg/numeric@1",
+                  "nativeType": "numeric",
+                  "nullable": true
+                },
                 "id": {
                   "codecId": "pg/int4@1",
                   "default": {
@@ -28387,6 +28641,11 @@
                     "plane": "storage"
                   }
                 },
+                "meses_garantia": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                },
                 "moneda_id": {
                   "codecId": "sql/varchar@1",
                   "nativeType": "character varying",
@@ -28410,6 +28669,11 @@
                   "typeParams": {
                     "length": 20
                   }
+                },
+                "numero_valorizaciones": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
                 },
                 "plazo_entrega_dias": {
                   "codecId": "pg/int4@1",
@@ -30357,6 +30621,11 @@
                     "length": 255
                   }
                 },
+                "id_ppto_paquete": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                },
                 "id_requerimiento": {
                   "codecId": "pg/int4@1",
                   "nativeType": "int4",
@@ -30569,6 +30838,23 @@
                   }
                 },
                 {
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "id_ppto_paquete"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "documentosOrigen"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ppto_paquete"
+                  }
+                },
+                {
                   "source": {
                     "columns": [
                       "id_area"
@@ -30648,6 +30934,14 @@
                   ],
                   "name": "documentosOrigen_id_fase_idx_f598027b",
                   "prefix": "documentosOrigen_id_fase_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "id_ppto_paquete"
+                  ],
+                  "name": "documentosOrigen_id_ppto_paquete_idx_0712a876",
+                  "prefix": "documentosOrigen_id_ppto_paquete_idx",
                   "unique": false
                 },
                 {
@@ -32676,6 +32970,119 @@
                 ]
               },
               "uniques": []
+            },
+            "obra_paquete_semana": {
+              "columns": {
+                "avance": {
+                  "codecId": "pg/numeric@1",
+                  "nativeType": "numeric",
+                  "nullable": true
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "id_centro_costo": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "id_paquete": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "numero_semana": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "registrado_en": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "nativeType": "timestamptz",
+                  "nullable": true
+                },
+                "registrado_por": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 255
+                  }
+                }
+              },
+              "foreignKeys": [
+                {
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "id_centro_costo"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "obra_paquete_semana"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "CentroCostos"
+                  }
+                },
+                {
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "id_paquete"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "obra_paquete_semana"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ppto_paquete"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "id_centro_costo"
+                  ],
+                  "name": "obra_paquete_semana_id_centro_costo_idx_8c84570b",
+                  "prefix": "obra_paquete_semana_id_centro_costo_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "id_paquete"
+                  ],
+                  "name": "obra_paquete_semana_id_paquete_idx_8ad43c5c",
+                  "prefix": "obra_paquete_semana_id_paquete_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "id_paquete",
+                    "numero_semana"
+                  ]
+                }
+              ]
             },
             "obra_partida": {
               "checks": [
@@ -36755,6 +37162,11 @@
                     "length": 100
                   }
                 },
+                "garantia_porcentaje": {
+                  "codecId": "pg/numeric@1",
+                  "nativeType": "numeric",
+                  "nullable": true
+                },
                 "id": {
                   "codecId": "pg/int4@1",
                   "default": {
@@ -36809,6 +37221,11 @@
                     "plane": "storage"
                   }
                 },
+                "meses_garantia": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                },
                 "moneda_id": {
                   "codecId": "sql/varchar@1",
                   "nativeType": "character varying",
@@ -36832,6 +37249,11 @@
                   "typeParams": {
                     "length": 20
                   }
+                },
+                "numero_valorizaciones": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
                 },
                 "plazo_entrega_dias": {
                   "codecId": "pg/int4@1",
@@ -41464,7 +41886,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "4b913d2781fcb9bd890286560cd8a4edfd1b530ba976dbae2143a00cc15f3555"
+    "storageHash": "eb69bebb299ffabb1a1de0f65532753b9f85e2cd0f3e44daf3723d30ae933518"
   },
   "capabilities": {
     "postgres": {

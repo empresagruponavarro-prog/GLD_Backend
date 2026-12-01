@@ -195,6 +195,16 @@ describe('Presupuesto Meta: nuevas versiones con cotizaciones y compromisos (e2e
       expect(cots[0]).toMatchObject({ id_proveedor: provA, id_paquete: paquetes[0], id_detalle_fase: null, prorrateada: true, total: 45, lineas: 1 });
       expect(cots[1]).toMatchObject({ id_proveedor: provA, id_paquete: paquetes[1], total: 40, lineas: 1 });
       cotsA = cots.map((c) => c.id as number);
+      // Plan 15: las condiciones del contratista viajan con la copia.
+      const condiciones = async (idPpto: number) =>
+        (
+          await db.query(
+            `select garantia_porcentaje::text as garantia, numero_valorizaciones as numero, meses_garantia as meses from ppto_cotizacion where id_presupuesto = $1 order by id`,
+            [idPpto],
+          )
+        ).rows;
+      expect(await condiciones(v2.id)).toEqual(await condiciones(v1.id));
+      expect((await condiciones(v2.id)).every((c) => c.garantia !== null && c.numero !== null && c.meses !== null)).toBe(true);
       const numerosV1 = (await db.query(`select numero from ppto_cotizacion where id_presupuesto = $1`, [v1.id])).rows.map((r) => r.numero);
       expect(numerosV1).toHaveLength(2); // las de la versión anterior se conservan
       expect(numerosV1).not.toContain(cots[0].numero);

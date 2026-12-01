@@ -328,6 +328,15 @@ const [centroCosto, detallesFases, historiales, todasCategorias, pptoFases, ppto
     }
     if (!ppto) throw new NotFoundException(`Presupuesto "${idOrCode}" no encontrado`);
 
+    // Plan 15: se comprueba antes de borrar nada; la llave del avance por paquete detendría el borrado a medias.
+    const paquetes = await this.db.orm.public.ppto_paquete.where({ id_presupuesto: ppto.id }).all();
+    const conAvance = paquetes.length
+      ? await this.db.orm.public.obra_paquete_semana.where((s) => s.id_paquete.in(paquetes.map((p) => p.id))).first()
+      : null;
+    if (conAvance) {
+      throw new ConflictException({ codigo: 'PAQUETE_CON_AVANCE', message: 'El presupuesto tiene paquetes con avance de obra registrado: no se puede eliminar' });
+    }
+
     const idPresupuesto = ppto.IdPresupuesto;
     if (idPresupuesto) {
       await this.db.orm.public.ppto_DetalleFasesCate.where((c) => c.IdPresupuesto.eq(toVarchar(idPresupuesto))).delete();

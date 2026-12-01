@@ -861,6 +861,7 @@ model CentroCostos {
   obraSubpartidas        obra_subpartida[]
   obraReprogramaciones   obra_reprogramacion[]
   obraEventos            obra_evento[]
+  obraPaqueteSemanas     obra_paquete_semana[]
   planosRequeridos       obra_plano_requerido[]
 
   @@index([id_centro_costos_principal])
@@ -1221,6 +1222,9 @@ model OrdenCompra {
   retencion_monto       Decimal?
   retencion_manual      Boolean @default(false)
   id_cotizacion         Int?
+  // Plan 15: paquete de procura del documento (lo copia la confirmacion o el FUR del que nace).
+  id_ppto_paquete       Int?
+  pptoPaquete           ppto_paquete? @relation("DocumentoPaquete", fields: [id_ppto_paquete], references: [id], onDelete: SetNull)
   areaMaestro           area? @relation("DocumentoOrigenArea", fields: [id_area], references: [id])
   cotizacionGanadora    cotizacion? @relation("DocumentoOrigenCotizacion", fields: [id_cotizacion], references: [id])
   pagosProgramados      pago_programado[]
@@ -1230,6 +1234,7 @@ model OrdenCompra {
   contratoValorizacion  contrato_valorizacion?
   deductivos            deductivo_proveedor[]
   @@index([id_requerimiento])
+  @@index([id_ppto_paquete])
   @@map("documentosOrigen")
 }
 
@@ -1758,6 +1763,22 @@ model obra_subpartida_semana {
   @@map("obra_subpartida_semana")
 }
 
+// Plan 15: avance de la semana (0-100, solo esa semana) de cada paquete de procura. Sin fila = sin dato. Lo usan las valorizaciones.
+model obra_paquete_semana {
+  id              Int          @id @default(autoincrement())
+  id_centro_costo Int
+  id_paquete      Int
+  numero_semana   Int
+  avance          Decimal?
+  registrado_por  VarChar(255)?
+  registrado_en   DateTime?
+  centroCosto     CentroCostos @relation(fields: [id_centro_costo], references: [id], onDelete: Cascade)
+  paquete         ppto_paquete @relation("PaqueteAvance", fields: [id_paquete], references: [id], onDelete: Restrict)
+  @@unique([id_paquete, numero_semana])
+  @@index([id_centro_costo])
+  @@map("obra_paquete_semana")
+}
+
 // Pausas de plazo aprobadas. No tocan las fechas de las subpartidas (la línea base se conserva).
 model obra_reprogramacion {
   id              Int                   @id @default(autoincrement())
@@ -2033,6 +2054,10 @@ model ppto_cotizacion {
   forma_pago           VarChar(50)
   dias_credito         Int         @default(0)
   adelanto_porcentaje  Decimal?
+  // Plan 15: condiciones del contratista. NULL = las del tipo de servicio (condicion_servicio).
+  garantia_porcentaje   Decimal?
+  numero_valorizaciones Int?
+  meses_garantia        Int?
   medio_pago           medio_pago?
   plazo_entrega_dias   Int?
   validez_dias         Int?
@@ -2113,6 +2138,8 @@ model ppto_paquete {
   items                   ppto_DetalleItems[]
   cotizaciones            ppto_cotizacion[] @relation("PaqueteCotizaciones")
   requerimientos          requerimiento[]   @relation("RequerimientoPaquete")
+  documentos              OrdenCompra[]     @relation("DocumentoPaquete")
+  avances                 obra_paquete_semana[] @relation("PaqueteAvance")
   @@unique([id_presupuesto, codigo])
   @@index([id_presupuesto])
   @@map("ppto_paquete")
@@ -2157,6 +2184,10 @@ model cotizacion {
   forma_pago          VarChar(50)
   dias_credito        Int         @default(0)
   adelanto_porcentaje Decimal?
+  // Plan 15: copia de las condiciones del contratista de la cotizacion ganadora del paquete.
+  garantia_porcentaje   Decimal?
+  numero_valorizaciones Int?
+  meses_garantia        Int?
   medio_pago          medio_pago?
   plazo_entrega_dias  Int?
   validez_dias        Int?

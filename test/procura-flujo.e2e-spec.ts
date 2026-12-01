@@ -46,6 +46,8 @@ describe('Procura: cotización por paquete, propuesta y confirmación (e2e)', ()
   let pqExtra = 0;
   let cotA = 0;
   let cotB = 0;
+  /** Fila de `condicion_servicio` que crea la prueba del plan 15 (se borra al final). */
+  let idCondicion = 0;
 
   const api = () => apiConSesion(app);
   const num = (v: string | number) => Number(v);
@@ -73,7 +75,7 @@ describe('Procura: cotización por paquete, propuesta y confirmación (e2e)', ()
   const ordenes = async () =>
     (
       await db.query(
-        `select d.id, d.numero_documento, d.clase_documento, d.estado, d.monto::float as monto, d.id_anexo, d.id_fase, d.id_categoria, r.id as id_fur,
+        `select d.id, d.numero_documento, d.clase_documento, d.estado, d.monto::float as monto, d.id_anexo, d.id_fase, d.id_categoria, d.id_ppto_paquete as paquete_doc, r.id as id_fur,
                 r.id_fase as fase_fur, r.id_ppto_paquete, r.estado as estado_fur
            from "documentosOrigen" d join requerimiento r on r.id = d.id_requerimiento
           where r.id_ppto_principal = $1 order by d.id`,
@@ -81,6 +83,17 @@ describe('Procura: cotización por paquete, propuesta y confirmación (e2e)', ()
       )
     ).rows;
   const vigentes = async () => (await ordenes()).filter((o) => o.estado !== 'ANULADO');
+  /** Condiciones del plan de pagos de una orden. */
+  const contratoDe = async (idDoc: number) =>
+    (
+      await db.query(
+        `select id, adelanto_porcentaje::float as adelanto, garantia_porcentaje::float as garantia, numero_valorizaciones as numero, meses_garantia as meses
+           from contrato_valorizacion where id_documento_origen = $1`,
+        [idDoc],
+      )
+    ).rows[0];
+  /** Las condiciones del contratista que se le cambian a la cotización de A (plan 15). */
+  const CONDICIONES_A = { adelanto_porcentaje: '30', garantia_porcentaje: '5', numero_valorizaciones: 4, meses_garantia: 6 };
 
   beforeAll(async () => {
     db = new pg.Client({ connectionString: process.env['DATABASE_URL'] });
@@ -186,6 +199,7 @@ describe('Procura: cotización por paquete, propuesta y confirmación (e2e)', ()
       await db.query(`delete from "CentroCostos" where centro_costo like 'E2E-PF-%'`);
       await db.query(`delete from usuarios where "IdUsuario" = 'E2E-PF'`);
       await db.query(`delete from rol where nombre = 'E2E-PF-ROL'`);
+      await db.query(`delete from condicion_servicio where id = $1`, [idCondicion]);
       await borrarUsuarioE2E(db);
       await db.query(`delete from trabajador where id_anexo in (select id from anexos where "Anexo" like 'E2E-PF %')`);
       await db.query(`delete from anexos where "Anexo" like 'E2E-PF %'`);
@@ -203,6 +217,13 @@ describe('Procura: cotización por paquete, propuesta y confirmación (e2e)', ()
       expect(res.body.numero).toMatch(/^COT-\d{6}$/);
       expect(num(res.body.total_sin_igv)).toBe(115.2);
       expect(res.body.lineas.map((l: { subtotal_sin_igv: string }) => num(l.subtotal_sin_igv))).toEqual([45, 27, 21.6, 21.6]);
+      // Plan 15 (CF-01): sin tocar las condiciones del contratista quedan guardadas las del tipo de servicio del paquete.
+      const sugeridas = (await api().get(ruta(`/cotizaciones/sugeridas?id_paquete=${pqObra}`)).expect(200)).body;
+      expect(res.body).toMatchObject({
+        garantia_porcentaje: sugeridas.garantia_porcentaje,
+        numero_valorizaciones: sugeridas.numero_valorizaciones,
+        meses_garantia: sugeridas.meses_garantia,
+      });
     });
 
     it('un porcentaje del Meta se convierte en total, en la base de IGV de la cotización', async () => {
@@ -236,10 +257,30 @@ describe('Procura: cotización por paquete, propuesta y confirmación (e2e)', ()
       expect(num(condiciones.body.total_global)).toBe(115.2);
     });
 
+    it('las condiciones del contratista se cambian dentro de sus rangos y salen en el cuadro (plan 15)', async () => {
+      for (const fuera of [{ garantia_porcentaje: '101' }, { numero_valorizaciones: 0 }, { numero_valorizaciones: 13 }, { meses_garantia: 37 }]) {
+        await api().patch(ruta(`/cotizaciones/${cotA}`)).send(fuera).expect(400);
+      }
+      const res = await api().patch(ruta(`/cotizaciones/${cotA}`)).send(CONDICIONES_A).expect(200);
+      expect(res.body).toMatchObject({ numero_valorizaciones: 4, meses_garantia: 6 });
+      expect([num(res.body.adelanto_porcentaje), num(res.body.garantia_porcentaje)]).toEqual([30, 5]);
+      expect(num(res.body.total_global)).toBe(115.2); // cambiar condiciones no toca el precio
+      const oferta = (await cuadro(pqObra)).proveedores.find((p: { id_cotizacion: number }) => p.id_cotizacion === cotA);
+      expect(oferta).toMatchObject({ numero_valorizaciones: 4, meses_garantia: 6 });
+    });
+
+    it('Procura ve el plan de pagos que saldría de la oferta sin permiso de Valorizaciones (plan 15)', async () => {
+      const plan = (await procura().post('/valorizaciones/plan-pagos/simular').send({ total: '115.2', ...CONDICIONES_A }).expect(200)).body;
+      expect(plan.cuotas.map((c: { tipo: string }) => c.tipo)).toEqual(['ADELANTO', 'VALORIZACION', 'VALORIZACION', 'VALORIZACION', 'VALORIZACION']);
+      expect(plan.devolucion_garantia.meses).toBe(6);
+      await procura().post('/valorizaciones/plan-pagos/simular').send({ total: '115.2' }).expect(400);
+    });
+
     it('el cuadro es del paquete, no sugiere ganador y resume un total por proveedor', async () => {
       const c = await cuadro(pqObra);
       expect(c).toMatchObject({ id_paquete: pqObra, paquete: 'E2E PF OBRA', estado: 'APROBADO', items_total: 4, items_adjudicados: 0, id_cotizacion_ganadora: null, id_cotizacion_propuesta: null });
       expect(num(c.meta_sin_igv)).toBe(128);
+      expect(c.lineas.map((l: { tipo_producto: string }) => l.tipo_producto)).toEqual(['PRODUCTO', 'SERVICIO', 'PRODUCTO', 'PRODUCTO']);
       expect(c.proveedores.map((p: { es_ganadora: boolean }) => p.es_ganadora)).toEqual([false, false]);
       expect((await api().get(ruta(`/cotizaciones?id_paquete=${pqObra}`)).expect(200)).body).toHaveLength(2);
       await api().get(ruta('/cuadro-comparativo')).expect(400);
@@ -325,16 +366,31 @@ describe('Procura: cotización por paquete, propuesta y confirmación (e2e)', ()
         ['ORDEN_COMPRA', 'REGISTRADO', 88.2, provA], // 45 + 21.6 + 21.6
         ['ORDEN_SERVICIO', 'REGISTRADO', 27, provA],
       ]);
-      expect(o.every((d) => d.id_ppto_paquete === pqObra && d.fase_fur === null && d.id_fase === null && d.estado_fur === 'APROBADO')).toBe(true);
+      expect(o.every((d) => d.id_ppto_paquete === pqObra && d.paquete_doc === pqObra && d.fase_fur === null && d.id_fase === null && d.estado_fur === 'APROBADO')).toBe(true);
+      // Plan 15: el contrato de la OS nace con las condiciones de la cotización ganadora y da las mismas cuotas que su vista previa (CF-02).
+      const os = o.find((d) => d.clase_documento === 'ORDEN_SERVICIO')!;
+      const contrato = await contratoDe(os.id);
+      expect(contrato).toMatchObject({ adelanto: 30, garantia: 5, numero: 4, meses: 6 });
+      const matriz = (await api().get(`/valorizaciones/contratos/${contrato.id}`).expect(200)).body.matriz;
+      const previa = (await api().post('/valorizaciones/plan-pagos/simular').send({ total: String(os.monto), id_proveedor: provA, ...CONDICIONES_A }).expect(200)).body;
+      expect(matriz.map(({ situacion: _s, id: _i, ...cuota }: Record<string, unknown>) => cuota)).toEqual(previa.cuotas);
+      // La cabecera de la orden (RN-09): el paquete y las condiciones del contrato; la orden de compra no lleva condiciones (RN-07).
+      const documento = async (id: number) => (await api().get(`/administracion/documentos-origen/${id}`).expect(200)).body;
+      const detalleOs = await documento(os.id);
+      expect(detalleOs.paquete).toMatchObject({ id: pqObra, nombre: 'E2E PF OBRA' });
+      expect(detalleOs.condiciones).toMatchObject({ origen: 'CONTRATO', numero_valorizaciones: 4, meses_garantia: 6 });
+      expect([num(detalleOs.condiciones.adelanto_porcentaje), num(detalleOs.condiciones.garantia_porcentaje)]).toEqual([30, 5]);
+      const detalleOc = await documento(o.find((d) => d.clase_documento === 'ORDEN_COMPRA')!.id);
+      expect([detalleOc.paquete.id, detalleOc.condiciones]).toEqual([pqObra, null]);
       const lineas = (await db.query(`select id_ppto_item, id_ppto_detalle_categoria from requerimiento_detalle where id_requerimiento = $1`, [o[0].id_fur])).rows;
       expect(lineas.map((l) => l.id_ppto_item).sort()).toEqual(items.slice(0, 4).sort());
       expect(lineas.every((l) => l.id_ppto_detalle_categoria !== null)).toBe(true); // cada línea conserva su subfase
       const eventos = (await db.query(`select accion from requerimiento_evento where id_requerimiento = $1 order by id`, [o[0].id_fur])).rows;
       expect(eventos.map((e) => e.accion)).toEqual(['CREAR', 'APROBAR']);
       const copia = (
-        await db.query(`select c.id_proveedor, (select count(*)::int from cotizacion_detalle d where d.id_cotizacion = c.id) as lineas from requerimiento r join cotizacion c on c.id = r.id_cotizacion_ganadora where r.id = $1`, [o[0].id_fur])
+        await db.query(`select c.id_proveedor, c.garantia_porcentaje::float as garantia, c.numero_valorizaciones as numero, c.meses_garantia as meses, (select count(*)::int from cotizacion_detalle d where d.id_cotizacion = c.id) as lineas from requerimiento r join cotizacion c on c.id = r.id_cotizacion_ganadora where r.id = $1`, [o[0].id_fur])
       ).rows[0];
-      expect(copia).toEqual({ id_proveedor: provA, lineas: 4 }); // la cotización ganadora viaja copiada al FUR
+      expect(copia).toEqual({ id_proveedor: provA, garantia: 5, numero: 4, meses: 6, lineas: 4 }); // la cotización ganadora viaja copiada al FUR
 
       expect(res.paquetes.find((p: { id: number }) => p.id === pqObra)).toMatchObject({
         estado: 'ADJUDICADO',
@@ -454,6 +510,23 @@ describe('Procura: cotización por paquete, propuesta y confirmación (e2e)', ()
 
     it('al confirmar al proveedor nuevo nace su orden; la orden de compra vigente no se toca', async () => {
       const antes = (await vigentes()).find((d) => d.clase_documento === 'ORDEN_COMPRA')!;
+      // Plan 15 (RN-03 y RN-05): una cotización sin condiciones (anterior al plan) toma las del tipo de servicio de la categoría DEL PAQUETE,
+      // que aquí no es la de su línea de servicio.
+      const categoria = (
+        await db.query(
+          `select c.id from categoria c where not exists (select 1 from condicion_servicio s where s.id_categoria = c.id)
+              and c.id not in (select id_categoria from producto where id = any($1)) order by c.id limit 1`,
+          [[bien, servicio]],
+        )
+      ).rows[0].id as number;
+      idCondicion = (
+        await db.query(
+          `insert into condicion_servicio (id_categoria, adelanto_porcentaje, garantia_porcentaje, numero_valorizaciones, meses_garantia) values ($1, 12, 7, 2, 9) returning id`,
+          [categoria],
+        )
+      ).rows[0].id;
+      await db.query(`update ppto_paquete set id_categoria = $2 where id = $1`, [pqObra, categoria]);
+      await db.query(`update ppto_cotizacion set adelanto_porcentaje = null, garantia_porcentaje = null, numero_valorizaciones = null, meses_garantia = null where id = $1`, [cotResto]);
       await proponer(pqObra, cotResto).expect(200);
       const res = (await confirmar(pqObra, { id_cotizacion: cotResto }).expect(200)).body;
       expect(res.compromisos.creados).toHaveLength(1);
@@ -463,6 +536,7 @@ describe('Procura: cotización por paquete, propuesta y confirmación (e2e)', ()
         ['ORDEN_SERVICIO', 25, provC],
       ]);
       expect(o.find((d) => d.clase_documento === 'ORDEN_COMPRA')!.id).toBe(antes.id);
+      expect(await contratoDe(o.find((d) => d.clase_documento === 'ORDEN_SERVICIO')!.id)).toMatchObject({ adelanto: 12, garantia: 7, numero: 2, meses: 9 });
       // La línea anulada del FUR anterior queda sin saldo: no se puede volver a pedir desde él.
       const saldo = (await db.query(`select cantidad_aprobada::float as a from requerimiento_detalle where id_requerimiento = $1 and id_ppto_item = $2`, [antes.id_fur, items[1]])).rows[0];
       expect(saldo.a).toBe(0);
@@ -475,6 +549,25 @@ describe('Procura: cotización por paquete, propuesta y confirmación (e2e)', ()
       await procura().get(`/presupuestos/${idPpto}/compromisos`).expect(200); // con permiso de Procura, sin el de Presupuestos
       await procura().get(`/presupuestos/${CODIGO}/meta-adjudicado`).expect(200);
       await procura().get(`/presupuestos/${CODIGO}/furs-preview`).expect(200);
+    });
+
+    it('un FUR manual imputado al paquete no entra en la conciliación de Procura (plan 15, CF-06)', async () => {
+      const manual = (
+        await api()
+          .post('/requerimientos')
+          .send({ fecha: hoy, id_centro_costo: cc, id_solicitante: trabajadorId, justificacion: 'pedido de obra', id_ppto_paquete: pqObra, lineas: [{ id_producto: bien, cantidad: '1' }] })
+          .expect(201)
+      ).body;
+      const antes = (await api().get(ruta('/compromisos')).expect(200)).body.compromisos;
+      expect(antes.map((c: { id_requerimiento: number }) => c.id_requerimiento)).not.toContain(manual.id);
+
+      const os = (await vigentes()).find((d) => d.clase_documento === 'ORDEN_SERVICIO')!;
+      await api().post(`/administracion/documentos-origen/${os.id}/anular`).send({ motivo: 'CAMBIO' }).expect(200);
+      await proponer(pqObra, cotResto).expect(200);
+      const res = (await confirmar(pqObra).expect(200)).body;
+      expect([...res.compromisos.actualizados, ...res.compromisos.anulados].map((c: { id_requerimiento: number }) => c.id_requerimiento)).not.toContain(manual.id);
+      expect((await api().get(`/requerimientos/${manual.id}`).expect(200)).body).toMatchObject({ estado: 'BORRADOR', origen: 'MANUAL', id_ppto_paquete: pqObra, ordenes_compra: [] });
+      await api().delete(`/requerimientos/${manual.id}`).expect(200);
     });
 
     it('anuladas todas las órdenes de un FUR, al confirmar de nuevo el FUR se anula y nace otro', async () => {

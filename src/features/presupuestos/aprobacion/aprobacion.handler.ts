@@ -584,11 +584,13 @@ export class AprobacionPresupuestoHandler {
       const [nueva] = await q.rows<{ id: number }>({ id: I }, tx)`
         INSERT INTO ppto_cotizacion (numero, id_presupuesto, id_detalle_fase, id_detalle_categoria, id_paquete, total_global, prorrateada, id_proveedor, fecha,
                                      referencia, moneda_id, moneda_simbolo, incluye_igv, afecto_igv, forma_pago, dias_credito, adelanto_porcentaje,
-                                     medio_pago, plazo_entrega_dias, validez_dias, garantia, condiciones, archivo_url, registrado_por)
+                                     medio_pago, plazo_entrega_dias, validez_dias, garantia, condiciones, archivo_url, registrado_por,
+                                     garantia_porcentaje, numero_valorizaciones, meses_garantia)
         SELECT ${numero}::text, ${idNuevo}::int, NULLIF(${faseNueva ?? 0}::int, 0), NULLIF(${subpartidaNueva ?? 0}::int, 0),
                NULLIF(${paqueteCopia ?? 0}::int, 0), total_global, prorrateada, id_proveedor, fecha,
                referencia, moneda_id, moneda_simbolo, incluye_igv, afecto_igv, forma_pago, dias_credito, adelanto_porcentaje, medio_pago,
-               plazo_entrega_dias, validez_dias, garantia, condiciones, archivo_url, ${usuario}::text
+               plazo_entrega_dias, validez_dias, garantia, condiciones, archivo_url, ${usuario}::text,
+               garantia_porcentaje, numero_valorizaciones, meses_garantia
           FROM ppto_cotizacion WHERE id = ${c.id}::int
         RETURNING id`;
       cotizaciones += 1;

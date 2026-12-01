@@ -270,6 +270,7 @@ export class PaquetesHandler {
       if (!destino) throw new BadRequestException(`El paquete ${dto.id_paquete_destino} no es del presupuesto`);
       if (destino.id === origen.id) throw new BadRequestException('Un paquete no se puede unir consigo mismo');
       for (const p of [origen, destino]) if (p.cotizaciones.length > 0) throw conCotizaciones(p.nombre);
+      for (const p of [origen, destino]) await this.exigirSinAvance(tx, p);
       const suyos = datos.items.filter((i) => i.idPaquete === origen.id);
       await asignarItems(this.sql, tx, destino.id, this.movimiento(datos, suyos, { id: destino.id, nombre: destino.nombre, conCotizaciones: false }));
       await this.borrar(tx, origen.id);
@@ -283,6 +284,7 @@ export class PaquetesHandler {
       const p = this.paquete(datos, idPaquete);
       if (p.cotizaciones.length > 0) throw conCotizaciones(p.nombre);
       if (datos.items.some((i) => i.idPaquete === p.id && i.cubierto)) throw itemCubierto(p.nombre);
+      await this.exigirSinAvance(tx, p);
       await this.borrar(tx, p.id); // sus ítems quedan «Sin paquete» (FK ON DELETE SET NULL)
     });
     return r.resumen;
@@ -369,6 +371,17 @@ export class PaquetesHandler {
     if (idCategoria !== null) {
       const [c] = await q.rows<{ id: number }>({ id: I }, tx)`SELECT id FROM categoria WHERE id = ${idCategoria}::int`;
       if (!c) throw new BadRequestException(`La categoría ${idCategoria} no existe`);
+    }
+  }
+
+  /** Plan 15 (RN-15): el avance registrado por Operaciones no se pierde borrando o uniendo su paquete. */
+  private async exigirSinAvance(tx: Tx, paquete: PaqueteProcura): Promise<void> {
+    const [fila] = await sqlTag(this.sql).rows<{ id: number }>({ id: I }, tx)`SELECT id FROM obra_paquete_semana WHERE id_paquete = ${paquete.id}::int LIMIT 1`;
+    if (fila) {
+      throw new ConflictException({
+        codigo: 'PAQUETE_CON_AVANCE',
+        message: `El paquete «${paquete.nombre}» tiene avance de obra registrado: bórrelo en el control de avance de la obra antes de eliminar o unir el paquete`,
+      });
     }
   }
 

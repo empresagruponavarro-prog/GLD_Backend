@@ -18,6 +18,12 @@ export interface FiltrosDocumentos {
   id_area?: number;
   id_anexo?: number;
   id_requerimiento?: number;
+  /** Paquete de procura (plan 15). */
+  id_ppto_paquete?: number;
+  /** Solo los que no tienen paquete. */
+  sin_paquete?: boolean;
+  /** Solo los que no tienen centro de costos. */
+  sin_centro_costo?: boolean;
   /** Solo documentos con saldo por programar (proveedor o detraccion). */
   con_saldo_por_programar?: boolean;
 }
@@ -39,6 +45,11 @@ export interface DocumentoConsultado {
   area_nombre: string | null;
   id_requerimiento: number | null;
   numero_requerimiento: string | null;
+  id_ppto_paquete: number | null;
+  paquete_codigo: string | null;
+  paquete_nombre: string | null;
+  /** Presupuesto del paquete: dos versiones repiten el código. */
+  paquete_presupuesto: string | null;
   fecha_emision: string | null;
   forma_pago: string | null;
   moneda_id: string | null;
@@ -100,6 +111,10 @@ const SPEC = {
   area_nombre: TN,
   id_requerimiento: IN,
   numero_requerimiento: TN,
+  id_ppto_paquete: IN,
+  paquete_codigo: TN,
+  paquete_nombre: TN,
+  paquete_presupuesto: TN,
   fecha_emision: TN,
   forma_pago: TN,
   moneda_id: TN,
@@ -171,11 +186,14 @@ export async function consultarDocumentos(
   const anexo = f.id_anexo ?? 0;
   const req = f.id_requerimiento ?? 0;
   const soloSaldo = f.con_saldo_por_programar ?? false;
+  const paquete = f.id_ppto_paquete ?? 0;
+  const sinPaquete = f.sin_paquete ?? false;
+  const sinCc = f.sin_centro_costo ?? false;
 
   return q.rows<DocumentoConsultado>(SPEC, tx)`
     SELECT d.id, d.numero_documento, d.numero_oc, d.clase_documento, d.estado, d.id_anexo, d.proveedor, d.ruc,
            d.id_centro_costo, d.centro_costo, d.id_centro_costos_principal, d.centro_costo_principal, d.id_area, d.area_nombre,
-           d.id_requerimiento, d.numero_requerimiento, d.fecha_emision, d.forma_pago, d.moneda_id, d.moneda_simbolo, d.afecto_igv,
+           d.id_requerimiento, d.numero_requerimiento, d.id_ppto_paquete, d.paquete_codigo, d.paquete_nombre, d.paquete_presupuesto, d.fecha_emision, d.forma_pago, d.moneda_id, d.moneda_simbolo, d.afecto_igv,
            d.monto, d.igv, d.total, d.renta_4ta, d.dscto_compras, d.dscto_intervencion, d.dscto_otros,
            d.detraccion_porcentaje, d.detraccion_monto, d.retencion_porcentaje, d.retencion_monto, d.retencion_manual, d.comentarios,
            d.dias_credito, d.fecha_vencimiento_manual, d.ultima_recepcion, d.vencimiento, d.pendiente_recepcion,
@@ -218,6 +236,8 @@ export async function consultarDocumentos(
                        o.id_centro_costo, cc.centro_costo::text AS centro_costo, cc.id_centro_costos_principal,
                        ccp.descripcion::text AS centro_costo_principal, o.id_area, ar.nombre::text AS area_nombre,
                        o.id_requerimiento, r.numero::text AS numero_requerimiento, o.fecha_emision::date::text AS fecha_emision,
+                       o.id_ppto_paquete, pq.codigo::text AS paquete_codigo, pq.nombre::text AS paquete_nombre,
+                       pqp."IdPresupuesto"::text AS paquete_presupuesto,
                        o.forma_pago::text AS forma_pago, o.moneda_id::text AS moneda_id, o.moneda_simbolo::text AS moneda_simbolo,
                        o.afecto_igv, COALESCE(o.monto, 0)::text AS monto, COALESCE(o.igv, 0)::text AS igv,
                        COALESCE(o.total, 0)::text AS total, COALESCE(o.renta_4ta, 0)::text AS renta_4ta,
@@ -253,6 +273,8 @@ export async function consultarDocumentos(
                   LEFT JOIN centro_costos_principal ccp ON ccp.id = cc.id_centro_costos_principal
                   LEFT JOIN area ar ON ar.id = o.id_area
                   LEFT JOIN requerimiento r ON r.id = o.id_requerimiento
+                  LEFT JOIN ppto_paquete pq ON pq.id = o.id_ppto_paquete
+                  LEFT JOIN "ppto_Principal" pqp ON pqp.id = pq.id_presupuesto
                   LEFT JOIN contrato_valorizacion cv ON cv.id_documento_origen = o.id AND cv.estado::text <> 'ANULADO'
                   LEFT JOIN LATERAL (
                     SELECT sum(v.neto) AS liberado, sum(v.detraccion_soles) AS det_soles, sum(v.descuentos) AS deductivos, sum(v.garantia) AS garantia, sum(v.reajuste) AS reajuste
@@ -275,6 +297,9 @@ export async function consultarDocumentos(
        AND (${area}::int = 0 OR d.id_area = ${area}::int)
        AND (${anexo}::int = 0 OR d.id_anexo = ${anexo}::int)
        AND (${req}::int = 0 OR d.id_requerimiento = ${req}::int)
+       AND (${paquete}::int = 0 OR d.id_ppto_paquete = ${paquete}::int)
+       AND (${sinPaquete}::boolean = false OR d.id_ppto_paquete IS NULL)
+       AND (${sinCc}::boolean = false OR d.id_centro_costo IS NULL)
        AND (${soloSaldo}::boolean = false OR (d.estado = 'REGISTRADO'
             AND (d.estado_contrato = 'BORRADOR' OR d.exigible - d.pagado_proveedor - d.programado_proveedor > 0.005
                  OR d.exigible_det - d.pagado_detraccion - d.programado_detraccion > 0.005)))

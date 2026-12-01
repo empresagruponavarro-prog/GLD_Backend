@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional, OmitType, PartialType } from '@nestjs/swagger';
 import { IsInt, IsNumber, IsOptional, Matches, Max, Min } from 'class-validator';
-import { CreateCotizacionDto, CuadroProveedorDto, MEDIOS_PAGO } from '../../requerimientos/cotizaciones/cotizacion.dto.js';
+import { CreateCotizacionDto, CuadroProveedorDto, MEDIOS_PAGO, PORCENTAJE_REGEX } from '../../requerimientos/cotizaciones/cotizacion.dto.js';
 import { DECIMAL_REGEX } from '../../requerimientos/requerimiento/requerimiento.dto.js';
 
 // ------------------------------------------------------------------ entrada
@@ -8,7 +8,7 @@ import { DECIMAL_REGEX } from '../../requerimientos/requerimiento/requerimiento.
 /**
  * Cotización de UN paquete de procura: el proveedor da un solo total por todo el paquete (o un % sobre su Meta) y el sistema lo
  * prorratea entre sus ítems en proporción a su costo en el Meta (las líneas por ítem se calculan, no se envían).
- * Cabecera = la de la cotización de un FUR.
+ * Cabecera = la de la cotización de un FUR, más las condiciones del contratista (plan 15).
  */
 export class CreatePptoCotizacionDto extends OmitType(CreateCotizacionDto, ['lineas'] as const) {
   @ApiProperty({ description: '`ppto_paquete.id`: el paquete que se cotiza (una cotización por proveedor y paquete)' })
@@ -33,6 +33,25 @@ export class CreatePptoCotizacionDto extends OmitType(CreateCotizacionDto, ['lin
   @Min(-99.99)
   @Max(1000)
   porcentaje_meta?: number;
+
+  @ApiPropertyOptional({ example: '10', description: 'Retención de garantía en % (0 a 100). Al registrar, si no se envía, la del tipo de servicio del paquete' })
+  @IsOptional()
+  @Matches(PORCENTAJE_REGEX, { message: 'garantia_porcentaje debe ser un porcentaje entre 0 y 100' })
+  garantia_porcentaje?: string;
+
+  @ApiPropertyOptional({ minimum: 1, maximum: 12, description: 'Cantidad de valorizaciones (sin contar el adelanto). Si no se envía, la del tipo de servicio' })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(12)
+  numero_valorizaciones?: number;
+
+  @ApiPropertyOptional({ minimum: 0, maximum: 36, description: 'Meses que se retiene la garantía. Si no se envía, los del tipo de servicio' })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(36)
+  meses_garantia?: number;
 }
 
 /**
@@ -90,6 +109,9 @@ export class PptoCotizacionResponseDto {
   @ApiProperty() forma_pago: string;
   @ApiProperty() dias_credito: number;
   @ApiPropertyOptional() adelanto_porcentaje: string | null;
+  @ApiPropertyOptional({ nullable: true, type: String, description: 'Retención de garantía %; `null` = la del tipo de servicio' }) garantia_porcentaje: string | null;
+  @ApiPropertyOptional({ nullable: true, type: Number, description: '`null` = la del tipo de servicio' }) numero_valorizaciones: number | null;
+  @ApiPropertyOptional({ nullable: true, type: Number, description: '`null` = los del tipo de servicio' }) meses_garantia: number | null;
   @ApiPropertyOptional({ enum: MEDIOS_PAGO }) medio_pago: string | null;
   @ApiPropertyOptional() plazo_entrega_dias: number | null;
   @ApiPropertyOptional() validez_dias: number | null;
@@ -134,6 +156,7 @@ export class PptoCuadroLineaDto {
   @ApiProperty() codigo: string;
   @ApiProperty() descripcion: string;
   @ApiProperty() unidad: string;
+  @ApiProperty({ description: '`PRODUCTO` va en una orden de compra y `SERVICIO` en una orden de servicio' }) tipo_producto: string;
   @ApiProperty() cantidad: string;
   @ApiProperty({ description: 'Costo unitario del Meta' }) costo_unitario_meta: string;
   @ApiProperty({ description: 'Costo total del Meta' }) costo_total_meta: string;
@@ -153,6 +176,9 @@ export class PptoCuadroProveedorDto extends OmitType(CuadroProveedorDto, ['es_ga
   @ApiProperty({ description: 'Este proveedor es el ganador del paquete' }) es_ganadora: boolean;
   @ApiProperty({ description: 'Es la propuesta pendiente de confirmación' }) es_propuesta: boolean;
   @ApiPropertyOptional({ description: 'Total del paquete tal como lo dio el proveedor' }) total_global: string | null;
+  @ApiPropertyOptional({ nullable: true, type: String }) garantia_porcentaje: string | null;
+  @ApiPropertyOptional({ nullable: true, type: Number }) numero_valorizaciones: number | null;
+  @ApiPropertyOptional({ nullable: true, type: Number }) meses_garantia: number | null;
 }
 
 export class PptoCuadroComparativoDto {

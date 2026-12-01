@@ -508,6 +508,59 @@ describe('Módulo administrativo: cotizaciones, documentos de origen y pagos (e2
     expect(lista.data.some((d: { id: number }) => d.id === gf.id)).toBe(false);
   });
 
+  it('documentos de origen por centro de costos y paquete: los subtotales cuadran con la lista (plan 15, CF-07)', async () => {
+    const idCc = (await db.query(`insert into "CentroCostos" (centro_costo, estado, periodo) values ('ZZ-ADM-PQ', 'ABIERTO', 2026) returning id`)).rows[0].id as number;
+    const ppto = (
+      await db.query(`insert into "ppto_Principal" ("IdPresupuesto", id_centro_costo, "TipoPpto", estado_ppto) values ('ZZ-ADM-PQ-1', $1, 'Principal', 'APROBADO') returning id`, [idCc])
+    ).rows[0].id as number;
+    const paquete = (await db.query(`insert into ppto_paquete (id_presupuesto, codigo, nombre) values ($1, 'PQ-01', 'ZZ-ADM CIVIL') returning id`, [ppto])).rows[0].id as number;
+    const creados: number[] = [];
+    try {
+      const base = { clase_documento: 'PAGO_SERVICIO', id_anexo: provA, concepto: 'ZZ-ADM agrupado', fecha_emision: '2026-10-12', id_centro_costo: idCc, detraccion_porcentaje: 0 };
+      const registrar = async (extra: Record<string, unknown>) => {
+        const doc = (await api().post('/administracion/documentos-origen/directo').send({ ...base, ...extra }).expect(201)).body;
+        creados.push(doc.id);
+        return doc;
+      };
+      // El paquete exige su centro de costos y ser de él.
+      for (const extra of [{ id_centro_costo: undefined, id_ppto_paquete: paquete }, { id_centro_costo: centroCostoId, id_ppto_paquete: paquete }, { id_ppto_paquete: 999999999 }]) {
+        const r = await api().post('/administracion/documentos-origen/directo').send({ ...base, monto: '1', ...extra }).expect(400);
+        expect(r.body.codigo).toBe('PAQUETE_INVALIDO');
+      }
+      const a = await registrar({ monto: '100', id_ppto_paquete: paquete });
+      expect(a).toMatchObject({ id_ppto_paquete: paquete, paquete_codigo: 'PQ-01', paquete: { id: paquete, codigo: 'PQ-01', nombre: 'ZZ-ADM CIVIL' } });
+      await registrar({ monto: '0.10', id_ppto_paquete: paquete });
+      const anulado = await registrar({ monto: '50', id_ppto_paquete: paquete });
+      await api().post(`/administracion/documentos-origen/${anulado.id}/anular`).send({}).expect(200);
+      await registrar({ monto: '30' });
+
+      const lista = async (filtros: Record<string, unknown>) => (await api().get('/administracion/documentos-origen').query({ pageSize: 100, ...filtros }).expect(200)).body;
+      const grupos = (await api().get('/administracion/documentos-origen/grupos').query({ id_centro_costo: idCc }).expect(200)).body;
+      expect(grupos.map((g: { id_ppto_paquete: number | null; cantidad: number; anulados: number }) => [g.id_ppto_paquete, g.cantidad, g.anulados])).toEqual([
+        [paquete, 3, 1],
+        [null, 1, 0],
+      ]);
+      expect(grupos[0]).toMatchObject({ centro_costo: 'ZZ-ADM-PQ', paquete_codigo: 'PQ-01', paquete_presupuesto: 'ZZ-ADM-PQ-1', moneda_simbolo: 'S/' });
+
+      for (const g of grupos) {
+        const filas = (await lista({ id_centro_costo: idCc, ...(g.id_ppto_paquete === null ? { sin_paquete: true } : { id_ppto_paquete: g.id_ppto_paquete }) })).data;
+        expect(filas).toHaveLength(g.cantidad);
+        const suma = (campo: string) =>
+          filas.filter((f: { estado: string }) => f.estado !== 'ANULADO').reduce((s: number, f: Record<string, string>) => s + Number(f[campo]), 0).toFixed(2);
+        expect([g.total, g.neto, g.saldo]).toEqual([suma('total'), suma('neto_proveedor'), suma('saldo_por_pagar_proveedor')]);
+      }
+      // Los filtros de la lista rigen también los grupos.
+      const soloAnulados = (await api().get('/administracion/documentos-origen/grupos').query({ id_centro_costo: idCc, estado: 'ANULADO' }).expect(200)).body;
+      expect(soloAnulados).toMatchObject([{ id_ppto_paquete: paquete, cantidad: 1, anulados: 1, total: '0.00' }]);
+      const sinCc = (await lista({ sin_centro_costo: true, pageSize: 5 })).data;
+      expect(sinCc.every((f: { id_centro_costo: number | null }) => f.id_centro_costo === null)).toBe(true);
+    } finally {
+      await db.query('delete from "documentosOrigen" where id_centro_costo = $1', [idCc]);
+      await db.query('delete from "ppto_Principal" where id = $1', [ppto]);
+      await db.query('delete from "CentroCostos" where id = $1', [idCc]);
+    }
+  });
+
   it('las 237 OC históricas se listan clasificadas y con su estado de pago', async () => {
     const lista = (await api().get('/administracion/documentos-origen').query({ pageSize: 5, clase_documento: 'ORDEN_SERVICIO' }).expect(200)).body;
     expect(lista.total).toBeGreaterThan(0);
