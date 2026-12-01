@@ -18,7 +18,9 @@ import {
   netoProveedor,
   redondear,
 } from '../../tesoreria/shared/tributos.js';
+import { exigirPaqueteDelCc } from '../../presupuestos/procura/shared/paquete-de-cc.js';
 import { insertarDocumentoOrigen, totalEnSoles } from '../shared/documento-origen-insert.js';
+import { agruparDocumentos, type GrupoDocumentos } from './agrupar-documentos.js';
 import {
   AnularDocumentoDto,
   CreateDocumentoDirectoDto,
@@ -39,6 +41,15 @@ export interface CotizacionDelDocumento {
   archivo_url: string | null;
 }
 
+/** Condiciones del contratista que encabezan una orden de servicio (plan 15, RN-09): las del contrato o, sin él, las de la cotización. */
+export interface CondicionesDelDocumento {
+  origen: 'CONTRATO' | 'COTIZACION';
+  adelanto_porcentaje: string | null;
+  garantia_porcentaje: string | null;
+  numero_valorizaciones: number | null;
+  meses_garantia: number | null;
+}
+
 export interface DocumentoDetalle extends Omit<DocumentoConsultado, 'total_filas'> {
   lineas: Array<Record<string, unknown>>;
   programaciones: Array<Record<string, unknown>>;
@@ -46,11 +57,17 @@ export interface DocumentoDetalle extends Omit<DocumentoConsultado, 'total_filas
   retencion_motivo: string;
   /** Cotización ganadora vinculada (`id_cotizacion`); `null` en los documentos sin cotización. */
   cotizacion: CotizacionDelDocumento | null;
+  /** Paquete de procura del documento (plan 15). */
+  paquete: { id: number; codigo: string; nombre: string } | null;
+  /** Solo en una orden de servicio que tenga contrato o una cotización con condiciones. */
+  condiciones: CondicionesDelDocumento | null;
   /** Solo en una orden de servicio de un presupuesto: adelanto, avance de obra y lo que ya se puede pagar. */
   tope_avance: Omit<InfoTope, 'lineas'> | null;
 }
 
 const EPS = 0.005;
+/** La agrupación suma todos los documentos de los filtros, sin paginar. */
+const SIN_PAGINAR = 1_000_000;
 const CLASES_RETENIDAS = ['ORDEN_COMPRA', 'ORDEN_SERVICIO', 'PAGO_SERVICIO', 'OTRO'];
 
 @Injectable()
@@ -75,6 +92,11 @@ export class AdministracionHandler {
       page,
       pageSize,
     );
+  }
+
+  /** Subtotales por centro de costos y paquete con los mismos filtros de la lista (plan 15, RN-22). */
+  async grupos(query: ListDocumentosAdminQueryDto): Promise<GrupoDocumentos[]> {
+    return agruparDocumentos(await consultarDocumentos(this.sql, query, SIN_PAGINAR, 0));
   }
 
   async getById(id: number): Promise<DocumentoDetalle> {
@@ -151,7 +173,41 @@ export class AdministracionHandler {
     const tope = (await cargarTopesAvance(this.sql, this.db.orm.public, [row])).get(id);
     const resumenTope = tope ? (({ lineas: _l, ...r }) => r)(tope) : null;
 
-    return { ...doc, lineas, programaciones, pagos, retencion_motivo: await this.motivoRetencion(doc), cotizacion: cot ?? null, tope_avance: resumenTope };
+    return {
+      ...doc,
+      lineas,
+      programaciones,
+      pagos,
+      retencion_motivo: await this.motivoRetencion(doc),
+      cotizacion: cot ?? null,
+      paquete: doc.id_ppto_paquete === null ? null : { id: doc.id_ppto_paquete, codigo: doc.paquete_codigo ?? '', nombre: doc.paquete_nombre ?? '' },
+      condiciones: doc.clase_documento === 'ORDEN_SERVICIO' ? await this.condicionesDe(id) : null,
+      tope_avance: resumenTope,
+    };
+  }
+
+  /** Manda el contrato (borrador, vigente o liquidado); sin él, lo que diga la cotización. Una cotización sin ningún dato no cuenta. */
+  private async condicionesDe(id: number): Promise<CondicionesDelDocumento | null> {
+    const q = sqlTag(this.sql);
+    const [c] = await q.rows<CondicionesDelDocumento>({
+      origen: T,
+      adelanto_porcentaje: TN,
+      garantia_porcentaje: TN,
+      numero_valorizaciones: IN,
+      meses_garantia: IN,
+    })`
+      SELECT CASE WHEN cv.id IS NULL THEN 'COTIZACION' ELSE 'CONTRATO' END AS origen,
+             COALESCE(cv.adelanto_porcentaje, c.adelanto_porcentaje)::text AS adelanto_porcentaje,
+             COALESCE(cv.garantia_porcentaje, c.garantia_porcentaje)::text AS garantia_porcentaje,
+             COALESCE(cv.numero_valorizaciones, c.numero_valorizaciones) AS numero_valorizaciones,
+             COALESCE(cv.meses_garantia, c.meses_garantia) AS meses_garantia
+        FROM "documentosOrigen" o
+        LEFT JOIN contrato_valorizacion cv ON cv.id_documento_origen = o.id AND cv.estado::text <> 'ANULADO'
+        LEFT JOIN cotizacion c ON c.id = o.id_cotizacion
+       WHERE o.id = ${id}::int
+         AND (cv.id IS NOT NULL OR c.adelanto_porcentaje IS NOT NULL OR c.garantia_porcentaje IS NOT NULL
+              OR c.numero_valorizaciones IS NOT NULL OR c.meses_garantia IS NOT NULL)`;
+    return c ?? null;
   }
 
   /**
@@ -218,6 +274,10 @@ export class AdministracionHandler {
   async crearDirecto(dto: CreateDocumentoDirectoDto): Promise<DocumentoDetalle> {
     const id = await this.db.transaction(async (tx) => {
       await this.validarReferencias(tx, dto.id_anexo, dto.id_centro_costo, dto.id_fase, dto.id_area);
+      if (dto.id_ppto_paquete) {
+        if (!dto.id_centro_costo) throw new BadRequestException({ codigo: 'PAQUETE_INVALIDO', message: 'Para imputar a un paquete indique el centro de costos' });
+        await exigirPaqueteDelCc(this.sql, dto.id_ppto_paquete, dto.id_centro_costo, tx);
+      }
       const doc = await insertarDocumentoOrigen(this.sql, this.ledger, tx, {
         clase: dto.clase_documento as never,
         tipoOc: null,
@@ -237,6 +297,7 @@ export class AdministracionHandler {
         comentarios: dto.concepto,
         idRequerimiento: null,
         idCotizacion: null,
+        idPaquete: dto.id_ppto_paquete ?? null,
         detraccionPorcentaje: dto.detraccion_porcentaje,
         retencionManual: dto.retencion_monto,
         renta4ta: dto.renta_4ta,

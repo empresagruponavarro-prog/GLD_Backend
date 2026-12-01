@@ -22,6 +22,9 @@ const cabecera = (over: Partial<CabeceraFirma> = {}): CabeceraFirma => ({
   formaPago: 'CONTADO',
   diasCredito: 0,
   adelantoPorcentaje: null,
+  garantiaPorcentaje: null,
+  numeroValorizaciones: null,
+  mesesGarantia: null,
   medioPago: null,
   plazoEntregaDias: null,
   validezDias: null,
@@ -119,7 +122,7 @@ describe('compromisos / plan de conciliación', () => {
 
   it('actualiza si cambian las condiciones de la cotización (forma de pago, crédito, adelanto, IGV…)', () => {
     const antes = grupos([item(1)]);
-    for (const over of [{ formaPago: 'CREDITO 30' }, { diasCredito: 30 }, { adelantoPorcentaje: '30' }, { incluyeIgv: true }, { garantia: '1 AÑO' }, { monedaId: 'USD' }]) {
+    for (const over of [{ formaPago: 'CREDITO 30' }, { diasCredito: 30 }, { adelantoPorcentaje: '30' }, { garantiaPorcentaje: '5' }, { numeroValorizaciones: 4 }, { mesesGarantia: 6 }, { incluyeIgv: true }, { garantia: '1 AÑO' }, { monedaId: 'USD' }]) {
       const plan = planConciliacion(grupos([item(1)], cabecera(over)), [existente(antes[0], 77)]);
       expect(plan.actualizar).toHaveLength(1);
     }
@@ -175,7 +178,7 @@ describe('compromisos / plan de conciliación', () => {
     it('la forma de pago no distingue mayúsculas y «incluye IGV» no separa grupos', () => {
       expect(claveCondiciones(cabecera({ formaPago: 'Contado' }))).toBe(claveCondiciones(cabecera({ formaPago: ' CONTADO ' })));
       expect(claveCondiciones(cabecera({ incluyeIgv: true }))).toBe(claveCondiciones(cabecera({ incluyeIgv: false })));
-      for (const over of [{ monedaId: 'USD' }, { afectoIgv: false }, { diasCredito: 30 }, { adelantoPorcentaje: '10' }, { formaPago: 'Credito' }]) {
+      for (const over of [{ monedaId: 'USD' }, { afectoIgv: false }, { diasCredito: 30 }, { adelantoPorcentaje: '10' }, { garantiaPorcentaje: '0' }, { numeroValorizaciones: 4 }, { mesesGarantia: 0 }, { formaPago: 'Credito' }]) {
         expect(claveCondiciones(cabecera(over))).not.toBe(claveCondiciones(cabecera()));
       }
     });

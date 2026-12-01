@@ -133,6 +133,7 @@ export class ValorizacionHandler {
           subfase: l.subfase,
           monto: m2(l.monto),
           avance_obra: l.avanceObra,
+          origen_avance: l.origenAvance,
           avance_acumulado: l.avanceAcumulado,
           avance_manual: l.avanceManual,
           monto_anterior: m2(l.montoAnterior),
@@ -183,6 +184,8 @@ export class ValorizacionHandler {
           subfase: l?.subfase ?? null,
           monto: m2(l?.monto ?? 0),
           avance_obra: null,
+          // En una cuota congelada solo se guardó si el avance se escribió a mano.
+          origen_avance: g.manual ? 'MANUAL' : null,
           avance_acumulado: Number(g.avance),
           avance_manual: g.manual,
           monto_anterior: m2(Number(g.anterior)),

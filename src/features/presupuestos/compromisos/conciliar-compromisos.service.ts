@@ -85,6 +85,9 @@ interface FilaDeseada {
   forma_pago: string;
   dias_credito: number;
   adelanto_porcentaje: string | null;
+  garantia_porcentaje: string | null;
+  numero_valorizaciones: number | null;
+  meses_garantia: number | null;
   medio_pago: string | null;
   plazo_entrega_dias: number | null;
   validez_dias: number | null;
@@ -123,6 +126,9 @@ const DESEADA_SPEC = {
   forma_pago: T,
   dias_credito: I,
   adelanto_porcentaje: TN,
+  garantia_porcentaje: TN,
+  numero_valorizaciones: IN,
+  meses_garantia: IN,
   medio_pago: TN,
   plazo_entrega_dias: IN,
   validez_dias: IN,
@@ -137,6 +143,14 @@ interface FurExistente {
   id_paquete: number | null;
   id_fase: number | null;
   id_cotizacion: number | null;
+}
+
+/** Lo que una orden toma de su FUR. */
+interface FurDeOrden {
+  id: number;
+  numero: string;
+  id_fase: number | null;
+  id_paquete: number | null;
 }
 
 interface DocExistente {
@@ -234,7 +248,8 @@ export class ConciliarCompromisosService {
              q.fecha::text AS fecha, q.referencia::text AS referencia, q.moneda_id::text AS moneda_id, q.moneda_simbolo::text AS moneda_simbolo,
              q.incluye_igv, q.afecto_igv, q.forma_pago::text AS forma_pago, q.dias_credito,
              q.adelanto_porcentaje::text AS adelanto_porcentaje, q.medio_pago::text AS medio_pago, q.plazo_entrega_dias, q.validez_dias,
-             q.garantia::text AS garantia, q.condiciones, q.archivo_url::text AS archivo_url
+             q.garantia::text AS garantia, q.condiciones, q.archivo_url::text AS archivo_url,
+             q.garantia_porcentaje::text AS garantia_porcentaje, q.numero_valorizaciones, q.meses_garantia
         FROM "ppto_DetalleItems" i
         JOIN "ppto_DetalleFasesCate" c ON c.id = i.id_detalle_categoria
         JOIN "ppto_DetalleFases" f ON f."IdPresupuestoDetalle" = c."IdPresupuestoDetalle"
@@ -465,7 +480,7 @@ export class ConciliarCompromisosService {
     const idCopia = await this.copiarCotizacion(tx, idFur, cab);
     const lineaPorItem = await this.insertarLineas(tx, idFur, idCopia, g.items);
     await q.run(tx)`UPDATE requerimiento SET id_cotizacion_ganadora = ${idCopia}::int WHERE id = ${idFur}::int`;
-    const documentos = await this.crearDocumentos(ctx, { id: idFur, numero, id_fase: g.idFaseMaestra }, cab, g.items, lineaPorItem, idCopia);
+    const documentos = await this.crearDocumentos(ctx, { id: idFur, numero, id_fase: g.idFaseMaestra, id_paquete: g.idPaquete }, cab, g.items, lineaPorItem, idCopia);
     return { id_requerimiento: idFur, numero, fase, id_proveedor: g.idProveedor, proveedor: cab.proveedor, documentos };
   }
 
@@ -476,14 +491,17 @@ export class ConciliarCompromisosService {
     const [cot] = await q.rows<{ id: number }>({ id: I }, tx)`
       INSERT INTO cotizacion (numero, id_requerimiento, id_proveedor, fecha, referencia, moneda_id, moneda_simbolo, incluye_igv, afecto_igv,
                               forma_pago, dias_credito, adelanto_porcentaje, medio_pago, plazo_entrega_dias, validez_dias, garantia,
-                              condiciones, archivo_url)
+                              condiciones, archivo_url, garantia_porcentaje, numero_valorizaciones, meses_garantia)
       VALUES (${numero}::text, ${idFur}::int, ${c.idProveedor}::int, ${c.fecha}::date, NULLIF(${c.referencia ?? ''}::text, ''),
               ${c.monedaId}::text, NULLIF(${c.monedaSimbolo ?? ''}::text, ''), ${c.incluyeIgv}::boolean, ${c.afectoIgv}::boolean,
               ${c.formaPago}::text, ${c.diasCredito}::int,
               CASE WHEN ${c.adelantoPorcentaje !== null}::boolean THEN ${c.adelantoPorcentaje ?? '0'}::numeric END,
               NULLIF(${c.medioPago ?? ''}::text, ''), CASE WHEN ${c.plazoEntregaDias !== null}::boolean THEN ${c.plazoEntregaDias ?? 0}::int END,
               CASE WHEN ${c.validezDias !== null}::boolean THEN ${c.validezDias ?? 0}::int END, NULLIF(${c.garantia ?? ''}::text, ''),
-              NULLIF(${c.condiciones ?? ''}::text, ''), NULLIF(${c.archivoUrl ?? ''}::text, ''))
+              NULLIF(${c.condiciones ?? ''}::text, ''), NULLIF(${c.archivoUrl ?? ''}::text, ''),
+              CASE WHEN ${c.garantiaPorcentaje !== null}::boolean THEN ${c.garantiaPorcentaje ?? '0'}::numeric END,
+              CASE WHEN ${c.numeroValorizaciones !== null}::boolean THEN ${c.numeroValorizaciones ?? 1}::int END,
+              CASE WHEN ${c.mesesGarantia !== null}::boolean THEN ${c.mesesGarantia ?? 0}::int END)
       RETURNING id`;
     return cot.id;
   }
@@ -530,7 +548,7 @@ export class ConciliarCompromisosService {
 
   private async crearDocumentos(
     ctx: Ctx,
-    fur: { id: number; numero: string; id_fase: number | null },
+    fur: FurDeOrden,
     cab: CabeceraCotizacion,
     items: readonly ItemDeseado[],
     lineaPorItem: Map<number, number>,
@@ -569,7 +587,10 @@ export class ConciliarCompromisosService {
              plazo_entrega_dias = CASE WHEN ${cab.plazoEntregaDias !== null}::boolean THEN ${cab.plazoEntregaDias ?? 0}::int END,
              validez_dias = CASE WHEN ${cab.validezDias !== null}::boolean THEN ${cab.validezDias ?? 0}::int END,
              garantia = NULLIF(${cab.garantia ?? ''}::text, ''), condiciones = NULLIF(${cab.condiciones ?? ''}::text, ''),
-             archivo_url = NULLIF(${cab.archivoUrl ?? ''}::text, '')
+             archivo_url = NULLIF(${cab.archivoUrl ?? ''}::text, ''),
+             garantia_porcentaje = CASE WHEN ${cab.garantiaPorcentaje !== null}::boolean THEN ${cab.garantiaPorcentaje ?? '0'}::numeric END,
+             numero_valorizaciones = CASE WHEN ${cab.numeroValorizaciones !== null}::boolean THEN ${cab.numeroValorizaciones ?? 1}::int END,
+             meses_garantia = CASE WHEN ${cab.mesesGarantia !== null}::boolean THEN ${cab.mesesGarantia ?? 0}::int END
        WHERE id = ${idCopia}::int`;
     const lineaPorItem = await this.insertarLineas(tx, fur.id, idCopia, g.items);
 
@@ -579,7 +600,7 @@ export class ConciliarCompromisosService {
     for (const [clase, datos] of porClase) {
       const existente = docs.find((d) => d.clase === clase);
       if (!existente) {
-        documentos.push(...(await this.crearDocumentosDeClase(ctx, { id: fur.id, numero: fur.numero, id_fase: g.idFaseMaestra }, cab, clase, datos, idCopia)));
+        documentos.push(...(await this.crearDocumentosDeClase(ctx, { id: fur.id, numero: fur.numero, id_fase: g.idFaseMaestra, id_paquete: g.idPaquete }, cab, clase, datos, idCopia)));
         continue;
       }
       const m = await calcularMontosDocumento(this.sql, tx, {
@@ -597,7 +618,7 @@ export class ConciliarCompromisosService {
            SET forma_pago = NULLIF(${cab.formaPago}::text, ''), moneda_id = NULLIF(${cab.monedaId}::text, ''), moneda_simbolo = NULLIF(${cab.monedaSimbolo ?? ''}::text, ''),
                monto = ${String(m.monto)}::numeric, igv = ${String(m.igv)}::numeric, total = ${String(m.total)}::numeric,
                afecto_igv = ${cab.afectoIgv}::boolean, dias_credito = ${cab.diasCredito}::int, id_categoria = NULLIF(${datos.idCategoria}::int, 0),
-               id_cotizacion = ${idCopia}::int,
+               id_cotizacion = ${idCopia}::int, id_ppto_paquete = NULLIF(${g.idPaquete ?? 0}::int, 0),
                detraccion_porcentaje = CASE WHEN ${t.detraccion_porcentaje !== null}::boolean THEN ${String(t.detraccion_porcentaje ?? 0)}::numeric END,
                detraccion_monto = CASE WHEN ${t.detraccion_monto !== null}::boolean THEN ${String(t.detraccion_monto ?? 0)}::numeric END,
                retencion_porcentaje = CASE WHEN ${t.retencion_porcentaje !== null}::boolean THEN ${String(t.retencion_porcentaje ?? 0)}::numeric END,
@@ -615,7 +636,7 @@ export class ConciliarCompromisosService {
 
   private async crearDocumentosDeClase(
     ctx: Ctx,
-    fur: { id: number; numero: string; id_fase: number | null },
+    fur: FurDeOrden,
     cab: CabeceraCotizacion,
     clase: ClaseOrden,
     g: { lineas: Array<{ idProducto: number; codigo: string; tipoProducto: string; cantidad: string; precio: string; idRequerimientoDetalle: number | null; monto: number }>; idCategoria: number; monto: number },
@@ -640,6 +661,7 @@ export class ConciliarCompromisosService {
       comentarios: `Generado desde ${fur.numero} (presupuesto ${ctx.ppto.codigo})`,
       idRequerimiento: fur.id,
       idCotizacion: idCopia,
+      idPaquete: fur.id_paquete,
       estado: ctx.estadoDoc,
       lineas: g.lineas,
     });
@@ -685,6 +707,9 @@ export class ConciliarCompromisosService {
         forma_pago: T,
         dias_credito: I,
         adelanto_porcentaje: TN,
+        garantia_porcentaje: TN,
+        numero_valorizaciones: IN,
+        meses_garantia: IN,
         medio_pago: TN,
         plazo_entrega_dias: IN,
         validez_dias: IN,
@@ -697,7 +722,8 @@ export class ConciliarCompromisosService {
       SELECT q.id AS id_cotizacion, q.id_proveedor, NULL::text AS proveedor, q.fecha::text AS fecha, q.referencia::text AS referencia,
              q.moneda_id::text AS moneda_id, q.moneda_simbolo::text AS moneda_simbolo, q.incluye_igv, q.afecto_igv, q.forma_pago::text AS forma_pago,
              q.dias_credito, q.adelanto_porcentaje::text AS adelanto_porcentaje, q.medio_pago::text AS medio_pago, q.plazo_entrega_dias,
-             q.validez_dias, q.garantia::text AS garantia, q.condiciones, q.archivo_url::text AS archivo_url
+             q.validez_dias, q.garantia::text AS garantia, q.condiciones, q.archivo_url::text AS archivo_url,
+             q.garantia_porcentaje::text AS garantia_porcentaje, q.numero_valorizaciones, q.meses_garantia
         FROM cotizacion q WHERE q.id = ANY(string_to_array(${csv(ids)}::text, ',')::int[])`;
     for (const f of filas) resultado.set(f.id_cotizacion, cabeceraDe(f));
     return resultado;
@@ -727,6 +753,9 @@ type FilaCabecera = Pick<
   | 'forma_pago'
   | 'dias_credito'
   | 'adelanto_porcentaje'
+  | 'garantia_porcentaje'
+  | 'numero_valorizaciones'
+  | 'meses_garantia'
   | 'medio_pago'
   | 'plazo_entrega_dias'
   | 'validez_dias'
@@ -749,6 +778,9 @@ function cabeceraDe(f: FilaCabecera): CabeceraCotizacion {
     formaPago: f.forma_pago,
     diasCredito: f.dias_credito,
     adelantoPorcentaje: f.adelanto_porcentaje,
+    garantiaPorcentaje: f.garantia_porcentaje,
+    numeroValorizaciones: f.numero_valorizaciones,
+    mesesGarantia: f.meses_garantia,
     medioPago: f.medio_pago,
     plazoEntregaDias: f.plazo_entrega_dias,
     validezDias: f.validez_dias,

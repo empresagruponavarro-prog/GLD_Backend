@@ -33,7 +33,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'4b913d2781fcb9bd890286560cd8a4edfd1b530ba976dbae2143a00cc15f3555'>;
+  StorageHashBase<'eb69bebb299ffabb1a1de0f65532753b9f85e2cd0f3e44daf3723d30ae933518'>;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
@@ -682,6 +682,9 @@ export type FieldOutputTypes = {
       readonly forma_pago: Varchar<50>;
       readonly dias_credito: CodecTypes['pg/int4@1']['output'];
       readonly adelanto_porcentaje: CodecTypes['pg/numeric@1']['output'] | null;
+      readonly garantia_porcentaje: CodecTypes['pg/numeric@1']['output'] | null;
+      readonly numero_valorizaciones: CodecTypes['pg/int4@1']['output'] | null;
+      readonly meses_garantia: CodecTypes['pg/int4@1']['output'] | null;
       readonly medio_pago:
         'EFECTIVO' | 'CHEQUE' | 'TRANSFERENCIA' | 'DEPOSITO' | 'YAPE' | 'PLIN' | 'OTRO' | null;
       readonly plazo_entrega_dias: CodecTypes['pg/int4@1']['output'] | null;
@@ -1070,6 +1073,15 @@ export type FieldOutputTypes = {
       readonly fecha_resolucion: CodecTypes['pg/timestamptz-temporal@1']['output'] | null;
       readonly id_subpartida: CodecTypes['pg/int4@1']['output'] | null;
     };
+    readonly obra_paquete_semana: {
+      readonly id: CodecTypes['pg/int4@1']['output'];
+      readonly id_centro_costo: CodecTypes['pg/int4@1']['output'];
+      readonly id_paquete: CodecTypes['pg/int4@1']['output'];
+      readonly numero_semana: CodecTypes['pg/int4@1']['output'];
+      readonly avance: CodecTypes['pg/numeric@1']['output'] | null;
+      readonly registrado_por: Varchar<255> | null;
+      readonly registrado_en: CodecTypes['pg/timestamptz-temporal@1']['output'] | null;
+    };
     readonly obra_partida: {
       readonly id: CodecTypes['pg/int4@1']['output'];
       readonly id_centro_costo: CodecTypes['pg/int4@1']['output'];
@@ -1231,6 +1243,7 @@ export type FieldOutputTypes = {
       readonly retencion_monto: CodecTypes['pg/numeric@1']['output'] | null;
       readonly retencion_manual: CodecTypes['pg/bool@1']['output'];
       readonly id_cotizacion: CodecTypes['pg/int4@1']['output'] | null;
+      readonly id_ppto_paquete: CodecTypes['pg/int4@1']['output'] | null;
     };
     readonly OrdenCompraDetalle: {
       readonly id: CodecTypes['pg/int4@1']['output'];
@@ -1337,6 +1350,9 @@ export type FieldOutputTypes = {
       readonly forma_pago: Varchar<50>;
       readonly dias_credito: CodecTypes['pg/int4@1']['output'];
       readonly adelanto_porcentaje: CodecTypes['pg/numeric@1']['output'] | null;
+      readonly garantia_porcentaje: CodecTypes['pg/numeric@1']['output'] | null;
+      readonly numero_valorizaciones: CodecTypes['pg/int4@1']['output'] | null;
+      readonly meses_garantia: CodecTypes['pg/int4@1']['output'] | null;
       readonly medio_pago:
         'EFECTIVO' | 'CHEQUE' | 'TRANSFERENCIA' | 'DEPOSITO' | 'YAPE' | 'PLIN' | 'OTRO' | null;
       readonly plazo_entrega_dias: CodecTypes['pg/int4@1']['output'] | null;
@@ -2322,6 +2338,9 @@ export type FieldInputTypes = {
       readonly forma_pago: CodecTypes['sql/varchar@1']['input'];
       readonly dias_credito: CodecTypes['pg/int4@1']['input'];
       readonly adelanto_porcentaje: CodecTypes['pg/numeric@1']['input'] | null;
+      readonly garantia_porcentaje: CodecTypes['pg/numeric@1']['input'] | null;
+      readonly numero_valorizaciones: CodecTypes['pg/int4@1']['input'] | null;
+      readonly meses_garantia: CodecTypes['pg/int4@1']['input'] | null;
       readonly medio_pago:
         'EFECTIVO' | 'CHEQUE' | 'TRANSFERENCIA' | 'DEPOSITO' | 'YAPE' | 'PLIN' | 'OTRO' | null;
       readonly plazo_entrega_dias: CodecTypes['pg/int4@1']['input'] | null;
@@ -2713,6 +2732,15 @@ export type FieldInputTypes = {
       readonly fecha_resolucion: CodecTypes['pg/timestamptz-temporal@1']['input'] | null;
       readonly id_subpartida: CodecTypes['pg/int4@1']['input'] | null;
     };
+    readonly obra_paquete_semana: {
+      readonly id: CodecTypes['pg/int4@1']['input'];
+      readonly id_centro_costo: CodecTypes['pg/int4@1']['input'];
+      readonly id_paquete: CodecTypes['pg/int4@1']['input'];
+      readonly numero_semana: CodecTypes['pg/int4@1']['input'];
+      readonly avance: CodecTypes['pg/numeric@1']['input'] | null;
+      readonly registrado_por: CodecTypes['sql/varchar@1']['input'] | null;
+      readonly registrado_en: CodecTypes['pg/timestamptz-temporal@1']['input'] | null;
+    };
     readonly obra_partida: {
       readonly id: CodecTypes['pg/int4@1']['input'];
       readonly id_centro_costo: CodecTypes['pg/int4@1']['input'];
@@ -2874,6 +2902,7 @@ export type FieldInputTypes = {
       readonly retencion_monto: CodecTypes['pg/numeric@1']['input'] | null;
       readonly retencion_manual: CodecTypes['pg/bool@1']['input'];
       readonly id_cotizacion: CodecTypes['pg/int4@1']['input'] | null;
+      readonly id_ppto_paquete: CodecTypes['pg/int4@1']['input'] | null;
     };
     readonly OrdenCompraDetalle: {
       readonly id: CodecTypes['pg/int4@1']['input'];
@@ -2980,6 +3009,9 @@ export type FieldInputTypes = {
       readonly forma_pago: CodecTypes['sql/varchar@1']['input'];
       readonly dias_credito: CodecTypes['pg/int4@1']['input'];
       readonly adelanto_porcentaje: CodecTypes['pg/numeric@1']['input'] | null;
+      readonly garantia_porcentaje: CodecTypes['pg/numeric@1']['input'] | null;
+      readonly numero_valorizaciones: CodecTypes['pg/int4@1']['input'] | null;
+      readonly meses_garantia: CodecTypes['pg/int4@1']['input'] | null;
       readonly medio_pago:
         'EFECTIVO' | 'CHEQUE' | 'TRANSFERENCIA' | 'DEPOSITO' | 'YAPE' | 'PLIN' | 'OTRO' | null;
       readonly plazo_entrega_dias: CodecTypes['pg/int4@1']['input'] | null;
@@ -3961,15 +3993,18 @@ export type StorageColumnTypes = {
       readonly fecha: CodecTypes['pg/date-string@1']['output'];
       readonly forma_pago: Varchar<50>;
       readonly garantia: Varchar<100> | null;
+      readonly garantia_porcentaje: CodecTypes['pg/numeric@1']['output'] | null;
       readonly id: CodecTypes['pg/int4@1']['output'];
       readonly id_proveedor: CodecTypes['pg/int4@1']['output'];
       readonly id_requerimiento: CodecTypes['pg/int4@1']['output'];
       readonly incluye_igv: CodecTypes['pg/bool@1']['output'];
       readonly medio_pago:
         'EFECTIVO' | 'CHEQUE' | 'TRANSFERENCIA' | 'DEPOSITO' | 'YAPE' | 'PLIN' | 'OTRO' | null;
+      readonly meses_garantia: CodecTypes['pg/int4@1']['output'] | null;
       readonly moneda_id: Varchar<10>;
       readonly moneda_simbolo: Varchar<10> | null;
       readonly numero: Varchar<20>;
+      readonly numero_valorizaciones: CodecTypes['pg/int4@1']['output'] | null;
       readonly plazo_entrega_dias: CodecTypes['pg/int4@1']['output'] | null;
       readonly referencia: Varchar<50> | null;
       readonly validez_dias: CodecTypes['pg/int4@1']['output'] | null;
@@ -4133,6 +4168,7 @@ export type StorageColumnTypes = {
       readonly id_cotizacion: CodecTypes['pg/int4@1']['output'] | null;
       readonly id_fase: CodecTypes['pg/int4@1']['output'] | null;
       readonly id_oc: Varchar<255> | null;
+      readonly id_ppto_paquete: CodecTypes['pg/int4@1']['output'] | null;
       readonly id_requerimiento: CodecTypes['pg/int4@1']['output'] | null;
       readonly igv: CodecTypes['pg/numeric@1']['output'] | null;
       readonly mes: Varchar<255> | null;
@@ -4406,6 +4442,15 @@ export type StorageColumnTypes = {
       readonly responsable: Varchar<150> | null;
       readonly titulo: Varchar<255>;
     };
+    readonly obra_paquete_semana: {
+      readonly avance: CodecTypes['pg/numeric@1']['output'] | null;
+      readonly id: CodecTypes['pg/int4@1']['output'];
+      readonly id_centro_costo: CodecTypes['pg/int4@1']['output'];
+      readonly id_paquete: CodecTypes['pg/int4@1']['output'];
+      readonly numero_semana: CodecTypes['pg/int4@1']['output'];
+      readonly registrado_en: CodecTypes['pg/timestamptz-temporal@1']['output'] | null;
+      readonly registrado_por: Varchar<255> | null;
+    };
     readonly obra_partida: {
       readonly created_at: CodecTypes['pg/timestamptz-temporal@1']['output'];
       readonly id: CodecTypes['pg/int4@1']['output'];
@@ -4611,6 +4656,7 @@ export type StorageColumnTypes = {
       readonly fecha: CodecTypes['pg/date-string@1']['output'];
       readonly forma_pago: Varchar<50>;
       readonly garantia: Varchar<100> | null;
+      readonly garantia_porcentaje: CodecTypes['pg/numeric@1']['output'] | null;
       readonly id: CodecTypes['pg/int4@1']['output'];
       readonly id_detalle_categoria: CodecTypes['pg/int4@1']['output'] | null;
       readonly id_detalle_fase: CodecTypes['pg/int4@1']['output'] | null;
@@ -4620,9 +4666,11 @@ export type StorageColumnTypes = {
       readonly incluye_igv: CodecTypes['pg/bool@1']['output'];
       readonly medio_pago:
         'EFECTIVO' | 'CHEQUE' | 'TRANSFERENCIA' | 'DEPOSITO' | 'YAPE' | 'PLIN' | 'OTRO' | null;
+      readonly meses_garantia: CodecTypes['pg/int4@1']['output'] | null;
       readonly moneda_id: Varchar<10>;
       readonly moneda_simbolo: Varchar<10> | null;
       readonly numero: Varchar<20>;
+      readonly numero_valorizaciones: CodecTypes['pg/int4@1']['output'] | null;
       readonly plazo_entrega_dias: CodecTypes['pg/int4@1']['output'] | null;
       readonly prorrateada: CodecTypes['pg/bool@1']['output'];
       readonly referencia: Varchar<50> | null;
@@ -5601,15 +5649,18 @@ export type StorageColumnInputTypes = {
       readonly fecha: CodecTypes['pg/date-string@1']['input'];
       readonly forma_pago: CodecTypes['sql/varchar@1']['input'];
       readonly garantia: CodecTypes['sql/varchar@1']['input'] | null;
+      readonly garantia_porcentaje: CodecTypes['pg/numeric@1']['input'] | null;
       readonly id: CodecTypes['pg/int4@1']['input'];
       readonly id_proveedor: CodecTypes['pg/int4@1']['input'];
       readonly id_requerimiento: CodecTypes['pg/int4@1']['input'];
       readonly incluye_igv: CodecTypes['pg/bool@1']['input'];
       readonly medio_pago:
         'EFECTIVO' | 'CHEQUE' | 'TRANSFERENCIA' | 'DEPOSITO' | 'YAPE' | 'PLIN' | 'OTRO' | null;
+      readonly meses_garantia: CodecTypes['pg/int4@1']['input'] | null;
       readonly moneda_id: CodecTypes['sql/varchar@1']['input'];
       readonly moneda_simbolo: CodecTypes['sql/varchar@1']['input'] | null;
       readonly numero: CodecTypes['sql/varchar@1']['input'];
+      readonly numero_valorizaciones: CodecTypes['pg/int4@1']['input'] | null;
       readonly plazo_entrega_dias: CodecTypes['pg/int4@1']['input'] | null;
       readonly referencia: CodecTypes['sql/varchar@1']['input'] | null;
       readonly validez_dias: CodecTypes['pg/int4@1']['input'] | null;
@@ -5776,6 +5827,7 @@ export type StorageColumnInputTypes = {
       readonly id_cotizacion: CodecTypes['pg/int4@1']['input'] | null;
       readonly id_fase: CodecTypes['pg/int4@1']['input'] | null;
       readonly id_oc: CodecTypes['sql/varchar@1']['input'] | null;
+      readonly id_ppto_paquete: CodecTypes['pg/int4@1']['input'] | null;
       readonly id_requerimiento: CodecTypes['pg/int4@1']['input'] | null;
       readonly igv: CodecTypes['pg/numeric@1']['input'] | null;
       readonly mes: CodecTypes['sql/varchar@1']['input'] | null;
@@ -6049,6 +6101,15 @@ export type StorageColumnInputTypes = {
       readonly responsable: CodecTypes['sql/varchar@1']['input'] | null;
       readonly titulo: CodecTypes['sql/varchar@1']['input'];
     };
+    readonly obra_paquete_semana: {
+      readonly avance: CodecTypes['pg/numeric@1']['input'] | null;
+      readonly id: CodecTypes['pg/int4@1']['input'];
+      readonly id_centro_costo: CodecTypes['pg/int4@1']['input'];
+      readonly id_paquete: CodecTypes['pg/int4@1']['input'];
+      readonly numero_semana: CodecTypes['pg/int4@1']['input'];
+      readonly registrado_en: CodecTypes['pg/timestamptz-temporal@1']['input'] | null;
+      readonly registrado_por: CodecTypes['sql/varchar@1']['input'] | null;
+    };
     readonly obra_partida: {
       readonly created_at: CodecTypes['pg/timestamptz-temporal@1']['input'];
       readonly id: CodecTypes['pg/int4@1']['input'];
@@ -6254,6 +6315,7 @@ export type StorageColumnInputTypes = {
       readonly fecha: CodecTypes['pg/date-string@1']['input'];
       readonly forma_pago: CodecTypes['sql/varchar@1']['input'];
       readonly garantia: CodecTypes['sql/varchar@1']['input'] | null;
+      readonly garantia_porcentaje: CodecTypes['pg/numeric@1']['input'] | null;
       readonly id: CodecTypes['pg/int4@1']['input'];
       readonly id_detalle_categoria: CodecTypes['pg/int4@1']['input'] | null;
       readonly id_detalle_fase: CodecTypes['pg/int4@1']['input'] | null;
@@ -6263,9 +6325,11 @@ export type StorageColumnInputTypes = {
       readonly incluye_igv: CodecTypes['pg/bool@1']['input'];
       readonly medio_pago:
         'EFECTIVO' | 'CHEQUE' | 'TRANSFERENCIA' | 'DEPOSITO' | 'YAPE' | 'PLIN' | 'OTRO' | null;
+      readonly meses_garantia: CodecTypes['pg/int4@1']['input'] | null;
       readonly moneda_id: CodecTypes['sql/varchar@1']['input'];
       readonly moneda_simbolo: CodecTypes['sql/varchar@1']['input'] | null;
       readonly numero: CodecTypes['sql/varchar@1']['input'];
+      readonly numero_valorizaciones: CodecTypes['pg/int4@1']['input'] | null;
       readonly plazo_entrega_dias: CodecTypes['pg/int4@1']['input'] | null;
       readonly prorrateada: CodecTypes['pg/bool@1']['input'];
       readonly referencia: CodecTypes['sql/varchar@1']['input'] | null;
@@ -10353,6 +10417,21 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/numeric@1';
                   readonly nullable: true;
                 };
+                readonly garantia_porcentaje: {
+                  readonly nativeType: 'numeric';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly nullable: true;
+                };
+                readonly numero_valorizaciones: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                };
+                readonly meses_garantia: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                };
                 readonly medio_pago: {
                   readonly nativeType: 'text';
                   readonly codecId: 'pg/text@1';
@@ -11634,6 +11713,11 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/int4@1';
                   readonly nullable: true;
                 };
+                readonly id_ppto_paquete: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                };
               };
               primaryKey: { readonly columns: readonly ['id'] };
               uniques: readonly [{ readonly columns: readonly ['numero_documento'] }];
@@ -11642,6 +11726,12 @@ type ContractBase = Omit<
                   readonly name: 'documentosOrigen_id_requerimiento_idx_a213c508';
                   readonly prefix: 'documentosOrigen_id_requerimiento_idx';
                   readonly columns: readonly ['id_requerimiento'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'documentosOrigen_id_ppto_paquete_idx_0712a876';
+                  readonly prefix: 'documentosOrigen_id_ppto_paquete_idx';
+                  readonly columns: readonly ['id_ppto_paquete'];
                   readonly unique: false;
                 },
                 {
@@ -11739,6 +11829,18 @@ type ContractBase = Omit<
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'requerimiento';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'documentosOrigen';
+                    readonly columns: readonly ['id_ppto_paquete'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ppto_paquete';
                     readonly columns: readonly ['id'];
                   };
                 },
@@ -13617,6 +13719,92 @@ type ContractBase = Omit<
                 },
               ];
             };
+            readonly obra_paquete_semana: {
+              columns: {
+                readonly id: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                };
+                readonly id_centro_costo: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                };
+                readonly id_paquete: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                };
+                readonly numero_semana: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                };
+                readonly avance: {
+                  readonly nativeType: 'numeric';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly nullable: true;
+                };
+                readonly registrado_por: {
+                  readonly nativeType: 'character varying';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly length: 255 };
+                };
+                readonly registrado_en: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                  readonly nullable: true;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['id_paquete', 'numero_semana'] }];
+              indexes: readonly [
+                {
+                  readonly name: 'obra_paquete_semana_id_centro_costo_idx_8c84570b';
+                  readonly prefix: 'obra_paquete_semana_id_centro_costo_idx';
+                  readonly columns: readonly ['id_centro_costo'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'obra_paquete_semana_id_paquete_idx_8ad43c5c';
+                  readonly prefix: 'obra_paquete_semana_id_paquete_idx';
+                  readonly columns: readonly ['id_paquete'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'obra_paquete_semana';
+                    readonly columns: readonly ['id_centro_costo'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'CentroCostos';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'obra_paquete_semana';
+                    readonly columns: readonly ['id_paquete'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ppto_paquete';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
             readonly obra_partida: {
               columns: {
                 readonly id: {
@@ -15327,6 +15515,21 @@ type ContractBase = Omit<
                 readonly adelanto_porcentaje: {
                   readonly nativeType: 'numeric';
                   readonly codecId: 'pg/numeric@1';
+                  readonly nullable: true;
+                };
+                readonly garantia_porcentaje: {
+                  readonly nativeType: 'numeric';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly nullable: true;
+                };
+                readonly numero_valorizaciones: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                };
+                readonly meses_garantia: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
                   readonly nullable: true;
                 };
                 readonly medio_pago: {
@@ -20578,6 +20781,10 @@ type ContractBase = Omit<
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'obra_subpartida_semana';
     };
+    readonly obra_paquete_semana: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'obra_paquete_semana';
+    };
     readonly obra_reprogramacion: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'obra_reprogramacion';
@@ -24000,6 +24207,17 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['id_centro_costo'];
                 };
               };
+              readonly obraPaqueteSemanas: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'obra_paquete_semana';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['id_centro_costo'];
+                };
+              };
               readonly obraPartidas: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -24945,6 +25163,18 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/numeric@1' };
               };
+              readonly garantia_porcentaje: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/numeric@1' };
+              };
+              readonly numero_valorizaciones: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly meses_garantia: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
               readonly medio_pago: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -25059,6 +25289,9 @@ type ContractBase = Omit<
                 readonly forma_pago: { readonly column: 'forma_pago' };
                 readonly dias_credito: { readonly column: 'dias_credito' };
                 readonly adelanto_porcentaje: { readonly column: 'adelanto_porcentaje' };
+                readonly garantia_porcentaje: { readonly column: 'garantia_porcentaje' };
+                readonly numero_valorizaciones: { readonly column: 'numero_valorizaciones' };
+                readonly meses_garantia: { readonly column: 'meses_garantia' };
                 readonly medio_pago: { readonly column: 'medio_pago' };
                 readonly plazo_entrega_dias: { readonly column: 'plazo_entrega_dias' };
                 readonly validez_dias: { readonly column: 'validez_dias' };
@@ -28511,6 +28744,82 @@ type ContractBase = Omit<
               };
             };
           };
+          readonly obra_paquete_semana: {
+            readonly fields: {
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly id_centro_costo: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly id_paquete: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly numero_semana: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly avance: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/numeric@1' };
+              };
+              readonly registrado_por: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 255 };
+                };
+              };
+              readonly registrado_en: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                };
+              };
+            };
+            readonly relations: {
+              readonly centroCosto: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'CentroCostos';
+                };
+                readonly cardinality: 'N:1';
+                readonly on: {
+                  readonly localFields: readonly ['id_centro_costo'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly paquete: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ppto_paquete';
+                };
+                readonly cardinality: 'N:1';
+                readonly on: {
+                  readonly localFields: readonly ['id_paquete'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'obra_paquete_semana';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly id: { readonly column: 'id' };
+                readonly id_centro_costo: { readonly column: 'id_centro_costo' };
+                readonly id_paquete: { readonly column: 'id_paquete' };
+                readonly numero_semana: { readonly column: 'numero_semana' };
+                readonly avance: { readonly column: 'avance' };
+                readonly registrado_por: { readonly column: 'registrado_por' };
+                readonly registrado_en: { readonly column: 'registrado_en' };
+              };
+            };
+          };
           readonly obra_partida: {
             readonly fields: {
               readonly id: {
@@ -29627,6 +29936,10 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
+              readonly id_ppto_paquete: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
             };
             readonly relations: {
               readonly almacenDocumentos: {
@@ -29755,6 +30068,17 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['id_documento_origen'];
                 };
               };
+              readonly pptoPaquete: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ppto_paquete';
+                };
+                readonly cardinality: 'N:1';
+                readonly on: {
+                  readonly localFields: readonly ['id_ppto_paquete'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
               readonly requerimiento: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -29813,6 +30137,7 @@ type ContractBase = Omit<
                 readonly retencion_monto: { readonly column: 'retencion_monto' };
                 readonly retencion_manual: { readonly column: 'retencion_manual' };
                 readonly id_cotizacion: { readonly column: 'id_cotizacion' };
+                readonly id_ppto_paquete: { readonly column: 'id_ppto_paquete' };
               };
             };
           };
@@ -30590,6 +30915,18 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/numeric@1' };
               };
+              readonly garantia_porcentaje: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/numeric@1' };
+              };
+              readonly numero_valorizaciones: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly meses_garantia: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
               readonly medio_pago: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -30739,6 +31076,9 @@ type ContractBase = Omit<
                 readonly forma_pago: { readonly column: 'forma_pago' };
                 readonly dias_credito: { readonly column: 'dias_credito' };
                 readonly adelanto_porcentaje: { readonly column: 'adelanto_porcentaje' };
+                readonly garantia_porcentaje: { readonly column: 'garantia_porcentaje' };
+                readonly numero_valorizaciones: { readonly column: 'numero_valorizaciones' };
+                readonly meses_garantia: { readonly column: 'meses_garantia' };
                 readonly medio_pago: { readonly column: 'medio_pago' };
                 readonly plazo_entrega_dias: { readonly column: 'plazo_entrega_dias' };
                 readonly validez_dias: { readonly column: 'validez_dias' };
@@ -31818,6 +32158,17 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['id'];
                 };
               };
+              readonly avances: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'obra_paquete_semana';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['id_paquete'];
+                };
+              };
               readonly categoria: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -31849,6 +32200,17 @@ type ContractBase = Omit<
                 readonly on: {
                   readonly localFields: readonly ['id'];
                   readonly targetFields: readonly ['id_paquete'];
+                };
+              };
+              readonly documentos: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'OrdenCompra';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['id_ppto_paquete'];
                 };
               };
               readonly items: {

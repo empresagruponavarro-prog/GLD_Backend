@@ -372,7 +372,7 @@ export class DocumentosOrigenHandler {
         id_fase: dto.id_fase ?? fur.id_fase ?? undefined,
       };
       await this.validarSubfasesDeLineas(tx, conDefaults.id_centro_costo, detalles);
-      return this.crearOc(tx.orm.public as unknown as Orm, conDefaults);
+      return this.crearOc(tx.orm.public as unknown as Orm, conDefaults, fur.id_ppto_paquete);
     });
     // La respuesta se arma despues del commit: dentro de la transaccion las lecturas por otra conexion no ven lo creado.
     return this.getById(id);
@@ -390,7 +390,8 @@ export class DocumentosOrigenHandler {
     await validarSubfases(this.sql, tx, idCentroCosto, ids);
   }
 
-  private async crearOc(orm: Orm, dto: CreateDocumentoOrigenDto): Promise<number> {
+  /** `idPaquete`: el paquete de procura del FUR del que nace la orden (plan 15). */
+  private async crearOc(orm: Orm, dto: CreateDocumentoOrigenDto, idPaquete?: number | null): Promise<number> {
     const detalles = dto.detalles ?? [];
     await this.assertProductosExisten(detalles);
     const montos = this.calcularMontos(detalles, dto);
@@ -423,6 +424,7 @@ export class DocumentosOrigenHandler {
       hora_creacion: toVarchar<10>(dto.hora_creacion),
       cotizacion: toVarchar(dto.cotizacion),
       id_requerimiento: dto.id_requerimiento,
+      id_ppto_paquete: idPaquete ?? undefined,
       clase_documento: dto.tipo_oc === 'SERVICIO' ? 'ORDEN_SERVICIO' : 'ORDEN_COMPRA',
     });
     await this.createDetalles(orm, row.id, dto.id_oc, detalles);
@@ -438,7 +440,7 @@ export class DocumentosOrigenHandler {
     idRequerimiento: number,
     detalles: CreateDocumentoOrigenDetalleDto[],
     excluirOc: number,
-  ): Promise<{ id_centro_costo: number; id_fase: number | null }> {
+  ): Promise<{ id_centro_costo: number; id_fase: number | null; id_ppto_paquete: number | null }> {
     const fur = await bloquearRequerimiento(this.sql, tx, idRequerimiento);
     if (!fur) throw new BadRequestException(`Requerimiento ${idRequerimiento} no existe`);
     if (fur.estado !== 'APROBADO') {
@@ -473,7 +475,7 @@ export class DocumentosOrigenHandler {
         );
       }
     }
-    return { id_centro_costo: fur.id_centro_costo, id_fase: fur.id_fase };
+    return { id_centro_costo: fur.id_centro_costo, id_fase: fur.id_fase, id_ppto_paquete: fur.id_ppto_paquete };
   }
 
   private calcularMontos(

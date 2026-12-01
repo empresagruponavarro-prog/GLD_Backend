@@ -94,13 +94,17 @@ export function claveGrupo(idPaquete: number | null, idFaseMaestra: number | nul
 
 const n4 = (v: string | number | null | undefined): string => Number(v ?? 0).toFixed(4);
 const txt = (v: string | null | undefined): string => (v ?? '').trim();
+/** Un porcentaje opcional: vacío (sin dato) no es lo mismo que 0. */
+const opcional = (v: string | null): string => (v === null ? '' : n4(v));
+/** Garantía %, número de valorizaciones y meses de garantía: definen el contrato de la orden de servicio. */
+const contratista = (c: CabeceraFirma): Array<string | number> => [opcional(c.garantiaPorcentaje), c.numeroValorizaciones ?? '', c.mesesGarantia ?? ''];
 
 /**
- * Lo que **no** puede mezclarse en una orden: moneda, afecto al IGV, adelanto, forma y días de pago. `incluyeIgv` no entra: es propio de cada
+ * Lo que **no** puede mezclarse en una orden: moneda, afecto al IGV, adelanto, condiciones del contratista (plan 15), forma y días de pago. `incluyeIgv` no entra: es propio de cada
  * ítem y se normaliza en el grupo. Los textos (garantía, condiciones, referencia) y los plazos se funden.
  */
 export function claveCondiciones(c: CabeceraFirma): string {
-  return [c.monedaId, c.afectoIgv ? 1 : 0, c.adelantoPorcentaje === null ? '' : n4(c.adelantoPorcentaje), txt(c.formaPago).toUpperCase(), c.diasCredito].join('~');
+  return [c.monedaId, c.afectoIgv ? 1 : 0, opcional(c.adelantoPorcentaje), ...contratista(c), txt(c.formaPago).toUpperCase(), c.diasCredito].join('~');
 }
 
 /** Identidad completa de un grupo: base + condiciones. */
@@ -174,6 +178,9 @@ export interface CabeceraFirma {
   formaPago: string;
   diasCredito: number;
   adelantoPorcentaje: string | null;
+  garantiaPorcentaje: string | null;
+  numeroValorizaciones: number | null;
+  mesesGarantia: number | null;
   medioPago: string | null;
   plazoEntregaDias: number | null;
   validezDias: number | null;
@@ -194,7 +201,8 @@ export function firmaGrupo(cabecera: CabeceraFirma, lineas: readonly LineaFirma[
     c.afectoIgv ? 1 : 0,
     txt(c.formaPago),
     c.diasCredito,
-    c.adelantoPorcentaje === null ? '' : n4(c.adelantoPorcentaje),
+    opcional(c.adelantoPorcentaje),
+    ...contratista(c),
     txt(c.medioPago),
     c.plazoEntregaDias ?? '',
     c.validezDias ?? '',
