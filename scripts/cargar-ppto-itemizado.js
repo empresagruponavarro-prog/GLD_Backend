@@ -9,6 +9,7 @@
 //   node scripts/cargar-ppto-itemizado.js <datos.json> <idCentroCosto>            → simulación (revierte)
 //   node scripts/cargar-ppto-itemizado.js <datos.json> <idCentroCosto> --aplicar  → crea el presupuesto
 //   (opcional) --gg=8  → gastos generales al 8 %
+//   (opcional) --viaticos=8000  → viáticos en soles (provincias fuera de Lima; el itemizado los trae en su RESUMEN)
 import 'dotenv/config';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -20,6 +21,8 @@ const [archivo, idCcTxt] = process.argv.slice(2).filter((a) => !a.startsWith('--
 const ID_CC = Number(idCcTxt);
 if (!archivo || !Number.isInteger(ID_CC)) throw new Error('Uso: node scripts/cargar-ppto-itemizado.js <datos.json> <idCentroCosto> [--aplicar]');
 const ggArg = process.argv.find((a) => a.startsWith('--gg='));
+const viaArg = process.argv.find((a) => a.startsWith('--viaticos='));
+const VIATICOS = viaArg ? Number(viaArg.slice(11)) : 0;
 const GG_PCT = ggArg ? Number(ggArg.slice(5)) : 12; // gastos generales en % (el itemizado dice cuál: 12 por defecto)
 const aqui = path.dirname(fileURLToPath(import.meta.url));
 const datos = JSON.parse(fs.readFileSync(path.resolve(aqui, archivo), 'utf-8'));
@@ -35,6 +38,16 @@ await db.query('BEGIN');
 try {
   const [cc] = await q('select * from "CentroCostos" where id=$1', [ID_CC]);
   if (!cc) throw new Error(`No existe el centro de costos ${ID_CC}`);
+  // Un presupuesto VACÍO (sin ningún ítem) creado a mano para este centro de costos se descarta y se reemplaza por el del itemizado.
+  for (const v of await q(`select "IdPresupuesto" id from "ppto_Principal" where id_centro_costo=$1 and estado_ppto <> 'ANULADO'`, [ID_CC])) {
+    const [{ n }] = await q(`select count(*)::int n from "ppto_DetalleItems" where "IdPresupuesto"=$1`, [v.id]);
+    if (n > 0) continue;
+    await db.query(`delete from "ppto_DetalleFasesCate" where "IdPresupuesto"=$1`, [v.id]);
+    await db.query(`delete from "ppto_DetalleFases" where "IdPresupuesto"=$1`, [v.id]);
+    await db.query(`delete from "ppto_Principal_Historial" where "IdPresupuesto"=$1`, [v.id]);
+    await db.query(`delete from "ppto_Principal" where "IdPresupuesto"=$1`, [v.id]);
+    console.log(`(se descartó el presupuesto vacío ${v.id}; se crea uno nuevo con el itemizado)`);
+  }
   const ya = await q(`select "IdPresupuesto" from "ppto_Principal" where id_centro_costo=$1 and estado_ppto <> 'ANULADO'`, [ID_CC]);
   if (ya.length) throw new Error(`El centro de costos ${ID_CC} ya tiene presupuesto (${ya.map((x) => x.IdPresupuesto).join(', ')}). No se crea otro.`);
 
@@ -65,7 +78,7 @@ try {
 
   const costoDirecto = r2(fases.reduce((a, f) => a + f.secciones.reduce((b, s) => b + s.items.reduce((c, it) => c + r2(it.cantidad * it.precio), 0), 0), 0));
   const gg = r2((costoDirecto * GG_PCT) / 100);
-  const subTotal = r2(costoDirecto + gg);
+  const subTotal = r2(costoDirecto + gg + VIATICOS);
   const igv = r2(subTotal * 0.18);
   const total = r2(subTotal + igv);
   const ahora = new Date().toISOString();
@@ -75,8 +88,8 @@ try {
     `insert into "ppto_Principal" ("IdPresupuesto",periodo,"Version","CodigoAnexo","TipoPpto","Proyecto","Concepto","CodCentroCtoPrincipal","CodCentroCto","FechaRequerimiento","FechaEntrega",
        "CostoDirecto","GGPorcentaje","GastosGenerales","UtiliPorcentaje","Utilidad","Viaticos","DsctoComercial","SubTotalSinIGV","IGV","Total","Estado","Usuario","FechaCreacion",
        id_empresa,id_centro_costo,estado_ppto,numero_version)
-     values ($1,$2,'V1',$3,'Principal',$4,'PPTO CONTRACTUAL',null,'',$5,'',$6,$7,$8,0,0,0,0,$9,$10,$11,'PENDIENTE',$12,$13,$14,$15,'EN_DESARROLLO',1)`,
-    [idPpto, Number(cc.periodo), cc.cod_cliente, cc.centro_costo, ahora.slice(0, 10), costoDirecto, GG_PCT, gg, subTotal, igv, total, usuario, ahora, cc.id_empresa, ID_CC],
+     values ($1,$2,'V1',$3,'Principal',$4,'PPTO CONTRACTUAL',null,'',$5,'',$6,$7,$8,0,0,$16,0,$9,$10,$11,'PENDIENTE',$12,$13,$14,$15,'EN_DESARROLLO',1)`,
+    [idPpto, Number(cc.periodo), cc.cod_cliente, cc.centro_costo, ahora.slice(0, 10), costoDirecto, GG_PCT, gg, subTotal, igv, total, usuario, ahora, cc.id_empresa, ID_CC, VIATICOS],
   );
   await db.query(`insert into "ppto_Principal_Historial" ("IdPresupuesto","IdPresupuestoVersion","NumVersion") values ($1,$2,'1')`, [idPpto, `${idPpto}-V1`]).catch(() => null);
 
