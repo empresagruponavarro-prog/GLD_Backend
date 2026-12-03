@@ -1,0 +1,361 @@
+[
+  {
+    "id": "data.caja_chica.vaciar_prueba",
+    "label": "Vaciar los datos de prueba de caja chica",
+    "summary": "El responsable del fondo pasa de usuario a trabajador",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "caja_fondo"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "Vacía gastos, rendiciones, ajustes y fondos de prueba",
+        "sql": "TRUNCATE \"public\".\"caja_gasto\", \"public\".\"caja_rendicion\", \"public\".\"caja_fondo_ajuste\", \"public\".\"caja_fondo\" RESTART IDENTITY",
+        "params": []
+      }
+    ],
+    "postcheck": []
+  },
+  {
+    "id": "dropIndex.caja_fondo.caja_fondo_id_responsable_idx_f28b2d33",
+    "label": "Drop index \"caja_fondo_id_responsable_idx_f28b2d33\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "caja_fondo_id_responsable_idx_f28b2d33",
+        "table": "caja_fondo"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"caja_fondo_id_responsable_idx_f28b2d33\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"caja_fondo_id_responsable_idx_f28b2d33\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop index \"caja_fondo_id_responsable_idx_f28b2d33\"",
+        "sql": "DROP INDEX \"public\".\"caja_fondo_id_responsable_idx_f28b2d33\"",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"caja_fondo_id_responsable_idx_f28b2d33\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"caja_fondo_id_responsable_idx_f28b2d33\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dropColumn.caja_fondo.id_responsable",
+    "label": "Drop column \"id_responsable\" from \"caja_fondo\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "id_responsable",
+        "table": "caja_fondo"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"id_responsable\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "caja_fondo",
+          "id_responsable"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop column \"id_responsable\"",
+        "sql": "ALTER TABLE \"public\".\"caja_fondo\" DROP COLUMN \"id_responsable\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"id_responsable\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "caja_fondo",
+          "id_responsable"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.caja_gasto.adjunto_nombre",
+    "label": "Add column \"adjunto_nombre\" to \"caja_gasto\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "adjunto_nombre",
+        "table": "caja_gasto"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"adjunto_nombre\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "caja_gasto",
+          "adjunto_nombre"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"adjunto_nombre\"",
+        "sql": "ALTER TABLE \"public\".\"caja_gasto\" ADD COLUMN \"adjunto_nombre\" character varying(200)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"adjunto_nombre\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "caja_gasto",
+          "adjunto_nombre"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.caja_rendicion.id_documento_origen",
+    "label": "Add column \"id_documento_origen\" to \"caja_rendicion\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "id_documento_origen",
+        "table": "caja_rendicion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"id_documento_origen\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "caja_rendicion",
+          "id_documento_origen"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"id_documento_origen\"",
+        "sql": "ALTER TABLE \"public\".\"caja_rendicion\" ADD COLUMN \"id_documento_origen\" int4"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"id_documento_origen\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "caja_rendicion",
+          "id_documento_origen"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.caja_rendicion.numero_documento",
+    "label": "Add column \"numero_documento\" to \"caja_rendicion\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "numero_documento",
+        "table": "caja_rendicion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"numero_documento\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "caja_rendicion",
+          "numero_documento"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"numero_documento\"",
+        "sql": "ALTER TABLE \"public\".\"caja_rendicion\" ADD COLUMN \"numero_documento\" character varying(20)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"numero_documento\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "caja_rendicion",
+          "numero_documento"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.caja_fondo.id_trabajador",
+    "label": "Add column \"id_trabajador\" to \"caja_fondo\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "id_trabajador",
+        "table": "caja_fondo"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"id_trabajador\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "caja_fondo",
+          "id_trabajador"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"id_trabajador\"",
+        "sql": "ALTER TABLE \"public\".\"caja_fondo\" ADD COLUMN \"id_trabajador\" int4"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"id_trabajador\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "caja_fondo",
+          "id_trabajador"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "alterNullability.setNotNull.caja_fondo.id_trabajador",
+    "label": "Set NOT NULL on \"caja_fondo\".\"id_trabajador\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "id_trabajador",
+        "table": "caja_fondo"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"id_trabajador\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "caja_fondo",
+          "id_trabajador"
+        ]
+      },
+      {
+        "description": "ensure no NULL values in \"id_trabajador\"",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"public\".\"caja_fondo\" WHERE \"id_trabajador\" IS NULL) AS \"result\"",
+        "params": []
+      }
+    ],
+    "execute": [
+      {
+        "description": "set NOT NULL on \"id_trabajador\"",
+        "sql": "ALTER TABLE \"public\".\"caja_fondo\" ALTER COLUMN \"id_trabajador\" SET NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"id_trabajador\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "caja_fondo",
+          "id_trabajador",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.caja_fondo.caja_fondo_id_trabajador_idx_efbff78d",
+    "label": "Create index \"caja_fondo_id_trabajador_idx_efbff78d\" on \"caja_fondo\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "caja_fondo_id_trabajador_idx_efbff78d",
+        "table": "caja_fondo"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"caja_fondo_id_trabajador_idx_efbff78d\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"caja_fondo_id_trabajador_idx_efbff78d\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"caja_fondo_id_trabajador_idx_efbff78d\"",
+        "sql": "CREATE INDEX \"caja_fondo_id_trabajador_idx_efbff78d\" ON \"public\".\"caja_fondo\" (\"id_trabajador\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"caja_fondo_id_trabajador_idx_efbff78d\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"caja_fondo_id_trabajador_idx_efbff78d\""
+        ]
+      }
+    ]
+  }
+]

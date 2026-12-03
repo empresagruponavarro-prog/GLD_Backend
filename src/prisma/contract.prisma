@@ -2719,3 +2719,98 @@ model valorizacion_deductivo {
   @@index([id_deductivo])
   @@map("valorizacion_deductivo")
 }
+
+
+// ---- Caja chica (prueba, plan caja-chica): fondos a cargo de un responsable, gastos boleta por boleta y rendiciones ----
+// Sin llaves foraneas hacia tablas existentes (responsable = usuarios.IdUsuario, destino = CentroCostos.id) para poder quitar el modulo sin tocar nada mas.
+enum caja_estado_fondo {
+  ABIERTO
+  CERRADO
+}
+
+enum caja_estado_rendicion {
+  BORRADOR
+  EN_REVISION
+  OBSERVADA
+  APROBADA
+  PAGADA
+  ANULADA
+}
+
+model caja_fondo {
+  id              Int               @id @default(autoincrement())
+  // Trabajador (anexo) a cargo del fondo: es tambien el beneficiario del documento CCH de sus rendiciones.
+  id_trabajador   Int
+  empresa         VarChar(120)
+  monto_entregado Decimal
+  fecha           DateString
+  estado          caja_estado_fondo @default(ABIERTO)
+  registrado_por  VarChar(255)?
+  created_at      DateTime          @default(now())
+  ajustes         caja_fondo_ajuste[]
+  gastos          caja_gasto[]
+  rendiciones     caja_rendicion[]
+  @@index([id_trabajador])
+  @@map("caja_fondo")
+}
+
+model caja_fondo_ajuste {
+  id             Int        @id @default(autoincrement())
+  id_fondo       Int
+  monto_anterior Decimal
+  monto_nuevo    Decimal
+  motivo         VarChar(300)
+  registrado_por VarChar(255)?
+  created_at     DateTime   @default(now())
+  fondo          caja_fondo @relation(fields: [id_fondo], references: [id], onDelete: Cascade)
+  @@index([id_fondo])
+  @@map("caja_fondo_ajuste")
+}
+
+model caja_rendicion {
+  id             Int                   @id @default(autoincrement())
+  numero         VarChar(20)           @unique
+  id_fondo       Int
+  desde          DateString
+  hasta          DateString
+  estado         caja_estado_rendicion @default(BORRADOR)
+  comentario     VarChar(300)?
+  total          Decimal               @default("0")
+  elaborado_por  VarChar(255)?
+  aprobado_por   VarChar(255)?
+  aprobado_en    DateTime?
+  pagado_por     VarChar(255)?
+  pagado_en      DateTime?
+  // Documento CCH que nace al aprobar: Tesorería lo programa y lo paga en su circuito (documentosOrigen.id, sin FK).
+  id_documento_origen Int?
+  numero_documento    VarChar(20)?
+  created_at     DateTime              @default(now())
+  fondo          caja_fondo            @relation(fields: [id_fondo], references: [id], onDelete: Restrict)
+  gastos         caja_gasto[]
+  @@index([id_fondo])
+  @@map("caja_rendicion")
+}
+
+model caja_gasto {
+  id              Int             @id @default(autoincrement())
+  id_fondo        Int
+  id_rendicion    Int?
+  fecha           DateString
+  monto           Decimal
+  comprobante     VarChar(60)?
+  descripcion     VarChar(300)
+  id_centro_costo Int?
+  destino         VarChar(160)
+  nota            VarChar(300)?
+  // Nombre del archivo (foto o PDF) de la boleta; por ahora solo se guarda el nombre.
+  adjunto_nombre  VarChar(200)?
+  repuesto        Boolean         @default(false)
+  registrado_por  VarChar(255)?
+  created_at      DateTime        @default(now())
+  fondo           caja_fondo      @relation(fields: [id_fondo], references: [id], onDelete: Restrict)
+  rendicion       caja_rendicion? @relation(fields: [id_rendicion], references: [id], onDelete: SetNull)
+  @@index([id_fondo])
+  @@index([id_rendicion])
+  @@index([id_centro_costo])
+  @@map("caja_gasto")
+}
