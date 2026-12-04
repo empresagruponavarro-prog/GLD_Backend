@@ -106,13 +106,13 @@ export class FondosHandler {
     return this.armar(filas);
   }
 
-  /** Trabajadores activos: de entre ellos se elige a quien queda a cargo del fondo. */
+  /** Trabajadores activos (anexos de tipo Trabajador): de entre ellos se elige a quien queda a cargo del fondo. */
   async responsables(): Promise<ResponsableDto[]> {
     const q = sqlTag(this.sql);
     return q.rows<ResponsableDto>({ id: I, nombre: T, area: TN })`
-      SELECT t.id_anexo AS id, a."Anexo"::text AS nombre, ar.nombre::text AS area
-        FROM trabajador t JOIN anexos a ON a.id = t.id_anexo LEFT JOIN area ar ON ar.id = t.id_area
-       WHERE a.estado AND a."Anexo" IS NOT NULL ORDER BY a."Anexo"`;
+      SELECT a.id, a."Anexo"::text AS nombre, ar.nombre::text AS area
+        FROM anexos a LEFT JOIN trabajador t ON t.id_anexo = a.id LEFT JOIN area ar ON ar.id = t.id_area
+       WHERE a."tipoAnexo"::text = 'Trabajador' AND a.estado AND a."Anexo" IS NOT NULL ORDER BY a."Anexo"`;
   }
 
   /** Empresas del grupo, para indicar a cuál pertenece el fondo. */
@@ -126,7 +126,7 @@ export class FondosHandler {
     const id = await this.db.transaction(async (tx) => {
       const q = sqlTag(this.sql);
       const [u] = await q.rows<{ id: number; nombre: string }>({ id: I, nombre: T }, tx)`
-        SELECT a.id, a."Anexo"::text AS nombre FROM trabajador t JOIN anexos a ON a.id = t.id_anexo WHERE t.id_anexo = ${dto.id_trabajador}::int AND a.estado`;
+        SELECT a.id, a."Anexo"::text AS nombre FROM anexos a WHERE a.id = ${dto.id_trabajador}::int AND a."tipoAnexo"::text = 'Trabajador' AND a.estado`;
       if (!u) throw new BadRequestException('El responsable no es un trabajador activo');
       if (dto.fecha > hoyLima()) throw new BadRequestException('La fecha de entrega no puede ser futura');
       const [abierto] = await q.rows<{ id: number }>({ id: I }, tx)`SELECT id FROM caja_fondo WHERE id_trabajador = ${dto.id_trabajador}::int AND estado::text = 'ABIERTO'`;
