@@ -14,7 +14,8 @@ const APLICAR = process.argv.includes('--aplicar');
 const FORZAR = process.argv.includes('--forzar');
 if (!COD) throw new Error('Indica el presupuesto, por ejemplo PPTO-2026-397');
 /** Tablas que indican que la orden ya se movió de verdad (plata, almacén, valorización): no se borran sin --forzar. */
-const PROTEGIDAS = /^(pago|pago_programado|almacen|contrato_valorizacion|valorizacion|deductivo_proveedor)/;
+// (el contrato de valorización vacío nace solo con cada orden de servicio: no cuenta; si ya tuvo valorizaciones, sí aparecen en `valorizacion`)
+const PROTEGIDAS = /^(pago|pago_programado|almacen|valorizacion|deductivo_proveedor)/;
 
 const db = new pg.Client({ connectionString: process.env.DATABASE_URL });
 await db.connect();
