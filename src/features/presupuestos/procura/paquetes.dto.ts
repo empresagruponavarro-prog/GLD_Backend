@@ -1,11 +1,14 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, ArrayNotEmpty, IsArray, IsIn, IsInt, IsNotEmpty, IsOptional, IsString, MaxLength, Min, ValidateIf } from 'class-validator';
+import { ArrayMaxSize, ArrayNotEmpty, IsArray, IsBoolean, IsIn, IsInt, IsNotEmpty, IsOptional, IsString, MaxLength, Min, ValidateIf } from 'class-validator';
 import { ESTADOS_PAQUETE, type EstadoPaquete } from './shared/estado-paquete.js';
 import { LARGO_NOMBRE, MODALIDADES, type Modalidad } from './shared/paquetes.js';
+import { ETAPAS_PAQUETE, type EtapaPaquete } from './shared/resumen-paquetes.js';
 
 /** Tope de ítems por petición: muy por encima de un presupuesto real (≈ 500). */
 const MAX_ITEMS = 5000;
+/** Tope de paquetes que se unen de una vez. */
+const MAX_UNION = 200;
 
 // ------------------------------------------------------------------ entrada
 
@@ -90,6 +93,11 @@ export class UpdatePaqueteDto {
   @IsInt()
   @Min(1)
   id_categoria?: number | null;
+
+  @ApiPropertyOptional({ description: 'Pago simple: una valorización, sin garantía. Solo se cambia sin cotizaciones' })
+  @ValidateIf((_o, v) => v !== undefined)
+  @IsBoolean()
+  pago_simple?: boolean;
 }
 
 export class AsignarItemsDto {
@@ -108,10 +116,24 @@ export class AsignarItemsDto {
 }
 
 export class UnirPaqueteDto {
-  @ApiProperty({ description: 'Paquete que recibe los ítems; el de la ruta se elimina' })
+  @ApiProperty({ description: 'Paquete que se conserva y recibe los ítems; el de la ruta se elimina' })
   @IsInt()
   @Min(1)
   id_paquete_destino: number;
+
+  @ApiPropertyOptional({ type: [Number], description: 'Otros paquetes que se unen además del de la ruta, en el orden en que se eligieron' })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(MAX_UNION)
+  @IsInt({ each: true })
+  @Min(1, { each: true })
+  ids_origen?: number[];
+
+  @ApiPropertyOptional({ description: 'Tipo de servicio que queda: la categoría de alguno de los paquetes unidos. Sin valor, la del destino' })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  id_categoria?: number;
 }
 
 export class FiltroItemsDto {
@@ -197,9 +219,12 @@ export class PaqueteResumenDto extends MontosPaqueteDto {
   @ApiProperty({ enum: MODALIDADES }) modalidad: Modalidad;
   @ApiProperty({ nullable: true, type: String }) observacion: string | null;
   @ApiProperty({ nullable: true, type: Number }) id_categoria: number | null;
+  @ApiProperty({ nullable: true, type: String, description: 'Tipo de servicio (descripción de la categoría)' }) categoria: string | null;
   @ApiProperty({ nullable: true, type: Number }) id_area: number | null;
   @ApiProperty({ nullable: true, type: String }) area: string | null;
   @ApiProperty({ enum: ESTADOS_PAQUETE }) estado: EstadoPaquete;
+  @ApiProperty({ enum: ETAPAS_PAQUETE, description: 'Etapa del tablero de avance' }) etapa: EtapaPaquete;
+  @ApiProperty({ description: 'Pago simple: una valorización, sin retención ni meses de garantía' }) pago_simple: boolean;
   @ApiProperty({ description: 'Número de cotizaciones' }) cotizaciones: number;
   @ApiProperty({ type: [CotizacionResumenDto] }) ofertas: CotizacionResumenDto[];
   @ApiProperty({ nullable: true, type: Number }) id_propuesta: number | null;
@@ -224,6 +249,22 @@ export class ConciliacionProcuraDto {
   @ApiProperty({ description: 'Montos Meta escritos a mano en subpartidas sin ítems' }) sin_items: number;
 }
 
+export class TramoAvanceDto {
+  @ApiProperty() paquetes: number;
+  @ApiProperty() meta_sin_igv: number;
+  @ApiProperty() meta_con_igv: number;
+}
+
+export class AvanceProcuraDto {
+  @ApiProperty({ type: TramoAvanceDto, description: 'Todo lo que se cotiza = sin cotizar + en cotización + adjudicado' }) cotiza: TramoAvanceDto;
+  @ApiProperty({ type: TramoAvanceDto }) sin_cotizar: TramoAvanceDto;
+  @ApiProperty({ type: TramoAvanceDto }) en_cotizacion: TramoAvanceDto;
+  @ApiProperty({ type: TramoAvanceDto, description: 'Meta de lo que ya tiene orden' }) adjudicado: TramoAvanceDto;
+  @ApiProperty() porcentaje_monto: number;
+  @ApiProperty() porcentaje_paquetes: number;
+  @ApiProperty({ type: TramoAvanceDto, description: 'Personal propio u otra área: no cuentan en el avance' }) no_cotiza: TramoAvanceDto;
+}
+
 export class ResumenProcuraDto {
   @ApiProperty() id: number;
   @ApiProperty() id_presupuesto: string;
@@ -232,6 +273,7 @@ export class ResumenProcuraDto {
   @ApiProperty({ type: [PaqueteResumenDto] }) paquetes: PaqueteResumenDto[];
   @ApiProperty({ type: MontosPaqueteDto }) sin_paquete: MontosPaqueteDto;
   @ApiProperty({ type: TotalesProcuraDto }) totales: TotalesProcuraDto;
+  @ApiProperty({ type: AvanceProcuraDto }) avance: AvanceProcuraDto;
   @ApiProperty({ type: ConciliacionProcuraDto }) conciliacion: ConciliacionProcuraDto;
 }
 
@@ -242,6 +284,10 @@ export class GenerarPaquetesResponseDto extends ResumenProcuraDto {
 
 export class PaqueteCreadoResponseDto extends ResumenProcuraDto {
   @ApiProperty() id_paquete: number;
+}
+
+export class PaquetesUnidosResponseDto extends ResumenProcuraDto {
+  @ApiProperty({ description: 'El nombre compuesto pasaba de 120 caracteres y se recortó' }) nombre_recortado: boolean;
 }
 
 export class ItemProcuraDto {

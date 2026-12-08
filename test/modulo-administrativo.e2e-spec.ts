@@ -165,7 +165,8 @@ describe('Módulo administrativo: cotizaciones, documentos de origen y pagos (e2
       .post(`/requerimientos/${fur.id}/cotizaciones`)
       .send(cotizacionBody(provA, fur, { [productoId]: '100', [servicioId]: '1000' }))
       .expect(201);
-    expect(a.body.numero).toMatch(/^COT-\d{6}$/);
+    // Plan 16: la misma serie anual que las cotizaciones de Procura.
+    expect(a.body.numero).toMatch(/^COT-20\d{2}-\d{6}$/);
     expect(num(a.body.total_sin_igv)).toBe(2000);
     expect(num(a.body.igv)).toBe(360);
     expect(num(a.body.total)).toBe(2360);

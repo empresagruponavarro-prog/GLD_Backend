@@ -16,11 +16,13 @@ import type {
   HojasProcuraDto,
   ItemProcuraDto,
   PaqueteCreadoResponseDto,
+  PaquetesUnidosResponseDto,
   ResumenProcuraDto,
   UnirPaqueteDto,
   UpdatePaqueteDto,
 } from './paquetes.dto.js';
 import { exigirPresupuestoAprobado, type EstadoPaquete } from './shared/estado-paquete.js';
+import { nombreUnion } from './shared/nombre-union.js';
 import { siguienteCodigo, validarMovimiento, type Modalidad, type PaqueteDestino } from './shared/paquetes.js';
 import { armarResumen } from './shared/resumen-paquetes.js';
 
@@ -45,10 +47,10 @@ const itemDto = (i: ItemProcura): ItemProcuraDto => ({
   proveedor: i.proveedor,
 });
 
-const conCotizaciones = (nombre: string) =>
+const conCotizaciones = (nombre: string, que = 'sus ítems o su modalidad') =>
   new ConflictException({
     codigo: 'PAQUETE_CON_COTIZACIONES',
-    message: `El paquete «${nombre}» ya tiene cotizaciones: elimínelas antes de cambiar sus ítems o su modalidad`,
+    message: `El paquete «${nombre}» ya tiene cotizaciones: elimínelas antes de cambiar ${que}`,
   });
 
 const itemCubierto = (nombre: string) =>
@@ -232,6 +234,9 @@ export class PaquetesHandler {
       if (dto.id_area !== undefined && dto.id_area !== null && modalidad !== 'OTRA_AREA') {
         throw new BadRequestException('id_area solo se indica con modalidad OTRA_AREA');
       }
+      const pagoSimple = dto.pago_simple ?? p.pagoSimple;
+      // Plan 16 (RN-25): las cotizaciones ya guardaron sus condiciones.
+      if (pagoSimple !== p.pagoSimple && p.cotizaciones.length > 0) throw conCotizaciones(p.nombre, 'su pago simple');
       const idArea = modalidad !== 'OTRA_AREA' ? null : dto.id_area !== undefined ? dto.id_area : p.idArea;
       const idCategoria = dto.id_categoria !== undefined ? dto.id_categoria : p.idCategoria;
       await this.exigirReferencias(tx, idArea, idCategoria);
@@ -240,7 +245,7 @@ export class PaquetesHandler {
         UPDATE ppto_paquete
            SET nombre = ${dto.nombre?.trim() || p.nombre}::text, modalidad = ${modalidad}::text, id_area = NULLIF(${idArea ?? 0}::int, 0),
                id_categoria = NULLIF(${idCategoria ?? 0}::int, 0), observacion = NULLIF(${observacion}::text, ''),
-               orden = ${dto.orden ?? p.orden}::int, updated_at = now()
+               orden = ${dto.orden ?? p.orden}::int, pago_simple = ${pagoSimple}::boolean, updated_at = now()
          WHERE id = ${p.id}::int`;
     });
     return r.resumen;
@@ -261,21 +266,42 @@ export class PaquetesHandler {
     return r.resumen;
   }
 
-  /** Los ítems del paquete pasan al destino y el paquete vacío se elimina. */
-  async unir(idPresupuesto: number, idPaquete: number, dto: UnirPaqueteDto): Promise<ResumenProcuraDto> {
+  /**
+   * Los ítems de los paquetes de origen pasan al destino y los que quedan vacíos se eliminan. El destino toma los nombres unidos y el
+   * tipo de servicio elegido (plan 16, RN-01 a RN-05).
+   */
+  async unir(idPresupuesto: number, idPaquete: number, dto: UnirPaqueteDto): Promise<PaquetesUnidosResponseDto> {
     const r = await this.escribir(idPresupuesto, async (tx, ppto) => {
       const datos = await this.datos(ppto, tx);
-      const origen = this.paquete(datos, idPaquete);
-      const destino = datos.paquetes.find((x) => x.id === dto.id_paquete_destino);
-      if (!destino) throw new BadRequestException(`El paquete ${dto.id_paquete_destino} no es del presupuesto`);
-      if (destino.id === origen.id) throw new BadRequestException('Un paquete no se puede unir consigo mismo');
-      for (const p of [origen, destino]) if (p.cotizaciones.length > 0) throw conCotizaciones(p.nombre);
-      for (const p of [origen, destino]) await this.exigirSinAvance(tx, p);
-      const suyos = datos.items.filter((i) => i.idPaquete === origen.id);
+      const primero = this.paquete(datos, idPaquete);
+      const otro = (id: number): PaqueteProcura => {
+        const p = datos.paquetes.find((x) => x.id === id);
+        if (!p) throw new BadRequestException(`El paquete ${id} no es del presupuesto`);
+        return p;
+      };
+      const destino = otro(dto.id_paquete_destino);
+      const origenes = [...new Set([primero.id, ...(dto.ids_origen ?? [])])].map(otro);
+      if (origenes.some((p) => p.id === destino.id)) throw new BadRequestException('Un paquete no se puede unir consigo mismo');
+      const unidos = [destino, ...origenes];
+      for (const p of unidos) if (p.cotizaciones.length > 0) throw conCotizaciones(p.nombre);
+      for (const p of unidos) await this.exigirSinAvance(tx, p);
+      if (dto.id_categoria !== undefined && !unidos.some((p) => p.idCategoria === dto.id_categoria)) {
+        throw new BadRequestException({ codigo: 'CATEGORIA_INVALIDA', message: 'El tipo de servicio debe ser el de alguno de los paquetes que se unen' });
+      }
+
+      const ids = new Set(origenes.map((p) => p.id));
+      const suyos = datos.items.filter((i) => i.idPaquete !== null && ids.has(i.idPaquete));
       await asignarItems(this.sql, tx, destino.id, this.movimiento(datos, suyos, { id: destino.id, nombre: destino.nombre, conCotizaciones: false }));
-      await this.borrar(tx, origen.id);
+      for (const p of origenes) await this.borrar(tx, p.id);
+
+      const { nombre, recortado } = nombreUnion(unidos.map((p) => p.nombre));
+      const idCategoria = dto.id_categoria ?? destino.idCategoria;
+      await sqlTag(this.sql).run(tx)`
+        UPDATE ppto_paquete SET nombre = ${nombre}::text, id_categoria = NULLIF(${idCategoria ?? 0}::int, 0), updated_at = now()
+         WHERE id = ${destino.id}::int`;
+      return recortado;
     });
-    return r.resumen;
+    return { ...r.resumen, nombre_recortado: r.resultado };
   }
 
   async eliminar(idPresupuesto: number, idPaquete: number): Promise<ResumenProcuraDto> {
@@ -311,6 +337,8 @@ export class PaquetesHandler {
         const proveedores = datos.items.filter((i) => i.idPaquete === p.id && i.proveedor !== null).map((i) => i.proveedor as string);
         return {
           ...fila,
+          categoria: p.categoria,
+          pago_simple: p.pagoSimple,
           id_area: p.idArea,
           area: p.area,
           ofertas: p.cotizaciones.map((c) => ({ id: c.id, id_proveedor: c.idProveedor, proveedor: c.proveedor, desactualizada: c.desactualizada })),
@@ -322,6 +350,7 @@ export class PaquetesHandler {
       }),
       sin_paquete: resumen.sin_paquete,
       totales: resumen.totales,
+      avance: resumen.avance,
       conciliacion: resumen.conciliacion,
     };
   }

@@ -21,15 +21,18 @@ async function cuotasAprobadas(sql: AlmacenSql, idContrato: number, tx?: Tx): Pr
  * Con solo el adelanto aprobado se permite si nada se programó ni se pagó. `accion` redacta el mensaje («anular la orden»).
  */
 export async function exigirSinValorizaciones(sql: AlmacenSql, tx: Tx, idDocumento: number, accion: string): Promise<void> {
+  const motivo = await impedimentoPorValorizaciones(sql, tx, idDocumento);
+  if (motivo) throw new ConflictException(`No se puede ${accion}: ${motivo}`);
+}
+
+/** La misma regla como texto («la orden tiene…»), para listar lo que impide algo sin lanzar; `null` si nada lo impide. */
+export async function impedimentoPorValorizaciones(sql: AlmacenSql, tx: Tx | undefined, idDocumento: number): Promise<string | null> {
   const c = await contratoDeDocumento(sql, idDocumento, tx);
-  if (!c || c.estado === 'ANULADO') return;
+  if (!c || c.estado === 'ANULADO') return null;
   const aprobadas = await cuotasAprobadas(sql, c.id, tx);
-  if (aprobadas.valorizaciones > 0) {
-    throw new ConflictException(`No se puede ${accion}: la orden tiene valorizaciones aprobadas (contrato de valorización). Anule primero las valorizaciones`);
-  }
-  if (aprobadas.adelanto > 0 && (await tieneMovimientoDePago(sql, idDocumento, tx))) {
-    throw new ConflictException(`No se puede ${accion}: el adelanto de la orden ya tiene pagos o programaciones`);
-  }
+  if (aprobadas.valorizaciones > 0) return 'la orden tiene valorizaciones aprobadas (contrato de valorización). Anule primero las valorizaciones';
+  if (aprobadas.adelanto > 0 && (await tieneMovimientoDePago(sql, idDocumento, tx))) return 'el adelanto de la orden ya tiene pagos o programaciones';
+  return null;
 }
 
 /**

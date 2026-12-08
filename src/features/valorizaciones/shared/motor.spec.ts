@@ -82,6 +82,13 @@ describe('cuotas: reglas', () => {
     expect(filas[1]).toMatchObject({ numero: 1, valorizado: 1000, amortizacion: 200, facturable: 800, garantia: 100, neto: 700 });
   });
 
+  it('pago simple (plan 16): adelanto y una sola valorización, sin retener nada', () => {
+    const filas = calcularTodo(doc, { adelantoPct: 30, garantiaPct: 0, numeroValorizaciones: 1 });
+    expect(filas.map((f) => [f.tipo, f.numero, f.neto, f.garantia])).toEqual([['ADELANTO', 0, 300, 0], ['VALORIZACION', 1, 700, 0]]);
+    // Sin adelanto queda un único pago al valorizar.
+    expect(calcularTodo(doc, { adelantoPct: 0, garantiaPct: 0, numeroValorizaciones: 1 }).map((f) => [f.tipo, f.neto, f.garantia])).toEqual([['VALORIZACION', 1000, 0]]);
+  });
+
   it('la última cuota toma todo lo pendiente aunque se pida otro monto', () => {
     const previo = acumuladoDe([calcularAdelanto(doc, cond)]);
     const ultima = calcularCuota(doc, cond, previo, { numero: 1, valorizado: 1, esUltima: true });

@@ -291,10 +291,31 @@ describe('Procura: paquetes del presupuesto aprobado (e2e)', () => {
     it('une dos paquetes y el vacío desaparece; conserva el total', async () => {
       const r = await resumen();
       await api().post(ruta(`/${partido}/unir`)).send({ id_paquete_destino: partido }).expect(400);
-      const res = (await api().post(ruta(`/${partido}/unir`)).send({ id_paquete_destino: porCategoria(r, catA).id }).expect(200)).body;
+      const destino = porCategoria(r, catA);
+      const res = (await api().post(ruta(`/${partido}/unir`)).send({ id_paquete_destino: destino.id }).expect(200)).body;
       expect(res.paquetes).toHaveLength(2);
-      expect(porCategoria(res, catA)).toMatchObject({ items: 2, meta_sin_igv: 150 });
+      expect(porCategoria(res, catA)).toMatchObject({ items: 2, meta_sin_igv: 150, nombre: `${destino.nombre} + TANQUE ELEVADO` });
+      expect(res.nombre_recortado).toBe(false);
       expect(res.conciliacion).toMatchObject({ en_paquetes: 180, sin_paquete: 0 });
+    });
+
+    it('une varios a la vez, en el orden elegido y con el tipo de servicio que se indique (plan 16)', async () => {
+      const crear = async (nombre: string, categoria?: number) =>
+        (await api().post(ruta()).send({ nombre, id_categoria: categoria }).expect(201)).body.id_paquete as number;
+      const uno = await crear('ENCHAPE', catA);
+      const dos = await crear('CIVIL', catB);
+      const tres = await crear('PINTURA');
+      const union = { id_paquete_destino: uno, ids_origen: [tres] };
+      const mala = await api().post(ruta(`/${dos}/unir`)).send({ ...union, id_categoria: 999999999 }).expect(400);
+      expect(mala.body.codigo).toBe('CATEGORIA_INVALIDA');
+      await api().post(ruta(`/${dos}/unir`)).send({ id_paquete_destino: uno, ids_origen: [999999999] }).expect(400);
+
+      const res = (await api().post(ruta(`/${dos}/unir`)).send({ ...union, id_categoria: catB }).expect(200)).body;
+      const unido = res.paquetes.find((p: { id: number }) => p.id === uno);
+      expect(unido).toMatchObject({ nombre: 'ENCHAPE + CIVIL + PINTURA', id_categoria: catB, categoria: expect.any(String) });
+      expect(res.paquetes.map((p: { id: number }) => p.id)).not.toEqual(expect.arrayContaining([dos]));
+      expect(res.paquetes).toHaveLength(3);
+      await api().delete(ruta(`/${uno}`)).expect(200);
     });
 
     it('arma un paquete desde una subpartida y lo elimina: sus ítems quedan sueltos hasta generar de nuevo', async () => {
@@ -352,6 +373,8 @@ describe('Procura: paquetes del presupuesto aprobado (e2e)', () => {
     let v2 = { id: 0, codigo: '' };
 
     it('copia los paquetes, la asignación, las cotizaciones y la propuesta pendiente (RN-22)', async () => {
+      // Plan 16: el pago simple también pasa a la copia (por SQL: con cotizaciones el check no se cambia).
+      await db.query(`update ppto_paquete set pago_simple = true where id_presupuesto = $1 and id_categoria = $2`, [idPpto, catB]);
       const res = (await api().post(`/presupuestos/${idPpto}/nueva-version`).expect(201)).body;
       v2 = { id: res.id, codigo: res.id_presupuesto };
       expect(res).toMatchObject({ paquetes: 2, cotizaciones: 1, items: 3 });
@@ -359,6 +382,8 @@ describe('Procura: paquetes del presupuesto aprobado (e2e)', () => {
       expect(r.editable).toBe(false);
       expect(porCategoria(r, catB)).toMatchObject({ codigo: expect.stringMatching(/^PQ-/), cotizaciones: 1, estado: 'POR_CONFIRMAR', propuesta: { por: 'e2e' } });
       expect(porCategoria(r, catB).id_propuesta).toBe(porCategoria(r, catB).ofertas[0].id);
+      expect(r.paquetes.map((p: { pago_simple: boolean }) => p.pago_simple).sort()).toEqual([false, true]);
+      expect(porCategoria(r, catB).pago_simple).toBe(true);
       expect(r.sin_paquete.items).toBe(0);
     });
 

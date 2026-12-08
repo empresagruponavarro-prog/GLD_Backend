@@ -368,6 +368,10 @@
       "model": "ppto_paquete",
       "namespace": "public"
     },
+    "ppto_paquete_reversion": {
+      "model": "ppto_paquete_reversion",
+      "namespace": "public"
+    },
     "producto": {
       "model": "producto",
       "namespace": "public"
@@ -19167,6 +19171,21 @@
                   "namespace": "public"
                 }
               },
+              "reversiones": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_presupuesto"
+                  ]
+                },
+                "to": {
+                  "model": "ppto_paquete_reversion",
+                  "namespace": "public"
+                }
+              },
               "versionDe": {
                 "cardinality": "N:1",
                 "on": {
@@ -20170,6 +20189,13 @@
                   "kind": "scalar"
                 }
               },
+              "pago_simple": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
               "propuesto_en": {
                 "nullable": true,
                 "type": {
@@ -20360,6 +20386,21 @@
                   "model": "requerimiento",
                   "namespace": "public"
                 }
+              },
+              "reversiones": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_paquete"
+                  ]
+                },
+                "to": {
+                  "model": "ppto_paquete_reversion",
+                  "namespace": "public"
+                }
               }
             },
             "storage": {
@@ -20421,6 +20462,9 @@
                 "orden": {
                   "column": "orden"
                 },
+                "pago_simple": {
+                  "column": "pago_simple"
+                },
                 "propuesto_en": {
                   "column": "propuesto_en"
                 },
@@ -20433,6 +20477,177 @@
               },
               "namespaceId": "public",
               "table": "ppto_paquete"
+            }
+          },
+          "ppto_paquete_reversion": {
+            "fields": {
+              "adjudicado": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar"
+                }
+              },
+              "cotizaciones": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/json@1",
+                  "kind": "scalar"
+                }
+              },
+              "creado_en": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "kind": "scalar"
+                }
+              },
+              "documentos": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/json@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_paquete": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_presupuesto": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "motivo": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "paquete": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 140
+                  }
+                }
+              },
+              "revisado_en": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "kind": "scalar"
+                }
+              },
+              "revisado_por": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 255
+                  }
+                }
+              },
+              "usuario": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 255
+                  }
+                }
+              }
+            },
+            "relations": {
+              "pptoPaquete": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_paquete"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "ppto_paquete",
+                  "namespace": "public"
+                }
+              },
+              "presupuesto": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_presupuesto"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "ppto_Principal",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "adjudicado": {
+                  "column": "adjudicado"
+                },
+                "cotizaciones": {
+                  "column": "cotizaciones"
+                },
+                "creado_en": {
+                  "column": "creado_en"
+                },
+                "documentos": {
+                  "column": "documentos"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "id_paquete": {
+                  "column": "id_paquete"
+                },
+                "id_presupuesto": {
+                  "column": "id_presupuesto"
+                },
+                "motivo": {
+                  "column": "motivo"
+                },
+                "paquete": {
+                  "column": "paquete"
+                },
+                "revisado_en": {
+                  "column": "revisado_en"
+                },
+                "revisado_por": {
+                  "column": "revisado_por"
+                },
+                "usuario": {
+                  "column": "usuario"
+                }
+              },
+              "namespaceId": "public",
+              "table": "ppto_paquete_reversion"
             }
           },
           "producto": {
@@ -37717,6 +37932,15 @@
                   "nativeType": "int4",
                   "nullable": false
                 },
+                "pago_simple": {
+                  "codecId": "pg/bool@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nativeType": "bool",
+                  "nullable": false
+                },
                 "propuesto_en": {
                   "codecId": "pg/timestamptz-temporal@1",
                   "nativeType": "timestamptz",
@@ -37882,6 +38106,147 @@
                   ]
                 }
               ]
+            },
+            "ppto_paquete_reversion": {
+              "columns": {
+                "adjudicado": {
+                  "codecId": "pg/numeric@1",
+                  "nativeType": "numeric",
+                  "nullable": false
+                },
+                "cotizaciones": {
+                  "codecId": "pg/json@1",
+                  "nativeType": "json",
+                  "nullable": false
+                },
+                "creado_en": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "documentos": {
+                  "codecId": "pg/json@1",
+                  "nativeType": "json",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "id_paquete": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                },
+                "id_presupuesto": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "motivo": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "paquete": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 140
+                  }
+                },
+                "revisado_en": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "nativeType": "timestamptz",
+                  "nullable": true
+                },
+                "revisado_por": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 255
+                  }
+                },
+                "usuario": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 255
+                  }
+                }
+              },
+              "foreignKeys": [
+                {
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "id_presupuesto"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ppto_paquete_reversion"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ppto_Principal"
+                  }
+                },
+                {
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "id_paquete"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ppto_paquete_reversion"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ppto_paquete"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "id_paquete"
+                  ],
+                  "name": "ppto_paquete_reversion_id_paquete_idx_8ad43c5c",
+                  "prefix": "ppto_paquete_reversion_id_paquete_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "id_presupuesto"
+                  ],
+                  "name": "ppto_paquete_reversion_id_presupuesto_idx_c44c4c50",
+                  "prefix": "ppto_paquete_reversion_id_presupuesto_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
             },
             "producto": {
               "checks": [
@@ -41886,7 +42251,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "eb69bebb299ffabb1a1de0f65532753b9f85e2cd0f3e44daf3723d30ae933518"
+    "storageHash": "68b9834d0721c527923dcedb48de4da6da9cd9bc12fe56098f943a6754f19d40"
   },
   "capabilities": {
     "postgres": {

@@ -42,6 +42,8 @@ import { PaquetesController } from './procura/paquetes.controller.js';
 import { PaquetesHandler } from './procura/paquetes.handler.js';
 import { ConfirmacionController } from './procura/confirmacion.controller.js';
 import { ConfirmacionHandler } from './procura/confirmacion.handler.js';
+import { ReversionController } from './procura/reversion.controller.js';
+import { ReversionHandler } from './procura/reversion.handler.js';
 
 @Module({
   imports: [PrismaModule, AlmacenModule],
@@ -66,6 +68,7 @@ import { ConfirmacionHandler } from './procura/confirmacion.handler.js';
     PaquetesController,
     BandejaProcuraController,
     ConfirmacionController,
+    ReversionController,
   ],
   providers: [
     PresupuestoPrincipalHandler,
@@ -88,6 +91,7 @@ import { ConfirmacionHandler } from './procura/confirmacion.handler.js';
     AdjudicadoHandler,
     PaquetesHandler,
     ConfirmacionHandler,
+    ReversionHandler,
   ],
   exports: [
     PresupuestoPrincipalHandler,

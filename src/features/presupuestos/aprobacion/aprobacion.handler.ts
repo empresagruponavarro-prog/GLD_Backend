@@ -580,7 +580,7 @@ export class AprobacionPresupuestoHandler {
       // La subpartida viaja a la suya en la versión nueva; las cotizaciones antiguas por ítem no tienen (nula).
       const subpartidaNueva = c.id_detalle_categoria === null ? null : (subpartidas.get(c.id_detalle_categoria) ?? null);
       if (c.id_detalle_categoria !== null && subpartidaNueva === null) continue;
-      const numero = await this.ledger.siguienteNumero(tx, 'COT');
+      const numero = await this.ledger.siguienteNumeroAnual(tx, 'COT');
       const [nueva] = await q.rows<{ id: number }>({ id: I }, tx)`
         INSERT INTO ppto_cotizacion (numero, id_presupuesto, id_detalle_fase, id_detalle_categoria, id_paquete, total_global, prorrateada, id_proveedor, fecha,
                                      referencia, moneda_id, moneda_simbolo, incluye_igv, afecto_igv, forma_pago, dias_credito, adelanto_porcentaje,

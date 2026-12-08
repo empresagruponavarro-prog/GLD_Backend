@@ -260,6 +260,20 @@ describe('Presupuesto Meta: nuevas versiones con cotizaciones y compromisos (e2e
       expect(lineas.map((l) => l.c)).toEqual([3]);
     });
 
+    it('con órdenes de la versión anterior no se revierte: primero hay que anularlas (plan 16)', async () => {
+      const [ocV1, osV1] = (await dos('E2E-PV-P1')).map((d) => d.id as number);
+      const numero = async (id: number) => (await db.query(`select numero_documento as n from "documentosOrigen" where id = $1`, [id])).rows[0].n as string;
+      const previa = (await api().get(`/presupuestos/${v2.id}/paquetes/${paquetes[0]}/reversion`).expect(200)).body;
+      expect(previa.revertible).toBe(false);
+      expect(previa.paquetes[0].documentos).toHaveLength(1); // la orden de esta versión sí se anularía
+      expect(previa.bloqueos).toEqual([expect.stringMatching(new RegExp(`^${await numero(ocV1)}: es de una versión anterior`))]);
+
+      const res = (await api().post(`/presupuestos/${v2.id}/procura/revertir`).send({ motivo: 'empezar de nuevo' }).expect(409)).body;
+      expect(res.codigo).toBe('REVERSION_BLOQUEADA');
+      expect(res.message).toContain(await numero(osV1));
+      expect(await vigentesV2()).toHaveLength(1);
+    });
+
     it('el avance que se registra en la versión vigente llega a la orden de servicio de la versión anterior (C-5)', async () => {
       // La obra entra al control de avance con la estructura de la versión 2: sus subpartidas tienen ids nuevos, distintos de los que
       // imputó la orden de la versión 1.

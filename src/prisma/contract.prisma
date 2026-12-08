@@ -1638,6 +1638,7 @@ model ppto_Principal {
   obraOrigen            obra_datos_generales[] @relation("ObraPresupuestoOrigen")
   cotizacionesPpto      ppto_cotizacion[]
   paquetes              ppto_paquete[]
+  reversiones           ppto_paquete_reversion[] @relation("PptoReversiones")
   requerimientosPpto    requerimiento[] @relation("RequerimientoPpto")
   id_categoria Int?
   categoria    categoria? @relation(fields: [id_categoria], references: [id], onDelete: SetNull)
@@ -2109,6 +2110,8 @@ model ppto_paquete {
   nombre                  VarChar(120)
   id_categoria            Int?
   modalidad               modalidad_paquete @default(COTIZA)
+  // Plan 16: servicio que no necesita todas las condiciones; solo adelanto y una valorizacion.
+  pago_simple             Boolean           @default(false)
   id_area                 Int?
   observacion             String?
   orden                   Int               @default(0)
@@ -2141,8 +2144,34 @@ model ppto_paquete {
   documentos              OrdenCompra[]     @relation("DocumentoPaquete")
   avances                 obra_paquete_semana[] @relation("PaqueteAvance")
   @@unique([id_presupuesto, codigo])
+  reversiones             ppto_paquete_reversion[] @relation("PaqueteReversiones")
   @@index([id_presupuesto])
   @@map("ppto_paquete")
+}
+
+// Plan 16: una fila por paquete revertido (quien, cuando, por que y que se deshizo). Con ordenes anuladas es ademas el aviso para
+// Administracion y Tesoreria hasta que alguien lo marca como revisado.
+model ppto_paquete_reversion {
+  id             Int           @id @default(autoincrement())
+  id_presupuesto Int
+  id_paquete     Int?
+  // Foto del paquete ("PQ-04 NOMBRE"): puede unirse o eliminarse despues.
+  paquete        VarChar(140)
+  motivo         String
+  // [{ id, numero, clase, proveedor, monto, simbolo }] de las ordenes registradas que se anularon.
+  documentos     Json
+  // [{ numero, proveedor, total, simbolo }] de las cotizaciones que se borraron.
+  cotizaciones   Json
+  // Lo que estaba adjudicado, en soles sin IGV.
+  adjudicado     Decimal
+  usuario        VarChar(255)
+  creado_en      DateTime      @default(now())
+  revisado_por   VarChar(255)?
+  revisado_en    DateTime?
+  presupuesto    ppto_Principal @relation("PptoReversiones", fields:[id_presupuesto], references:[id], onDelete: Cascade)
+  pptoPaquete    ppto_paquete?  @relation("PaqueteReversiones", fields:[id_paquete], references:[id], onDelete: SetNull)
+  @@index([id_presupuesto])
+  @@map("ppto_paquete_reversion")
 }
 
 // ============================================================
