@@ -174,7 +174,7 @@ export class CotizacionLineaResponseDto {
 
 export class CotizacionResponseDto {
   @ApiProperty() id: number;
-  @ApiProperty({ example: 'COT-000001' }) numero: string;
+  @ApiProperty({ example: 'COT-2026-000001' }) numero: string;
   @ApiProperty() id_requerimiento: number;
   @ApiProperty() id_proveedor: number;
   @ApiPropertyOptional() proveedor: string | null;

@@ -27,6 +27,7 @@ interface FurRow {
   tipo: string;
   id_centro_costo: number;
   id_fase: number | null;
+  id_ppto_paquete: number | null;
   id_area: number | null;
   id_beneficiario: number | null;
   justificacion: string;
@@ -58,10 +59,10 @@ export async function generarDocumentosOrigen(
 ): Promise<DocumentoGenerado[]> {
   const q = sqlTag(sql);
   const [fur] = await q.rows<FurRow>(
-    { id: I, numero: T, tipo: T, id_centro_costo: I, id_fase: IN, id_area: IN, id_beneficiario: IN, justificacion: T, hoy: T },
+    { id: I, numero: T, tipo: T, id_centro_costo: I, id_fase: IN, id_ppto_paquete: IN, id_area: IN, id_beneficiario: IN, justificacion: T, hoy: T },
     tx,
   )`
-    SELECT id, numero::text AS numero, tipo::text AS tipo, id_centro_costo, id_fase, id_area, id_beneficiario,
+    SELECT id, numero::text AS numero, tipo::text AS tipo, id_centro_costo, id_fase, id_ppto_paquete, id_area, id_beneficiario,
            justificacion, current_date::text AS hoy
       FROM requerimiento WHERE id = ${idRequerimiento}::int`;
 
@@ -155,6 +156,7 @@ async function generarCompra(
       comentarios: `Generado desde ${fur.numero}`,
       idRequerimiento: fur.id,
       idCotizacion: cot.id,
+      idPaquete: fur.id_ppto_paquete,
       lineas: grupo.map((p) => ({
         idProducto: p.linea.id_producto,
         codigo: p.linea.codigo,
@@ -212,6 +214,7 @@ async function generarNoCompra(
       comentarios: `${fur.numero}: ${fur.justificacion}`,
       idRequerimiento: fur.id,
       idCotizacion: null,
+      idPaquete: fur.id_ppto_paquete,
       lineas: grupo.map((l) => ({
         idProducto: l.id_producto,
         codigo: l.codigo,

@@ -18,6 +18,8 @@ import { PptoFasesController } from './fases/fases.controller.js';
 import { PptoFasesHandler } from './fases/fases.handler.js';
 import { PresupuestoHistorialController } from './presupuesto-historial/presupuesto-historial.controller.js';
 import { PresupuestoHistorialHandler } from './presupuesto-historial/presupuesto-historial.handler.js';
+import { PaquetesCcController } from './paquetes-cc/paquetes-cc.controller.js';
+import { PaquetesCcHandler } from './paquetes-cc/paquetes-cc.handler.js';
 import { SubfasesController } from './subfases/subfases.controller.js';
 import { SubfasesHandler } from './subfases/subfases.handler.js';
 import { PresupuestoPrincipalController } from './presupuesto-principal/presupuesto-principal.controller.js';
@@ -40,6 +42,8 @@ import { PaquetesController } from './procura/paquetes.controller.js';
 import { PaquetesHandler } from './procura/paquetes.handler.js';
 import { ConfirmacionController } from './procura/confirmacion.controller.js';
 import { ConfirmacionHandler } from './procura/confirmacion.handler.js';
+import { ReversionController } from './procura/reversion.controller.js';
+import { ReversionHandler } from './procura/reversion.handler.js';
 
 @Module({
   imports: [PrismaModule, AlmacenModule],
@@ -52,6 +56,7 @@ import { ConfirmacionHandler } from './procura/confirmacion.handler.js';
     PresupuestoPrincipalController,
     AprobacionPresupuestoController,
     SubfasesController,
+    PaquetesCcController,
     PlantillasController,
     AplicarPlantillaController,
     PlantillasItemsController,
@@ -63,11 +68,13 @@ import { ConfirmacionHandler } from './procura/confirmacion.handler.js';
     PaquetesController,
     BandejaProcuraController,
     ConfirmacionController,
+    ReversionController,
   ],
   providers: [
     PresupuestoPrincipalHandler,
     AprobacionPresupuestoHandler,
     SubfasesHandler,
+    PaquetesCcHandler,
     PptoFasesHandler,
     PptoFasesCategoriasHandler,
     PptoDetalleFasesHandler,
@@ -84,6 +91,7 @@ import { ConfirmacionHandler } from './procura/confirmacion.handler.js';
     AdjudicadoHandler,
     PaquetesHandler,
     ConfirmacionHandler,
+    ReversionHandler,
   ],
   exports: [
     PresupuestoPrincipalHandler,

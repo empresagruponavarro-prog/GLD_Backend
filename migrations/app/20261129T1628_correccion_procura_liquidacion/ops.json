@@ -1,0 +1,115 @@
+[
+  {
+    "id": "column.public.ppto_Principal.CajaChica",
+    "label": "Add column \"CajaChica\" to \"ppto_Principal\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "CajaChica",
+        "table": "ppto_Principal"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"CajaChica\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ppto_Principal",
+          "CajaChica"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"CajaChica\"",
+        "sql": "ALTER TABLE \"public\".\"ppto_Principal\" ADD COLUMN \"CajaChica\" numeric"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"CajaChica\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ppto_Principal",
+          "CajaChica"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.ppto_Principal.IncluyeIgv",
+    "label": "Add column \"IncluyeIgv\" to \"ppto_Principal\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "IncluyeIgv",
+        "table": "ppto_Principal"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"IncluyeIgv\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ppto_Principal",
+          "IncluyeIgv"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"IncluyeIgv\"",
+        "sql": "ALTER TABLE \"public\".\"ppto_Principal\" ADD COLUMN \"IncluyeIgv\" bool DEFAULT true NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"IncluyeIgv\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ppto_Principal",
+          "IncluyeIgv"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "data.correccion-procura.liquidacion-sobre-meta",
+    "label": "Rehace la liquidación de los presupuestos editables sobre su Meta",
+    "summary": "ppto_Principal: gastos generales, utilidad, subtotal, IGV y total",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "ppto_Principal"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "presupuestos editables con Meta distinto del Base: la liquidación va sobre el Meta",
+        "sql": "UPDATE \"public\".\"ppto_Principal\" p\n                     SET \"GastosGenerales\" = n.\"gg\", \"Utilidad\" = n.\"ut\", \"SubTotalSinIGV\" = n.\"sub\", \"IGV\" = n.\"igv\", \"Total\" = n.\"total\"\n                    FROM (\n  SELECT m.\"id\", m.\"gg\", m.\"ut\", m.\"sub\", round(m.\"sub\" * 0.18, 2) AS \"igv\", m.\"sub\" + round(m.\"sub\" * 0.18, 2) AS \"total\"\n    FROM (\n      SELECT x.\"id\", x.\"gg\", x.\"ut\",\n             greatest(0, round(x.\"cd\" + x.\"gg\" + x.\"ut\" + x.\"viaticos\" + x.\"caja\" - x.\"dscto\", 2)) AS \"sub\"\n        FROM (\n          SELECT p.\"id\", p.\"CostoDirectoMeta\" AS \"cd\",\n                 round(CASE WHEN COALESCE(p.\"GGPorcentaje\", 0) > 0 THEN p.\"CostoDirectoMeta\" * p.\"GGPorcentaje\" / 100\n                            ELSE COALESCE(p.\"GastosGenerales\", 0) END, 2) AS \"gg\",\n                 round(CASE WHEN COALESCE(p.\"UtiliPorcentaje\", 0) > 0 THEN p.\"CostoDirectoMeta\" * p.\"UtiliPorcentaje\" / 100\n                            ELSE COALESCE(p.\"Utilidad\", 0) END, 2) AS \"ut\",\n                 COALESCE(p.\"Viaticos\", 0) AS \"viaticos\", COALESCE(p.\"CajaChica\", 0) AS \"caja\", COALESCE(p.\"DsctoComercial\", 0) AS \"dscto\"\n            FROM \"public\".\"ppto_Principal\" p\n           WHERE p.\"estado_ppto\" IN ('EN_DESARROLLO', 'EN_REVISION', 'OBSERVADO')\n             AND p.\"IncluyeIgv\"\n             AND p.\"CostoDirectoMeta\" IS NOT NULL\n             AND p.\"CostoDirectoMeta\" IS DISTINCT FROM p.\"CostoDirecto\"\n        ) x\n    ) m) n\n                   WHERE p.\"id\" = n.\"id\" AND (p.\"GastosGenerales\", p.\"Utilidad\", p.\"SubTotalSinIGV\", p.\"IGV\", p.\"Total\")\n  IS DISTINCT FROM (n.\"gg\", n.\"ut\", n.\"sub\", n.\"igv\", n.\"total\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "ningún presupuesto editable queda con la liquidación calculada sobre el Base",
+        "sql": "SELECT NOT EXISTS (\n                    SELECT 1 FROM \"public\".\"ppto_Principal\" p JOIN (\n  SELECT m.\"id\", m.\"gg\", m.\"ut\", m.\"sub\", round(m.\"sub\" * 0.18, 2) AS \"igv\", m.\"sub\" + round(m.\"sub\" * 0.18, 2) AS \"total\"\n    FROM (\n      SELECT x.\"id\", x.\"gg\", x.\"ut\",\n             greatest(0, round(x.\"cd\" + x.\"gg\" + x.\"ut\" + x.\"viaticos\" + x.\"caja\" - x.\"dscto\", 2)) AS \"sub\"\n        FROM (\n          SELECT p.\"id\", p.\"CostoDirectoMeta\" AS \"cd\",\n                 round(CASE WHEN COALESCE(p.\"GGPorcentaje\", 0) > 0 THEN p.\"CostoDirectoMeta\" * p.\"GGPorcentaje\" / 100\n                            ELSE COALESCE(p.\"GastosGenerales\", 0) END, 2) AS \"gg\",\n                 round(CASE WHEN COALESCE(p.\"UtiliPorcentaje\", 0) > 0 THEN p.\"CostoDirectoMeta\" * p.\"UtiliPorcentaje\" / 100\n                            ELSE COALESCE(p.\"Utilidad\", 0) END, 2) AS \"ut\",\n                 COALESCE(p.\"Viaticos\", 0) AS \"viaticos\", COALESCE(p.\"CajaChica\", 0) AS \"caja\", COALESCE(p.\"DsctoComercial\", 0) AS \"dscto\"\n            FROM \"public\".\"ppto_Principal\" p\n           WHERE p.\"estado_ppto\" IN ('EN_DESARROLLO', 'EN_REVISION', 'OBSERVADO')\n             AND p.\"IncluyeIgv\"\n             AND p.\"CostoDirectoMeta\" IS NOT NULL\n             AND p.\"CostoDirectoMeta\" IS DISTINCT FROM p.\"CostoDirecto\"\n        ) x\n    ) m) n ON n.\"id\" = p.\"id\" WHERE (p.\"GastosGenerales\", p.\"Utilidad\", p.\"SubTotalSinIGV\", p.\"IGV\", p.\"Total\")\n  IS DISTINCT FROM (n.\"gg\", n.\"ut\", n.\"sub\", n.\"igv\", n.\"total\")\n                  ) AS \"result\"",
+        "params": []
+      }
+    ]
+  }
+]

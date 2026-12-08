@@ -7,7 +7,7 @@ import { conflictosPorOrigen } from '../compromisos/cobertura-origen.js';
 import { ConciliarCompromisosService } from '../compromisos/conciliar-compromisos.service.js';
 import { aplicarAdjudicacion } from '../cotizaciones-ppto/aplicar-adjudicacion.js';
 import { bloquearPresupuesto, type PresupuestoBloqueado } from '../cotizaciones-ppto/contexto-ppto.js';
-import { comentarioConMarca, exigirCotizacionesSuficientes } from '../cotizaciones-ppto/cotizaciones-suficientes.js';
+import { exigirMotivoSobreMeta } from '../cotizaciones-ppto/motivo-sobre-meta.js';
 import { cargarProcura, type DatosProcura, type PaqueteProcura } from './carga-procura.js';
 import type { ConfirmacionResponseDto, ConfirmarGanadorDto, ObservarPropuestaDto, ProponerGanadorDto } from './confirmacion.dto.js';
 import type { ResumenProcuraDto } from './paquetes.dto.js';
@@ -41,13 +41,12 @@ export class ConfirmacionHandler {
         c.decidir,
         c.paquete.cotizaciones.find((x) => x.id === dto.id_cotizacion),
       );
-      const { saltada } = await exigirCotizacionesSuficientes(
+      const comentario = await exigirMotivoSobreMeta(
         this.sql,
         tx,
         { idPaquete, idCotizacion: dto.id_cotizacion, idsItem: this.porAdjudicar(c) },
-        { sinTres: dto.sin_tres_cotizaciones, motivo: dto.motivo },
+        dto.motivo,
       );
-      const comentario = comentarioConMarca(dto.motivo, saltada);
       await sqlTag(this.sql).run(tx)`
         UPDATE ppto_paquete
            SET id_cotizacion_propuesta = ${dto.id_cotizacion}::int, propuesto_por = ${user?.usuario ?? 'SISTEMA'}::text, propuesto_en = now(),

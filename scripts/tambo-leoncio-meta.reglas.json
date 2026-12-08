@@ -1,0 +1,8 @@
+[
+  { "hoja": "IMPLEMENTACION", "item": "10.05", "descInicia": "Instalación de luminarias tipo campana", "destino": { "item": "18.10", "fase": "9c249cf7", "descContiene": "LUMINARIAS TIPO CAMPANA" }, "nota": "suministro (84.70, hoja IMPLEMENTACION) + instalación (14, hoja ELECTRICOS) = un solo ítem del itemizado" },
+  { "hoja": "ELECTRICOS", "item": "18.10", "descInicia": "Instalación de luminarias tipo campana", "destino": { "item": "18.10", "fase": "9c249cf7", "descContiene": "LUMINARIAS TIPO CAMPANA" } },
+  { "hoja": "ELECTRICOS", "item": "19.01", "descInicia": "Pozo a Tierra", "destino": { "item": "19.01", "fase": "9c249cf7", "descContiene": "POZO A TIERRA" } },
+  { "hoja": "ELECTRICOS", "item": "10.09", "descInicia": "Instalación de reflectores pastorales", "destino": { "item": "18.09", "fase": "9c249cf7", "descContiene": "LUMINARIAS PASTORALES" }, "nota": "instalación; se suma al suministro de las pastorales" },
+  { "hoja": "ELECTRICOS", "item": "10.10", "descInicia": "Instalacion de luces de emergencia", "destino": { "item": "18.01", "fase": "9c249cf7", "descContiene": "REFLECTOR DE EMERGENCIA" }, "nota": "instalación; se suma al suministro del reflector de emergencia" },
+  { "hoja": "IMPLEMENTACION", "item": "7.08", "descInicia": "Suministro e instalación de brazo cierra puerta", "destino": { "item": "7.08", "fase": "9c249cf7", "descContiene": "BISAGRA DE CIERRE AUTOMATICO" } }
+]

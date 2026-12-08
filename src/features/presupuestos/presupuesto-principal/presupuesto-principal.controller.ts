@@ -10,7 +10,7 @@ import {
   UpdatePresupuestoPrincipalDto,
 } from './presupuesto-principal.dto.js';
 import { PresupuestoPrincipalHandler } from './presupuesto-principal.handler.js';
-import { Modulo } from '../../../platform/auth/decorators/permisos.decorator.js';
+import { Modulo, TambienDesde } from '../../../platform/auth/decorators/permisos.decorator.js';
 import { CurrentUser } from '../../../platform/auth/decorators/current-user.decorator.js';
 import type { AuthUser } from '../../../platform/auth/jwt/auth-user.js';
 
@@ -36,6 +36,7 @@ export class PresupuestoPrincipalController {
   }
 
   @Get(':idOrCode/completo')
+  @TambienDesde('procura') // cabecera de los reportes que se abren desde Procura
   @ApiOperation({ summary: 'Obtener presupuesto completo con su árbol de Fases, Categorías e Historial' })
   @ApiParam({ name: 'idOrCode', description: 'ID numérico o código IdPresupuesto' })
   findCompleto(@Param('idOrCode') idOrCode: string) {
@@ -43,6 +44,7 @@ export class PresupuestoPrincipalController {
   }
 
   @Get(':idOrCode/furs-preview')
+  @TambienDesde('procura') // plan 14: «Generar FURs» se usa desde Procura
   @ApiOperation({ summary: 'Vista previa de las fases e ítems listos para generar FURs' })
   @ApiParam({ name: 'idOrCode', description: 'ID numérico o código IdPresupuesto' })
   @ApiOkResponse({ type: PreviewFursPresupuestoResponseDto })
@@ -51,6 +53,7 @@ export class PresupuestoPrincipalController {
   }
 
   @Post(':idOrCode/generar-furs')
+  @TambienDesde('procura')
   @ApiOperation({ summary: 'Generar automáticamente FURs (Requerimientos) por cada Fase del presupuesto' })
   @ApiParam({ name: 'idOrCode', description: 'ID numérico o código IdPresupuesto' })
   @ApiCreatedResponse({ type: GenerarFursPresupuestoResponseDto })

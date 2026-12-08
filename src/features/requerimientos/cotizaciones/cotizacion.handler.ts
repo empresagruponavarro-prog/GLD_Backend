@@ -210,7 +210,7 @@ export class CotizacionHandler {
       if (dup) throw new ConflictException('Ese proveedor ya tiene una cotizacion en este requerimiento; edite la existente');
       await this.validarLineas(tx, idRequerimiento, dto.lineas);
 
-      const numero = await this.ledger.siguienteNumero(tx, 'COT');
+      const numero = await this.ledger.siguienteNumeroAnual(tx, 'COT');
       const [cot] = await q.rows<{ id: number }>({ id: I }, tx)`
         INSERT INTO cotizacion (numero, id_requerimiento, id_proveedor, fecha, referencia, moneda_id, moneda_simbolo, incluye_igv,
                                 afecto_igv, forma_pago, dias_credito, adelanto_porcentaje, medio_pago, plazo_entrega_dias,

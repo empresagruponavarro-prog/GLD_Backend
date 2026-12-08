@@ -111,6 +111,8 @@ export interface DocContrato {
   detraccion_soles: number;
   retencion_igv: number;
   id_cotizacion: number | null;
+  /** Paquete de procura de la orden (plan 15): su avance semanal manda al valorizar. */
+  id_ppto_paquete: number | null;
   lineas: number;
 }
 
@@ -120,7 +122,7 @@ export async function leerDocumento(sql: AlmacenSql, idDocumento: number, tx?: T
     {
       id: I, numero_documento: TN, clase: TN, estado: T, id_anexo: IN, proveedor: TN, id_centro_costo: IN, centro_costo: TN, id_cliente: IN, cliente: TN,
       moneda_id: TN, moneda_simbolo: TN, forma_pago: TN, total: T, monto: T, renta_4ta: T, descuentos: T, detraccion_porcentaje: TN, detraccion_soles: T,
-      retencion_igv: T, id_cotizacion: IN, lineas: I,
+      retencion_igv: T, id_cotizacion: IN, id_ppto_paquete: IN, lineas: I,
     },
     tx,
   )`
@@ -131,7 +133,7 @@ export async function leerDocumento(sql: AlmacenSql, idDocumento: number, tx?: T
            COALESCE(o.total, 0)::text AS total, COALESCE(o.monto, 0)::text AS monto, COALESCE(o.renta_4ta, 0)::text AS renta_4ta,
            (COALESCE(o.dscto_compras, 0) + COALESCE(o.dscto_intervencion, 0) + COALESCE(o.dscto_otros, 0))::text AS descuentos,
            o.detraccion_porcentaje::text AS detraccion_porcentaje, COALESCE(o.detraccion_monto, 0)::text AS detraccion_soles,
-           COALESCE(o.retencion_monto, 0)::text AS retencion_igv, o.id_cotizacion,
+           COALESCE(o.retencion_monto, 0)::text AS retencion_igv, o.id_cotizacion, o.id_ppto_paquete,
            (SELECT count(*)::int FROM "ordenCompraDetalle" d WHERE d.id_orden_compra = o.id) AS lineas
       FROM "documentosOrigen" o
       LEFT JOIN anexos a ON a.id = o.id_anexo
@@ -162,12 +164,13 @@ export async function leerDocumento(sql: AlmacenSql, idDocumento: number, tx?: T
     detraccion_soles: num(s('detraccion_soles')),
     retencion_igv: num(s('retencion_igv')),
     id_cotizacion: r['id_cotizacion'] as number | null,
+    id_ppto_paquete: r['id_ppto_paquete'] as number | null,
     lineas: r['lineas'] as number,
   };
 }
 
 /** Lo que se reparte entre las cuotas: los montos de la orden (la detracción en su moneda y, aparte, la que se deposita en soles). */
-export function montosDe(doc: DocContrato): MontosDocumento {
+export function montosDe(doc: Pick<DocContrato, 'total' | 'renta_4ta' | 'detraccion_porcentaje' | 'detraccion_soles' | 'retencion_igv'>): MontosDocumento {
   return {
     total: doc.total,
     renta4ta: doc.renta_4ta,

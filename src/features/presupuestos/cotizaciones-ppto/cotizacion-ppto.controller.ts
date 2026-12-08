@@ -19,6 +19,7 @@ import {
   CreatePptoCotizacionDto,
   PptoCotizacionResponseDto,
   PptoCuadroComparativoDto,
+  PptoSiguienteNumeroDto,
   UpdatePptoCotizacionDto,
 } from './cotizacion-ppto.dto.js';
 
@@ -65,6 +66,17 @@ export class CotizacionPptoController {
   @ApiQuery({ name: 'id_paquete', required: true, type: Number })
   sugeridas(@Param('id', ParseIntPipe) id: number, @Query('id_paquete', ParseIntPipe) idPaquete: number) {
     return this.handler.condicionesSugeridas(id, idPaquete);
+  }
+
+  @Get('cotizaciones/siguiente-numero')
+  @ApiOperation({
+    summary: 'Número interno que tocaría a la próxima cotización (referencial)',
+    description: 'Correlativo anual de toda la empresa, `COT-AAAA-NNNNNN`. No lo reserva: si otra persona guarda antes, se asigna el siguiente.',
+  })
+  @ApiOkResponse({ type: PptoSiguienteNumeroDto })
+  @ApiNotFoundResponse({ description: 'El presupuesto no existe' })
+  siguienteNumero(@Param('id', ParseIntPipe) id: number): Promise<PptoSiguienteNumeroDto> {
+    return this.handler.siguienteNumero(id);
   }
 
   @Get('cuadro-comparativo')

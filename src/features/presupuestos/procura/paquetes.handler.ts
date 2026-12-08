@@ -3,22 +3,26 @@ import type { AuthUser } from '../../../platform/auth/jwt/auth-user.js';
 import { DB, type Database } from '../../../prisma/prisma.module.js';
 import { AlmacenSql, I, IN, T, TN, sqlTag, type Tx } from '../../almacen/shared/almacen-sql.js';
 import { bloquearPresupuesto, leerPresupuesto, subpartidaPresupuesto, type PresupuestoBloqueado } from '../cotizaciones-ppto/contexto-ppto.js';
+import { esAprobado } from '../aprobacion/estados.js';
 import { cargarProcura, type DatosProcura, type ItemProcura, type PaqueteProcura } from './carga-procura.js';
 import { asignarItems, generarPaquetes, insertarPaquete } from './generar-paquetes.js';
 import type {
   AsignarItemsDto,
   BandejaProcuraDto,
   CreatePaqueteDto,
+  EstadoBandeja,
   FiltroItemsDto,
   GenerarPaquetesResponseDto,
   HojasProcuraDto,
   ItemProcuraDto,
   PaqueteCreadoResponseDto,
+  PaquetesUnidosResponseDto,
   ResumenProcuraDto,
   UnirPaqueteDto,
   UpdatePaqueteDto,
 } from './paquetes.dto.js';
 import { exigirPresupuestoAprobado, type EstadoPaquete } from './shared/estado-paquete.js';
+import { nombreUnion } from './shared/nombre-union.js';
 import { siguienteCodigo, validarMovimiento, type Modalidad, type PaqueteDestino } from './shared/paquetes.js';
 import { armarResumen } from './shared/resumen-paquetes.js';
 
@@ -38,14 +42,15 @@ const itemDto = (i: ItemProcura): ItemProcuraDto => ({
   cantidad: i.cantidad,
   pu_meta: i.puMeta,
   total_meta: i.totalMeta,
+  adjudicado: i.adjudicado,
   cubierto: i.cubierto,
   proveedor: i.proveedor,
 });
 
-const conCotizaciones = (nombre: string) =>
+const conCotizaciones = (nombre: string, que = 'sus ítems o su modalidad') =>
   new ConflictException({
     codigo: 'PAQUETE_CON_COTIZACIONES',
-    message: `El paquete «${nombre}» ya tiene cotizaciones: elimínelas antes de cambiar sus ítems o su modalidad`,
+    message: `El paquete «${nombre}» ya tiene cotizaciones: elimínelas antes de cambiar ${que}`,
   });
 
 const itemCubierto = (nombre: string) =>
@@ -118,24 +123,40 @@ export class PaquetesHandler {
       .map(itemDto);
   }
 
-  /** Presupuestos aprobados con el avance de sus paquetes; con `estado`, solo los que tienen alguno en ese estado. */
-  async bandeja(estado?: EstadoPaquete): Promise<BandejaProcuraDto[]> {
+  /**
+   * Presupuestos no anulados (plan 14, RC-09). Los aprobados traen el avance de sus paquetes; los demás, solo su Meta (todavía no se
+   * cotizan). Con `estado`, solo los que tienen algún paquete así; con `estadoPpto`, solo los de ese estado.
+   */
+  async bandeja(estado?: EstadoPaquete, estadoPpto?: EstadoBandeja): Promise<BandejaProcuraDto[]> {
     const q = sqlTag(this.sql);
-    const presupuestos = await q.rows<{ id: number; codigo: string; proyecto: string | null; id_centro_costo: number | null; centro_costo: string | null }>(
-      { id: I, codigo: T, proyecto: TN, id_centro_costo: IN, centro_costo: TN },
-    )`
-      SELECT p.id, p."IdPresupuesto"::text AS codigo, p."Proyecto"::text AS proyecto, p.id_centro_costo, cc.centro_costo::text AS centro_costo
+    const filtro = estadoPpto ?? '';
+    const presupuestos = await q.rows<{
+      id: number;
+      codigo: string;
+      estado: string;
+      meta: string;
+      proyecto: string | null;
+      id_centro_costo: number | null;
+      centro_costo: string | null;
+    }>({ id: I, codigo: T, estado: T, meta: T, proyecto: TN, id_centro_costo: IN, centro_costo: TN })`
+      SELECT p.id, p."IdPresupuesto"::text AS codigo, p.estado_ppto::text AS estado,
+             COALESCE(p."CostoDirectoMeta", p."CostoDirecto", 0)::text AS meta, p."Proyecto"::text AS proyecto, p.id_centro_costo,
+             cc.centro_costo::text AS centro_costo
         FROM "ppto_Principal" p LEFT JOIN "CentroCostos" cc ON cc.id = p.id_centro_costo
-       WHERE p.estado_ppto = 'APROBADO' AND p."IdPresupuesto" IS NOT NULL
+       WHERE p.estado_ppto <> 'ANULADO' AND p."IdPresupuesto" IS NOT NULL
+         AND (${filtro}::text = '' OR p.estado_ppto::text = ${filtro}::text)
        ORDER BY p.id DESC`;
-    const datos = await cargarProcura(this.sql, presupuestos);
+    // Solo los aprobados tienen avance: así no se leen los ítems de los que todavía se están armando.
+    const datos = await cargarProcura(
+      this.sql,
+      presupuestos.filter((p) => esAprobado(p.estado)),
+    );
     return presupuestos.flatMap((p) => {
       const d = datos.get(p.id);
-      if (!d) return [];
-      const resumen = armarResumen(d.paquetes, d.items, d.metaPresupuesto);
-      if (estado && !resumen.paquetes.some((x) => x.estado === estado)) return [];
+      const resumen = d ? armarResumen(d.paquetes, d.items, d.metaPresupuesto) : null;
+      if (estado && !resumen?.paquetes.some((x) => x.estado === estado)) return [];
       const porEstado: Record<string, number> = {};
-      for (const x of resumen.paquetes) porEstado[x.estado] = (porEstado[x.estado] ?? 0) + 1;
+      for (const x of resumen?.paquetes ?? []) porEstado[x.estado] = (porEstado[x.estado] ?? 0) + 1;
       return [
         {
           id: p.id,
@@ -143,11 +164,13 @@ export class PaquetesHandler {
           proyecto: p.proyecto,
           id_centro_costo: p.id_centro_costo,
           centro_costo: p.centro_costo,
-          meta_sin_igv: resumen.totales.meta_sin_igv,
-          adjudicado: resumen.totales.adjudicado,
-          paquetes: resumen.paquetes.length,
+          estado_ppto: p.estado as EstadoBandeja,
+          abierto: resumen !== null,
+          meta_sin_igv: resumen ? resumen.totales.meta_sin_igv : Number(p.meta),
+          adjudicado: resumen ? resumen.totales.adjudicado : null,
+          paquetes: resumen?.paquetes.length ?? 0,
           por_estado: porEstado,
-          items_sin_paquete: resumen.sin_paquete.items,
+          items_sin_paquete: resumen?.sin_paquete.items ?? 0,
         },
       ];
     });
@@ -211,6 +234,9 @@ export class PaquetesHandler {
       if (dto.id_area !== undefined && dto.id_area !== null && modalidad !== 'OTRA_AREA') {
         throw new BadRequestException('id_area solo se indica con modalidad OTRA_AREA');
       }
+      const pagoSimple = dto.pago_simple ?? p.pagoSimple;
+      // Plan 16 (RN-25): las cotizaciones ya guardaron sus condiciones.
+      if (pagoSimple !== p.pagoSimple && p.cotizaciones.length > 0) throw conCotizaciones(p.nombre, 'su pago simple');
       const idArea = modalidad !== 'OTRA_AREA' ? null : dto.id_area !== undefined ? dto.id_area : p.idArea;
       const idCategoria = dto.id_categoria !== undefined ? dto.id_categoria : p.idCategoria;
       await this.exigirReferencias(tx, idArea, idCategoria);
@@ -219,7 +245,7 @@ export class PaquetesHandler {
         UPDATE ppto_paquete
            SET nombre = ${dto.nombre?.trim() || p.nombre}::text, modalidad = ${modalidad}::text, id_area = NULLIF(${idArea ?? 0}::int, 0),
                id_categoria = NULLIF(${idCategoria ?? 0}::int, 0), observacion = NULLIF(${observacion}::text, ''),
-               orden = ${dto.orden ?? p.orden}::int, updated_at = now()
+               orden = ${dto.orden ?? p.orden}::int, pago_simple = ${pagoSimple}::boolean, updated_at = now()
          WHERE id = ${p.id}::int`;
     });
     return r.resumen;
@@ -240,20 +266,42 @@ export class PaquetesHandler {
     return r.resumen;
   }
 
-  /** Los ítems del paquete pasan al destino y el paquete vacío se elimina. */
-  async unir(idPresupuesto: number, idPaquete: number, dto: UnirPaqueteDto): Promise<ResumenProcuraDto> {
+  /**
+   * Los ítems de los paquetes de origen pasan al destino y los que quedan vacíos se eliminan. El destino toma los nombres unidos y el
+   * tipo de servicio elegido (plan 16, RN-01 a RN-05).
+   */
+  async unir(idPresupuesto: number, idPaquete: number, dto: UnirPaqueteDto): Promise<PaquetesUnidosResponseDto> {
     const r = await this.escribir(idPresupuesto, async (tx, ppto) => {
       const datos = await this.datos(ppto, tx);
-      const origen = this.paquete(datos, idPaquete);
-      const destino = datos.paquetes.find((x) => x.id === dto.id_paquete_destino);
-      if (!destino) throw new BadRequestException(`El paquete ${dto.id_paquete_destino} no es del presupuesto`);
-      if (destino.id === origen.id) throw new BadRequestException('Un paquete no se puede unir consigo mismo');
-      for (const p of [origen, destino]) if (p.cotizaciones.length > 0) throw conCotizaciones(p.nombre);
-      const suyos = datos.items.filter((i) => i.idPaquete === origen.id);
+      const primero = this.paquete(datos, idPaquete);
+      const otro = (id: number): PaqueteProcura => {
+        const p = datos.paquetes.find((x) => x.id === id);
+        if (!p) throw new BadRequestException(`El paquete ${id} no es del presupuesto`);
+        return p;
+      };
+      const destino = otro(dto.id_paquete_destino);
+      const origenes = [...new Set([primero.id, ...(dto.ids_origen ?? [])])].map(otro);
+      if (origenes.some((p) => p.id === destino.id)) throw new BadRequestException('Un paquete no se puede unir consigo mismo');
+      const unidos = [destino, ...origenes];
+      for (const p of unidos) if (p.cotizaciones.length > 0) throw conCotizaciones(p.nombre);
+      for (const p of unidos) await this.exigirSinAvance(tx, p);
+      if (dto.id_categoria !== undefined && !unidos.some((p) => p.idCategoria === dto.id_categoria)) {
+        throw new BadRequestException({ codigo: 'CATEGORIA_INVALIDA', message: 'El tipo de servicio debe ser el de alguno de los paquetes que se unen' });
+      }
+
+      const ids = new Set(origenes.map((p) => p.id));
+      const suyos = datos.items.filter((i) => i.idPaquete !== null && ids.has(i.idPaquete));
       await asignarItems(this.sql, tx, destino.id, this.movimiento(datos, suyos, { id: destino.id, nombre: destino.nombre, conCotizaciones: false }));
-      await this.borrar(tx, origen.id);
+      for (const p of origenes) await this.borrar(tx, p.id);
+
+      const { nombre, recortado } = nombreUnion(unidos.map((p) => p.nombre));
+      const idCategoria = dto.id_categoria ?? destino.idCategoria;
+      await sqlTag(this.sql).run(tx)`
+        UPDATE ppto_paquete SET nombre = ${nombre}::text, id_categoria = NULLIF(${idCategoria ?? 0}::int, 0), updated_at = now()
+         WHERE id = ${destino.id}::int`;
+      return recortado;
     });
-    return r.resumen;
+    return { ...r.resumen, nombre_recortado: r.resultado };
   }
 
   async eliminar(idPresupuesto: number, idPaquete: number): Promise<ResumenProcuraDto> {
@@ -262,6 +310,7 @@ export class PaquetesHandler {
       const p = this.paquete(datos, idPaquete);
       if (p.cotizaciones.length > 0) throw conCotizaciones(p.nombre);
       if (datos.items.some((i) => i.idPaquete === p.id && i.cubierto)) throw itemCubierto(p.nombre);
+      await this.exigirSinAvance(tx, p);
       await this.borrar(tx, p.id); // sus ítems quedan «Sin paquete» (FK ON DELETE SET NULL)
     });
     return r.resumen;
@@ -288,6 +337,8 @@ export class PaquetesHandler {
         const proveedores = datos.items.filter((i) => i.idPaquete === p.id && i.proveedor !== null).map((i) => i.proveedor as string);
         return {
           ...fila,
+          categoria: p.categoria,
+          pago_simple: p.pagoSimple,
           id_area: p.idArea,
           area: p.area,
           ofertas: p.cotizaciones.map((c) => ({ id: c.id, id_proveedor: c.idProveedor, proveedor: c.proveedor, desactualizada: c.desactualizada })),
@@ -299,6 +350,7 @@ export class PaquetesHandler {
       }),
       sin_paquete: resumen.sin_paquete,
       totales: resumen.totales,
+      avance: resumen.avance,
       conciliacion: resumen.conciliacion,
     };
   }
@@ -348,6 +400,17 @@ export class PaquetesHandler {
     if (idCategoria !== null) {
       const [c] = await q.rows<{ id: number }>({ id: I }, tx)`SELECT id FROM categoria WHERE id = ${idCategoria}::int`;
       if (!c) throw new BadRequestException(`La categoría ${idCategoria} no existe`);
+    }
+  }
+
+  /** Plan 15 (RN-15): el avance registrado por Operaciones no se pierde borrando o uniendo su paquete. */
+  private async exigirSinAvance(tx: Tx, paquete: PaqueteProcura): Promise<void> {
+    const [fila] = await sqlTag(this.sql).rows<{ id: number }>({ id: I }, tx)`SELECT id FROM obra_paquete_semana WHERE id_paquete = ${paquete.id}::int LIMIT 1`;
+    if (fila) {
+      throw new ConflictException({
+        codigo: 'PAQUETE_CON_AVANCE',
+        message: `El paquete «${paquete.nombre}» tiene avance de obra registrado: bórrelo en el control de avance de la obra antes de eliminar o unir el paquete`,
+      });
     }
   }
 

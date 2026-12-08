@@ -7,6 +7,7 @@ import { sincronizarPlanosRequeridos } from '../../operaciones-obra/planos-reque
 import { exigirEjecucionCompleta } from '../../operaciones-obra/shared/avance-obra.js';
 import { exigirPlazoEditable, semanasPorPlazo } from '../../operaciones-obra/shared/plazo-obra.js';
 import { exigirPeriodoValido } from '../../proyectos-catalogos/periodo-fiscal/validar-periodo.js';
+import { pgErrorCode } from '../../../platform/db/pg-errors.js';
 import { toDecimalString, toVarchar, type Varchar255, type Varchar50 } from '../../../platform/db/varchar-helpers.js';
 import {
   CatalogosFiltrosResponseDto,
@@ -21,6 +22,7 @@ import {
   type PptoEstadoGrupo,
   UpdateCentroCostoDto,
 } from './centro-costo.dto.js';
+import { montoDePresupuesto, presupuestoParaCc } from '../../presupuestos/aprobacion/sincronizar-cc.js';
 
 @Injectable()
 export class CentroCostoHandler {
@@ -85,9 +87,9 @@ export class CentroCostoHandler {
 
     for (const p of pptos) {
       const pptoCode = p.IdPresupuesto ? String(p.IdPresupuesto) : '';
-      const cdPrincipal = Number(p.CostoDirecto) || 0;
       const cdFases = pptoCode ? (fasesByPpto.get(pptoCode) ?? 0) : 0;
-      const cdReal = Math.max(cdPrincipal, cdFases);
+      // Plan 14: el Meta (los aprobados antes de ese cambio, el Base).
+      const cdReal = montoDePresupuesto(presupuestoParaCc(p, cdFases));
 
       if (p.id_centro_costo != null) {
         const prev = pptoMontoByCC.get(p.id_centro_costo) ?? 0;
@@ -97,8 +99,8 @@ export class CentroCostoHandler {
     }
 
     for (const [ccId, fasesMonto] of fasesByCC.entries()) {
-      const current = pptoMontoByCC.get(ccId) ?? 0;
-      if (fasesMonto > current) {
+      // Fases sueltas (sin un presupuesto que las sume): solo si el centro de costo no tiene otro monto.
+      if (!pptoMontoByCC.get(ccId) && fasesMonto > 0) {
         pptoMontoByCC.set(ccId, fasesMonto);
       }
     }
@@ -177,9 +179,11 @@ export class CentroCostoHandler {
     ]);
 
     if (!row) throw new NotFoundException(`Centro de costo ${id} no encontrado`);
-    const totalPptoCd = pptos.reduce((acc, p) => acc + (Number(p.CostoDirecto) || 0), 0);
+    const fasesDe = (codigo: unknown) =>
+      fases.filter((f) => f.IdPresupuesto === codigo).reduce((acc, f) => acc + (Number(f.CostoDirecto) || 0), 0);
+    const totalPptoCd = pptos.reduce((acc, p) => acc + montoDePresupuesto(presupuestoParaCc(p, p.IdPresupuesto ? fasesDe(p.IdPresupuesto) : 0)), 0);
     const totalFasesCd = fases.reduce((acc, f) => acc + (Number(f.CostoDirecto) || 0), 0);
-    const totalCd = Math.max(totalPptoCd, totalFasesCd);
+    const totalCd = totalPptoCd > 0 ? totalPptoCd : totalFasesCd;
 
     const pptoMonto = totalCd > 0
       ? String(totalCd)
@@ -370,7 +374,17 @@ export class CentroCostoHandler {
   async remove(id: number): Promise<{ deleted: boolean; id: number }> {
     const current = await this.db.orm.public.CentroCostos.first({ id });
     if (!current) throw new NotFoundException(`Centro de costo ${id} no encontrado`);
-    await this.db.orm.public.CentroCostos.where({ id: current.id }).delete();
+    try {
+      await this.db.orm.public.CentroCostos.where({ id: current.id }).delete();
+    } catch (error) {
+      if (pgErrorCode(error) === '23503') {
+        throw new ConflictException(
+          `No se puede eliminar el centro de costos «${current.centro_costo ?? id}»: ya tiene ${usoDeCentroCosto(error)}. ` +
+            'Solo se pueden eliminar los que no tienen movimientos.',
+        );
+      }
+      throw error;
+    }
     return { deleted: true, id: current.id };
   }
 
@@ -438,6 +452,7 @@ export class CentroCostoHandler {
             costoDirecto: agg.sum('CostoDirecto'),
             gastosGenerales: agg.sum('GastosGenerales'),
             viaticos: agg.sum('Viaticos'),
+            cajaChica: agg.sum('CajaChica'),
             totalComercial: agg.sum('Total'),
           })),
         this.db.orm.public.DocCompra.where((d) => d.id_centro_costo.eq(id)).aggregate((agg) => ({
@@ -454,7 +469,7 @@ export class CentroCostoHandler {
         })),
       ]);
 
-      let pptoBase = toNumber(ppto.costoDirecto) + toNumber(ppto.gastosGenerales) + toNumber(ppto.viaticos);
+      let pptoBase = toNumber(ppto.costoDirecto) + toNumber(ppto.gastosGenerales) + toNumber(ppto.viaticos) + toNumber(ppto.cajaChica);
       let pptoComercial = toNumber(ppto.totalComercial);
       const directPptoMonto = toNumber(centroCosto.presupuesto_monto);
       if (pptoComercial === 0 && directPptoMonto > 0) {
@@ -582,5 +597,29 @@ function normalizePptoEstado(val: string | null | undefined): string {
 function toDateString(val: string | null | undefined): string | undefined {
   if (!val || val.trim() === '') return undefined;
   return val.trim();
+}
+
+/** Tabla del error de llave foránea (`table`), también cuando viene dentro de `cause`. */
+function tablaDelError(error: unknown): string | undefined {
+  if (!error || typeof error !== 'object') return undefined;
+  const { table, cause } = error as { table?: unknown; cause?: unknown };
+  return typeof table === 'string' ? table : tablaDelError(cause);
+}
+
+const USOS_DE_CENTRO_COSTO: Readonly<Record<string, string>> = {
+  requerimiento: 'requerimientos (FUR)',
+  requerimiento_detalle: 'requerimientos (FUR)',
+  ppto_Principal: 'presupuestos',
+  documentosOrigen: 'órdenes o documentos de pago',
+  almacen_documento: 'movimientos de almacén',
+  obra_datos_generales: 'datos de obra',
+  contrato_valorizacion: 'valorizaciones',
+  activo_fijo: 'activos fijos',
+};
+
+/** Qué impide borrar el centro de costos, dicho para el usuario ("requerimientos (FUR)", "presupuestos"…). */
+function usoDeCentroCosto(error: unknown): string {
+  const tabla = tablaDelError(error);
+  return (tabla && USOS_DE_CENTRO_COSTO[tabla]) || 'registros asociados';
 }
 

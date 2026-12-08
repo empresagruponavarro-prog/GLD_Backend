@@ -1,7 +1,9 @@
+import { ConflictException } from '@nestjs/common';
 import { AlmacenSql, I, IN, T, TN, sqlTag, type Tx } from '../../almacen/shared/almacen-sql.js';
 import { hoyLima } from '../../operaciones-obra/shared/obra-shared.js';
 import { contratoDeDocumento, leerDocumento } from './datos.js';
 import { altaAutomatica as modoAutomatico } from './modo-alta.js';
+import { resolverCondiciones, type CondicionTipoServicio } from './resolver-condiciones.js';
 
 /**
  * Alta de un contrato de valorización para una orden de servicio (plan 12, D-3). Es una función libre —no un servicio de Nest— para que
@@ -15,43 +17,75 @@ export interface ResultadoAlta {
   motivo: string | null;
 }
 
-/** Condiciones que propone el sistema: las del tipo de servicio de la línea de mayor monto, o las generales; el adelanto de la cotización manda. */
-export interface CondicionesPropuestas {
-  adelantoPorcentaje: number;
-  garantiaPorcentaje: number;
-  numeroValorizaciones: number;
-  mesesGarantia: number;
-  /** Descuento fijo (S/ con IGV) si la obra queda fuera de Lima Metropolitana; 0 = no aplica. */
-  descuentoFueraLima: number;
+/** Condiciones con las que nace un contrato: las de la cotización ganadora y las del tipo de servicio (`resolver-condiciones.ts`). */
+export interface CondicionesPropuestas extends CondicionTipoServicio {
   alcances: string | null;
-  condicionesGenerales: string | null;
-  condicionesComerciales: string | null;
 }
 
+/**
+ * Plan 15 (RN-05): la cotización ganadora campo por campo y, donde no dice nada, el tipo de servicio de la categoría del paquete de la orden
+ * (el suyo o el de su FUR); en una orden sin paquete, el de la categoría de la línea de mayor monto. Siempre con las generales de respaldo.
+ */
 export async function condicionesPorDefecto(sql: AlmacenSql, idDocumento: number, idCotizacion: number | null, tx?: Tx): Promise<CondicionesPropuestas> {
   const q = sqlTag(sql);
-  const [c] = await q.rows<Record<string, string | number | null>>(
-    { adelanto: T, garantia: T, numero: I, meses: I, fuera: T, generales: TN, comerciales: TN },
+  const [o] = await q.rows<{ id_paquete: number | null; cat_paquete: number | null; cat_linea: number | null }>(
+    { id_paquete: IN, cat_paquete: IN, cat_linea: IN },
     tx,
   )`
-    SELECT cs.adelanto_porcentaje::text AS adelanto, cs.garantia_porcentaje::text AS garantia, cs.numero_valorizaciones AS numero, cs.meses_garantia AS meses, cs.descuento_fuera_lima::text AS fuera,
-           cs.condiciones_generales AS generales, cs.condiciones_comerciales AS comerciales
+    SELECT pq.id AS id_paquete, pq.id_categoria AS cat_paquete,
+           (SELECT p.id_categoria FROM "ordenCompraDetalle" od JOIN producto p ON p.id = od.id_producto
+             WHERE od.id_orden_compra = d.id ORDER BY od.monto DESC NULLS LAST, od.id LIMIT 1) AS cat_linea
+      FROM "documentosOrigen" d
+      LEFT JOIN requerimiento r ON r.id = d.id_requerimiento
+      LEFT JOIN ppto_paquete pq ON pq.id = COALESCE(d.id_ppto_paquete, r.id_ppto_paquete)
+     WHERE d.id = ${idDocumento}::int`;
+  const filas = await q.rows<Record<string, string | number | null>>(
+    { id_categoria: IN, adelanto: T, garantia: T, numero: I, meses: I, fuera: T, generales: TN, comerciales: TN },
+    tx,
+  )`
+    SELECT cs.id_categoria, cs.adelanto_porcentaje::text AS adelanto, cs.garantia_porcentaje::text AS garantia, cs.numero_valorizaciones AS numero,
+           cs.meses_garantia AS meses, cs.descuento_fuera_lima::text AS fuera, cs.condiciones_generales AS generales, cs.condiciones_comerciales AS comerciales
       FROM condicion_servicio cs
-     WHERE cs.estado AND (cs.id_categoria IS NULL OR cs.id_categoria = (
-             SELECT p.id_categoria FROM "ordenCompraDetalle" od JOIN producto p ON p.id = od.id_producto
-              WHERE od.id_orden_compra = ${idDocumento}::int ORDER BY od.monto DESC NULLS LAST, od.id LIMIT 1))
-     ORDER BY (cs.id_categoria IS NULL), cs.id LIMIT 1`;
-  const [cot] = idCotizacion === null ? [] : await q.rows<{ adelanto: string | null }>({ adelanto: TN }, tx)`SELECT adelanto_porcentaje::text AS adelanto FROM cotizacion WHERE id = ${idCotizacion}::int`;
-  return {
-    adelantoPorcentaje: cot?.adelanto != null ? Number(cot.adelanto) : c ? Number(c['adelanto']) : 15,
-    garantiaPorcentaje: c ? Number(c['garantia']) : 10,
-    numeroValorizaciones: c ? (c['numero'] as number) : 3,
-    mesesGarantia: c ? (c['meses'] as number) : 3,
-    descuentoFueraLima: c ? Number(c['fuera']) : 0,
-    alcances: null,
-    condicionesGenerales: (c?.['generales'] as string | null) ?? null,
-    condicionesComerciales: (c?.['comerciales'] as string | null) ?? null,
+     WHERE cs.estado AND (cs.id_categoria IS NULL OR cs.id_categoria IN (${o?.cat_paquete ?? 0}::int, ${o?.cat_linea ?? 0}::int))
+     ORDER BY cs.id`;
+  const filaDe = (idCategoria: number | null | undefined): CondicionTipoServicio | null => {
+    if (idCategoria === undefined) return null;
+    const f = filas.find((x) => x['id_categoria'] === idCategoria);
+    return f
+      ? {
+          adelantoPorcentaje: Number(f['adelanto']),
+          garantiaPorcentaje: Number(f['garantia']),
+          numeroValorizaciones: f['numero'] as number,
+          mesesGarantia: f['meses'] as number,
+          descuentoFueraLima: Number(f['fuera']),
+          condicionesGenerales: f['generales'] as string | null,
+          condicionesComerciales: f['comerciales'] as string | null,
+        }
+      : null;
   };
+  const [cot] =
+    idCotizacion === null
+      ? []
+      : await q.rows<{ adelanto: string | null; garantia: string | null; numero: number | null; meses: number | null }>(
+          { adelanto: TN, garantia: TN, numero: IN, meses: IN },
+          tx,
+        )`
+          SELECT adelanto_porcentaje::text AS adelanto, garantia_porcentaje::text AS garantia, numero_valorizaciones AS numero, meses_garantia AS meses
+            FROM cotizacion WHERE id = ${idCotizacion}::int`;
+  const numero = (v: string | null): number | null => (v === null ? null : Number(v));
+  const resuelta = resolverCondiciones(
+    cot
+      ? { adelantoPorcentaje: numero(cot.adelanto), garantiaPorcentaje: numero(cot.garantia), numeroValorizaciones: cot.numero, mesesGarantia: cot.meses }
+      : null,
+    {
+      tienePaquete: o?.id_paquete != null,
+      // Una categoría sin dato no debe caer en la fila general (que tiene `id_categoria` nulo): para eso está `generales`.
+      porPaquete: filaDe(o?.cat_paquete ?? undefined),
+      porLinea: filaDe(o?.cat_linea ?? undefined),
+      generales: filaDe(null),
+    },
+  );
+  return { ...resuelta, alcances: null };
 }
 
 /** Descripción del deductivo que se carga solo a los contratos de obras fuera de Lima Metropolitana. */
@@ -117,3 +151,14 @@ export async function altaAutomaticaDeOrdenes(sql: AlmacenSql, tx: Tx, idsDocume
   for (const id of idsDocumento) if ((await altaContrato(sql, tx, id, quien)).creado) creados += 1;
   return creados;
 }
+
+/**
+ * Alta **obligatoria** (plan 14, RC-17): la orden de servicio que nace al confirmar en Procura abre siempre su contrato en borrador, que
+ * es su plan de pagos, sin mirar `VALORIZACIONES_ALTA`. Si no se puede crear, 409 `SIN_PLAN_DE_PAGOS` y la confirmación no se aplica.
+ */
+export async function exigirContratoDeOrden(sql: AlmacenSql, tx: Tx, idDocumento: number, numero: string, quien: string): Promise<void> {
+  const r = await altaContrato(sql, tx, idDocumento, quien);
+  if (r.id !== null) return;
+  throw new ConflictException({ codigo: 'SIN_PLAN_DE_PAGOS', message: `No se pudo crear el plan de pagos de la orden ${numero}: ${r.motivo}` });
+}
+

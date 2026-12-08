@@ -1,4 +1,6 @@
-import { AlmacenSql, sqlTag, type Tx } from '../../almacen/shared/almacen-sql.js';
+import { AlmacenSql, IN, sqlTag, type Tx } from '../../almacen/shared/almacen-sql.js';
+import { sincronizarPresupuestoCc } from '../aprobacion/sincronizar-cc.js';
+import { recalcularLiquidacion } from './recalcular-liquidacion.js';
 
 /**
  * Deja al día el Presupuesto Meta de un presupuesto (plan 11), en SQL por lote y dentro de la transacción de quien escribió el Base
@@ -11,8 +13,9 @@ import { AlmacenSql, sqlTag, type Tx } from '../../almacen/shared/almacen-sql.js
  *  - **Fase con subfases:** suma del Meta efectivo de sus subfases (`COALESCE(Meta, Base, 0)`); sin subfases, `NULL` (= Base).
  *  - **Presupuesto con fases:** suma del Meta efectivo de sus fases; sin fases, `NULL` (= Base).
  *
- * Idempotente y sin escrituras en vano: cada `UPDATE` solo toca las filas cuyo valor cambia. Solo escribe columnas Meta; el Base
- * (`CostoUnitario`, `CostoTotal`, `CostoDirecto`) y todo lo que se calcula sobre él (GG, utilidad, IGV, total) no cambia (D-3).
+ * Idempotente y sin escrituras en vano: cada `UPDATE` solo toca las filas cuyo valor cambia. No escribe el Base
+ * (`CostoUnitario`, `CostoTotal`, `CostoDirecto`). Al final rehace la liquidación sobre el Meta (plan 14, solo en estados editables) y
+ * deja al día el monto del centro de costos.
  */
 
 export interface OpcionesRecalcularMeta {
@@ -116,6 +119,16 @@ export async function recalcularMeta(
        SET "CostoDirectoMeta" = NULL
      WHERE p."IdPresupuesto" = ${codigo}::text AND p."CostoDirectoMeta" IS NOT NULL
        AND NOT EXISTS (SELECT 1 FROM "ppto_DetalleFases" f WHERE f."IdPresupuesto" = p."IdPresupuesto")`;
+
+  // 8) La liquidación sigue al Meta (plan 14).
+  const liquidacionCambio = await recalcularLiquidacion(sql, tx, codigo);
+
+  // 9) Y el monto del centro de costos, que también sale del Meta (plan 14, N-8).
+  if (liquidacionCambio || resultado.presupuestos > 0) {
+    const [p] = await sqlTag(sql).rows<{ id: number | null }>({ id: IN }, tx)`
+      SELECT id_centro_costo AS id FROM "ppto_Principal" WHERE "IdPresupuesto" = ${codigo}::text`;
+    if (p?.id != null) await sincronizarPresupuestoCc(tx.orm.public, p.id);
+  }
 
   return resultado;
 }

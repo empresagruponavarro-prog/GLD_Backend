@@ -1,6 +1,6 @@
 import { Controller, Get, Param, ParseEnumPipe, Query } from '@nestjs/common';
 import { ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiParam, ApiQuery, ApiTags } from '@nestjs/swagger';
-import { Modulo } from '../../../platform/auth/decorators/permisos.decorator.js';
+import { Modulo, TambienDesde } from '../../../platform/auth/decorators/permisos.decorator.js';
 import { AdjudicadoHandler, AGRUPAR_ADJUDICADO, type AgruparAdjudicado } from './adjudicado.handler.js';
 
 @ApiTags('presupuestos / adjudicado')
@@ -11,6 +11,7 @@ export class AdjudicadoController {
   constructor(private readonly handler: AdjudicadoHandler) {}
 
   @Get()
+  @TambienDesde('procura') // plan 14: los reportes del Adjudicado se abren desde Procura
   @ApiOperation({
     summary: 'Presupuesto Adjudicado: el Meta frente a lo adjudicado por fase, subfase e ítem (soles, sin IGV), con la diferencia en monto y en %',
     description: 'Un ítem sin ganador vale lo del Meta. Reemplaza al antiguo «Comercial» como formato de cierre (plan 12, R-01).',

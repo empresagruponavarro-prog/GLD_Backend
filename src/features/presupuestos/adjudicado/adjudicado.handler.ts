@@ -2,7 +2,16 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { AlmacenSql, B, I, IN, T, TN, sqlTag } from '../../almacen/shared/almacen-sql.js';
 import { leerPresupuesto, type PresupuestoBloqueado } from '../cotizaciones-ppto/contexto-ppto.js';
 import { precioAdjudicadoEnSoles } from '../shared/precio-adjudicado-soles.js';
-import { armarAdjudicado, armarAdjudicadoPorPaquete, type FilaPorPaquete, type PaqueteDelAdjudicado } from './adjudicado.js';
+import { cargarProcura } from '../procura/carga-procura.js';
+import { armarResumen } from '../procura/shared/resumen-paquetes.js';
+import {
+  armarAdjudicado,
+  armarAdjudicadoPorPaquete,
+  situacionAdjudicado,
+  type ConfirmacionDePaquete,
+  type FilaPorPaquete,
+  type PaqueteDelAdjudicado,
+} from './adjudicado.js';
 
 export const AGRUPAR_ADJUDICADO = { fase: 'fase', paquete: 'paquete' } as const;
 export type AgruparAdjudicado = keyof typeof AGRUPAR_ADJUDICADO;
@@ -84,7 +93,13 @@ export class AdjudicadoHandler {
         sin_tipo_cambio: sinTc,
       });
     }
-    const cabecera = { id: ppto.id, id_presupuesto: ppto.codigo, estado_ppto: ppto.estado, id_centro_costo: ppto.id_centro_costo };
+    const cabecera = {
+      id: ppto.id,
+      id_presupuesto: ppto.codigo,
+      estado_ppto: ppto.estado,
+      id_centro_costo: ppto.id_centro_costo,
+      ...(await this.avance(ppto)),
+    };
     if (agrupar === 'fase') return { ...cabecera, ...armarAdjudicado(entrada) };
     const paquetes = await q.rows<PaqueteDelAdjudicado>(
       { id: I, codigo: T, nombre: T, orden: I, modalidad: T, propuesta: B },
@@ -92,6 +107,26 @@ export class AdjudicadoHandler {
       SELECT id, codigo::text AS codigo, nombre::text AS nombre, orden, modalidad::text AS modalidad, (id_cotizacion_propuesta IS NOT NULL) AS propuesta
         FROM ppto_paquete WHERE id_presupuesto = ${ppto.id}::int`;
     return { ...cabecera, ...armarAdjudicadoPorPaquete(entrada, paquetes) };
+  }
+
+  /** Parcial o completo, y quién confirmó cada paquete que hoy tiene órdenes (con su justificación). */
+  private async avance(ppto: PresupuestoBloqueado) {
+    const datos = (await cargarProcura(this.sql, [ppto])).get(ppto.id)!;
+    const resumen = armarResumen(datos.paquetes, datos.items, datos.metaPresupuesto);
+    const motivos = await sqlTag(this.sql).rows<{ id_paquete: number; motivo: string }>({ id_paquete: I, motivo: T })`
+      SELECT id_paquete, comentario_adjudicacion AS motivo
+        FROM "ppto_DetalleItems"
+       WHERE "IdPresupuesto" = ${ppto.codigo}::text AND id_paquete IS NOT NULL AND id_ppto_cot_detalle_ganadora IS NOT NULL
+         AND COALESCE(comentario_adjudicacion, '') <> ''
+       GROUP BY id_paquete, comentario_adjudicacion
+       ORDER BY id_paquete, comentario_adjudicacion`;
+    const confirmaciones: ConfirmacionDePaquete[] = resumen.paquetes.flatMap((fila) => {
+      const p = datos.paquetes.find((x) => x.id === fila.id);
+      if (!p?.confirmacion || (fila.estado !== 'ADJUDICADO' && fila.estado !== 'PARCIAL')) return [];
+      const justificaciones = motivos.filter((m) => m.id_paquete === fila.id).map((m) => m.motivo);
+      return [{ codigo: fila.codigo, paquete: fila.nombre, por: p.confirmacion.por, en: p.confirmacion.en, justificaciones }];
+    });
+    return { situacion: situacionAdjudicado(resumen.paquetes, resumen.sin_paquete.items), confirmaciones };
   }
 }
 

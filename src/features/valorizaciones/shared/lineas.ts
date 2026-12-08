@@ -32,6 +32,28 @@ export interface LineaValorizada {
 
 const acotar = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
 
+/** De dónde sale el avance con que se valoriza una línea. */
+export type OrigenAvance = 'PAQUETE' | 'OBRA' | 'MANUAL';
+
+export interface AvanceElegido {
+  /** El avance que se usa; `null` = sin dato de ninguna parte. */
+  avance: number | null;
+  /** Lo que informa Operaciones (paquete o partida), sin la corrección a mano. */
+  automatico: number | null;
+  origen: OrigenAvance | null;
+}
+
+/**
+ * Plan 15 (RN-14): manda el avance del **paquete** de la orden si tiene algo registrado al corte; si no, el de la **partida** de la obra.
+ * Lo escrito a mano en la valorización se usa como hasta ahora: por encima de lo automático.
+ */
+export function elegirAvance(e: { manual?: number; paquete: number | null; obra: number | null }): AvanceElegido {
+  const automatico = e.paquete ?? e.obra;
+  if (e.manual !== undefined) return { avance: e.manual, automatico, origen: 'MANUAL' };
+  if (automatico === null) return { avance: null, automatico, origen: null };
+  return { avance: automatico, automatico, origen: e.paquete !== null ? 'PAQUETE' : 'OBRA' };
+}
+
 /**
  * Reparte `valorizado` (bruto de la cuota) entre las líneas en proporción a lo que cada una avanzó desde la cuota anterior
  * (`monto × avance − anterior`); si ninguna avanzó, en proporción a su monto. La última línea con parte absorbe el redondeo.

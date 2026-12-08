@@ -120,9 +120,9 @@ export async function copiarPaquetes(sql: AlmacenSql, tx: Tx, idOrigen: number, 
   const copias = new Map<number, number>();
   for (const origen of await paquetesExistentes(sql, idOrigen, tx)) {
     const [copia] = await q.rows<{ id: number }>({ id: I }, tx)`
-      INSERT INTO ppto_paquete (id_presupuesto, codigo, nombre, id_categoria, modalidad, id_area, observacion, orden, id_paquete_origen,
+      INSERT INTO ppto_paquete (id_presupuesto, codigo, nombre, id_categoria, modalidad, pago_simple, id_area, observacion, orden, id_paquete_origen,
                                 creado_por, observado_por, observado_en, motivo_observacion, confirmado_por, confirmado_en)
-      SELECT ${idNuevo}::int, codigo, nombre, id_categoria, modalidad, id_area, observacion, orden, id, ${usuario}::text,
+      SELECT ${idNuevo}::int, codigo, nombre, id_categoria, modalidad, pago_simple, id_area, observacion, orden, id, ${usuario}::text,
              observado_por, observado_en, motivo_observacion, confirmado_por, confirmado_en
         FROM ppto_paquete WHERE id = ${origen.id}::int
       RETURNING id`;

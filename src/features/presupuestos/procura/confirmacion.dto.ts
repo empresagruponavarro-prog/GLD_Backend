@@ -9,13 +9,13 @@ export class ProponerGanadorDto {
   @Min(1)
   id_cotizacion: number;
 
-  @ApiPropertyOptional({ description: 'Por qué se propone (obligatorio con `sin_tres_cotizaciones`)' })
+  @ApiPropertyOptional({ description: 'Por qué se propone. Obligatorio si la oferta supera el Meta del paquete (409 `MOTIVO_SOBRE_META`)' })
   @IsOptional()
   @IsString()
   @MaxLength(500)
   motivo?: string;
 
-  @ApiPropertyOptional({ description: 'Propone aunque la oferta supere el Meta y haya menos de 3 cotizaciones; exige `motivo`' })
+  @ApiPropertyOptional({ deprecated: true, description: 'Sin efecto desde el plan 14 (ya no se exigen 3 cotizaciones); se acepta por compatibilidad' })
   @IsOptional()
   @IsBoolean()
   sin_tres_cotizaciones?: boolean;

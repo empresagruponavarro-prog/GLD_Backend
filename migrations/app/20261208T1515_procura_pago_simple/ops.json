@@ -1,0 +1,44 @@
+[
+  {
+    "id": "column.public.ppto_paquete.pago_simple",
+    "label": "Add column \"pago_simple\" to \"ppto_paquete\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "pago_simple",
+        "table": "ppto_paquete"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"pago_simple\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ppto_paquete",
+          "pago_simple"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"pago_simple\"",
+        "sql": "ALTER TABLE \"public\".\"ppto_paquete\" ADD COLUMN \"pago_simple\" bool DEFAULT false NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"pago_simple\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ppto_paquete",
+          "pago_simple"
+        ]
+      }
+    ]
+  }
+]

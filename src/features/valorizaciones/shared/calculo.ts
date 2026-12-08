@@ -1,5 +1,6 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import type { AlmacenSql, Tx } from '../../almacen/shared/almacen-sql.js';
+import { avancesPorPaquete } from '../../operaciones-obra/shared/avances-paquete.js';
 import { avanceDeLinea, avancesPorSubfase, subfasesDeLineas } from '../../operaciones-obra/shared/avances-subfase.js';
 import type { OrmObra } from '../../operaciones-obra/shared/control-avance/orm.js';
 import {
@@ -17,7 +18,7 @@ import {
   type MontosDocumento,
 } from './cuota.js';
 import { acumuladoDe } from './esquema.js';
-import { avancePonderado, valorizarLineas, type LineaOrden, type LineaValorizada } from './lineas.js';
+import { avancePonderado, elegirAvance, valorizarLineas, type LineaOrden, type LineaValorizada, type OrigenAvance } from './lineas.js';
 import {
   aprobadasDelEsquema,
   leerContrato,
@@ -64,8 +65,10 @@ export interface LineaCalculada extends LineaValorizada {
   subfase: string | null;
   /** Monto de la línea en la orden (sin IGV). */
   monto: number;
-  /** Avance que informa la obra (sin la corrección manual). */
+  /** Avance que informa Operaciones, del paquete o de la partida (sin la corrección manual). */
   avanceObra: number | null;
+  /** De dónde sale el avance usado; `null` = sin dato. */
+  origenAvance: OrigenAvance | null;
 }
 
 export type OrigenMonto = 'PLAN' | 'AVANCE' | 'SUPERVISOR';
@@ -129,15 +132,27 @@ export async function calcularValorizacion(ctx: ContextoCalculo, e: EntradaCalcu
   const numero = hechas + 1;
   const esUltima = restantes === 1;
 
-  // Líneas y avance al corte: la obra manda; si no tiene la partida, vale lo escrito a mano.
+  // Líneas y avance al corte: el del paquete de la orden y, si no tiene, el de la partida de la obra; donde no hay ninguno, lo escrito a mano.
   const lineasOrden = await leerLineasOrden(sql, doc.id, tx);
   const anteriores = await montosAnterioresPorLinea(sql, contrato.id, tx);
   const avancesObra = doc.id_centro_costo === null ? new Map<number, number>() : await avancesPorSubfase(orm, doc.id_centro_costo, e.corte);
   const equivalentes = await subfasesDeLineas(sql, lineasOrden.map((l) => l.id), tx);
-  const avanceObra = new Map(lineasOrden.map((l) => [l.id, avanceDeLinea(l.id_subfase, equivalentes.get(l.id) ?? [], avancesObra)] as const));
+  const avancePaquete =
+    doc.id_centro_costo === null || doc.id_ppto_paquete === null
+      ? null
+      : ((await avancesPorPaquete(sql, orm, doc.id_centro_costo, [doc.id_ppto_paquete], e.corte, tx)).get(doc.id_ppto_paquete) ?? null);
+  const elegidos = new Map(
+    lineasOrden.map(
+      (l) =>
+        [
+          l.id,
+          elegirAvance({ manual: e.avancesManuales?.get(l.id), paquete: avancePaquete, obra: avanceDeLinea(l.id_subfase, equivalentes.get(l.id) ?? [], avancesObra) }),
+        ] as const,
+    ),
+  );
   const entradaLineas: LineaOrden[] = lineasOrden.map((l) => {
-    const manual = e.avancesManuales?.get(l.id);
-    return { id: l.id, monto: l.monto, avancePct: manual ?? avanceObra.get(l.id) ?? null, manual: manual !== undefined, montoAnterior: anteriores.get(l.id) ?? 0 };
+    const elegido = elegidos.get(l.id)!;
+    return { id: l.id, monto: l.monto, avancePct: elegido.avance, manual: elegido.origen === 'MANUAL', montoAnterior: anteriores.get(l.id) ?? 0 };
   });
   const avancePct = avancePonderado(entradaLineas);
   const faltaAvance = entradaLineas.some((l) => l.avancePct === null);
@@ -175,11 +190,12 @@ export async function calcularValorizacion(ctx: ContextoCalculo, e: EntradaCalcu
     unidad: lineasOrden[i].unidad,
     subfase: lineasOrden[i].subfase,
     monto: lineasOrden[i].monto,
-    avanceObra: avanceObra.get(lineasOrden[i].id) ?? null,
+    avanceObra: elegidos.get(lineasOrden[i].id)?.automatico ?? null,
+    origenAvance: elegidos.get(lineasOrden[i].id)?.origen ?? null,
   }));
 
   const alertas: string[] = [];
-  if (faltaAvance) alertas.push('Hay partidas sin avance de la obra: escriba su avance para poder aprobar.');
+  if (faltaAvance) alertas.push('Hay partidas sin avance (ni del paquete ni de la obra): escriba su avance para poder aprobar.');
   if (esUltima && (avancePct === null || avancePct < 99.5)) alertas.push('Es la última cuota: toma todo lo pendiente, pero la obra no está al 100 %. Para aprobarla hace falta el motivo.');
   if (origen === 'SUPERVISOR') alertas.push('El monto es distinto del sugerido: para aprobarlo hace falta el motivo.');
   if (reparto.total > 0 && reparto.aplicaciones.length < pendientes.length) alertas.push('Hay descuentos que no caben en esta cuota: el resto queda pendiente para la siguiente.');

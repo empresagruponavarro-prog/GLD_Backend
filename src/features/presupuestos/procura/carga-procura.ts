@@ -49,6 +49,10 @@ export interface Firma {
 
 export interface PaqueteProcura extends PaqueteEntrada {
   cotizaciones: CotizacionProcura[];
+  /** Descripción de la categoría del paquete (su tipo de servicio). */
+  categoria: string | null;
+  /** Plan 16: una sola valorización y sin garantía. */
+  pagoSimple: boolean;
   idArea: number | null;
   area: string | null;
   propuesta: (Firma & { comentario: string | null }) | null;
@@ -102,6 +106,7 @@ interface PaqueteRow {
   modalidad: string;
   observacion: string | null;
   id_categoria: number | null;
+  categoria: string | null;
   id_area: number | null;
   area: string | null;
   id_propuesta: number | null;
@@ -113,6 +118,7 @@ interface PaqueteRow {
   motivo_observacion: string | null;
   confirmado_por: string | null;
   confirmado_en: string | null;
+  pago_simple: boolean;
 }
 
 export async function cargarProcura(
@@ -223,15 +229,16 @@ export async function cargarProcura(
     {
       id: I, id_ppto: I, codigo: T, nombre: T, orden: I, modalidad: T, observacion: TN, id_categoria: IN, id_area: IN, area: TN,
       id_propuesta: IN, propuesto_por: TN, propuesto_en: TN, comentario_propuesta: TN, observado_por: TN, observado_en: TN,
-      motivo_observacion: TN, confirmado_por: TN, confirmado_en: TN,
+      motivo_observacion: TN, confirmado_por: TN, confirmado_en: TN, categoria: TN, pago_simple: B,
     },
     tx,
   )`
     SELECT pq.id, pq.id_presupuesto AS id_ppto, pq.codigo::text AS codigo, pq.nombre::text AS nombre, pq.orden, pq.modalidad::text AS modalidad,
+           (SELECT ca.descripcion::text FROM categoria ca WHERE ca.id = pq.id_categoria) AS categoria,
            pq.observacion, pq.id_categoria, pq.id_area, ar.nombre::text AS area, pq.id_cotizacion_propuesta AS id_propuesta,
            pq.propuesto_por::text AS propuesto_por, pq.propuesto_en::text AS propuesto_en, pq.comentario_propuesta,
            pq.observado_por::text AS observado_por, pq.observado_en::text AS observado_en, pq.motivo_observacion,
-           pq.confirmado_por::text AS confirmado_por, pq.confirmado_en::text AS confirmado_en
+           pq.confirmado_por::text AS confirmado_por, pq.confirmado_en::text AS confirmado_en, pq.pago_simple
       FROM ppto_paquete pq LEFT JOIN area ar ON ar.id = pq.id_area
      WHERE pq.id_presupuesto = ANY(string_to_array(${ids}::text, ',')::int[])
      ORDER BY pq.id_presupuesto, pq.orden, pq.codigo`;
@@ -276,6 +283,8 @@ export async function cargarProcura(
       modalidad: p.modalidad as Modalidad,
       observacion: p.observacion,
       idCategoria: p.id_categoria,
+      categoria: p.categoria,
+      pagoSimple: p.pago_simple,
       idPropuesta: p.id_propuesta,
       cotizaciones: cotizaciones
         .filter((c) => c.id_paquete === p.id)

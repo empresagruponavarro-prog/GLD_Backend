@@ -6,6 +6,7 @@ export interface RequerimientoBloqueado {
   estado: string;
   id_centro_costo: number;
   id_fase: number | null;
+  id_ppto_paquete: number | null;
   tipo: string;
   id_cotizacion_ganadora: number | null;
 }
@@ -14,10 +15,10 @@ export interface RequerimientoBloqueado {
 export async function bloquearRequerimiento(sql: AlmacenSql, tx: Tx, id: number): Promise<RequerimientoBloqueado | null> {
   const q = sqlTag(sql);
   const [row] = await q.rows<RequerimientoBloqueado>(
-    { id: I, estado: T, id_centro_costo: I, id_fase: IN, tipo: T, id_cotizacion_ganadora: IN },
+    { id: I, estado: T, id_centro_costo: I, id_fase: IN, id_ppto_paquete: IN, tipo: T, id_cotizacion_ganadora: IN },
     tx,
   )`
-    SELECT id, estado::text AS estado, id_centro_costo, id_fase, tipo::text AS tipo, id_cotizacion_ganadora
+    SELECT id, estado::text AS estado, id_centro_costo, id_fase, id_ppto_paquete, tipo::text AS tipo, id_cotizacion_ganadora
       FROM requerimiento WHERE id = ${id}::int FOR UPDATE`;
   return row ?? null;
 }

@@ -19,6 +19,19 @@ export async function pedirPorGenerarFurs(api: Api, db: ClienteSql, codigo: stri
   for (const p of body.paquetes) await api.patch(`/presupuestos/${ppto.id}/paquetes/${p.id}`).send({ modalidad: 'PERSONAL_PROPIO' }).expect(200);
 }
 
+/**
+ * Deja las órdenes de un centro de costo **sin plan de pagos** y devuelve cuántos contratos quitó. Desde el plan 14 toda orden de
+ * servicio de Procura nace con su contrato; el «tope de pago por avance» sigue rigiendo las órdenes que no lo tienen (las anteriores), y
+ * así se prueba.
+ */
+export async function quitarPlanDePagos(db: ClienteSql, idCentroCosto: number): Promise<number> {
+  const r = await db.query(
+    `delete from contrato_valorizacion where id_documento_origen in (select id from "documentosOrigen" where id_centro_costo = $1) returning id`,
+    [idCentroCosto],
+  );
+  return r.rows.length;
+}
+
 /** Arma un paquete con los ítems de una subpartida (el presupuesto debe estar aprobado y sus ítems sin cotizar). */
 export async function paqueteDeSubpartida(api: Api, idPpto: number, idSubpartida: number): Promise<number> {
   const res = await api.post(`/presupuestos/${idPpto}/paquetes`).send({ id_detalle_categoria: idSubpartida });
@@ -39,12 +52,12 @@ export async function cotizarPaquete(api: Api, idPpto: number, idPaquete: number
 }
 
 /**
- * Propone y confirma una cotización ya registrada. La regla de 1 o 3 cotizaciones se prueba aparte: aquí se propone «con motivo».
+ * Propone y confirma una cotización ya registrada. La regla de las ofertas sobre el Meta se prueba aparte: aquí se propone «con motivo».
  * Quien confirma necesita un trabajador vinculado.
  */
 export async function confirmarGanador(api: Api, idPpto: number, idPaquete: number, idCotizacion: number) {
   const base = `/presupuestos/${idPpto}/paquetes/${idPaquete}`;
-  const propuesta = await api.put(`${base}/propuesta`).send({ id_cotizacion: idCotizacion, sin_tres_cotizaciones: true, motivo: 'PRUEBA E2E' });
+  const propuesta = await api.put(`${base}/propuesta`).send({ id_cotizacion: idCotizacion, motivo: 'PRUEBA E2E' });
   expect(propuesta.status, JSON.stringify(propuesta.body)).toBe(200);
   const res = await api.post(`${base}/confirmar`).send({ id_cotizacion: idCotizacion });
   expect(res.status, JSON.stringify(res.body)).toBe(200);

@@ -2,6 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsBoolean, IsIn, IsInt, IsNumber, IsOptional, IsString, Matches, MaxLength, Min, MinLength } from 'class-validator';
 import { PaginationQueryDto } from '../../../platform/db/pagination.dto.js';
+import { toBoolean } from '../../../platform/db/transform.js';
 import { CLASES_DOCUMENTO } from '../../tesoreria/shared/tributos.js';
 
 const FECHA_REGEX = /^\d{4}-\d{2}-\d{2}$/;
@@ -65,6 +66,15 @@ export class ListDocumentosAdminQueryDto extends PaginationQueryDto {
 
   @ApiPropertyOptional() @IsOptional() @Type(() => Number) @IsInt()
   id_requerimiento?: number;
+
+  @ApiPropertyOptional({ description: 'Paquete de procura' }) @IsOptional() @Type(() => Number) @IsInt()
+  id_ppto_paquete?: number;
+
+  @ApiPropertyOptional({ description: 'Solo los que no tienen paquete' }) @IsOptional() @toBoolean() @IsBoolean()
+  sin_paquete?: boolean;
+
+  @ApiPropertyOptional({ description: 'Solo los que no tienen centro de costos' }) @IsOptional() @toBoolean() @IsBoolean()
+  sin_centro_costo?: boolean;
 }
 
 export class CreateDocumentoDirectoDto {
@@ -96,6 +106,10 @@ export class CreateDocumentoDirectoDto {
 
   @ApiPropertyOptional() @IsOptional() @IsInt() @Min(1)
   id_fase?: number;
+
+  @ApiPropertyOptional({ description: 'Paquete (`ppto_paquete.id`) de un presupuesto aprobado del centro de costo; exige indicarlo' })
+  @IsOptional() @IsInt() @Min(1)
+  id_ppto_paquete?: number;
 
   @ApiPropertyOptional() @IsOptional() @IsInt() @Min(1)
   id_area?: number;

@@ -861,6 +861,7 @@ model CentroCostos {
   obraSubpartidas        obra_subpartida[]
   obraReprogramaciones   obra_reprogramacion[]
   obraEventos            obra_evento[]
+  obraPaqueteSemanas     obra_paquete_semana[]
   planosRequeridos       obra_plano_requerido[]
 
   @@index([id_centro_costos_principal])
@@ -1221,6 +1222,9 @@ model OrdenCompra {
   retencion_monto       Decimal?
   retencion_manual      Boolean @default(false)
   id_cotizacion         Int?
+  // Plan 15: paquete de procura del documento (lo copia la confirmacion o el FUR del que nace).
+  id_ppto_paquete       Int?
+  pptoPaquete           ppto_paquete? @relation("DocumentoPaquete", fields: [id_ppto_paquete], references: [id], onDelete: SetNull)
   areaMaestro           area? @relation("DocumentoOrigenArea", fields: [id_area], references: [id])
   cotizacionGanadora    cotizacion? @relation("DocumentoOrigenCotizacion", fields: [id_cotizacion], references: [id])
   pagosProgramados      pago_programado[]
@@ -1230,6 +1234,7 @@ model OrdenCompra {
   contratoValorizacion  contrato_valorizacion?
   deductivos            deductivo_proveedor[]
   @@index([id_requerimiento])
+  @@index([id_ppto_paquete])
   @@map("documentosOrigen")
 }
 
@@ -1599,13 +1604,16 @@ model ppto_Principal {
   FechaRequerimiento    VarChar(255)?
   FechaEntrega          VarChar(255)?
   CostoDirecto          Decimal?
-  // Plan 11: CostoDirecto es el Base (sobre él se calculan GG, utilidad, IGV y total). Σ Meta efectivo de sus fases; no entra en esos cálculos.
+  // Plan 11: CostoDirecto es el Base (referencia). CostoDirectoMeta = suma del Meta efectivo de sus fases; sobre él va la liquidación (plan 14).
   CostoDirectoMeta      Decimal?
   GGPorcentaje          Decimal?
   GastosGenerales       Decimal?
   UtiliPorcentaje       Decimal?
   Utilidad              Decimal?
   Viaticos              Decimal?
+  // Plan 14: la liquidacion se calcula sobre el Meta; caja chica es una linea propia y el IGV se puede dejar en cero.
+  CajaChica             Decimal?
+  IncluyeIgv            Boolean       @default(true)
   DsctoComercial        Decimal?
   SubTotalSinIGV        Decimal?
   IGV                   Decimal?
@@ -1630,6 +1638,7 @@ model ppto_Principal {
   obraOrigen            obra_datos_generales[] @relation("ObraPresupuestoOrigen")
   cotizacionesPpto      ppto_cotizacion[]
   paquetes              ppto_paquete[]
+  reversiones           ppto_paquete_reversion[] @relation("PptoReversiones")
   requerimientosPpto    requerimiento[] @relation("RequerimientoPpto")
   id_categoria Int?
   categoria    categoria? @relation(fields: [id_categoria], references: [id], onDelete: SetNull)
@@ -1753,6 +1762,22 @@ model obra_subpartida_semana {
   subpartida     obra_subpartida @relation(fields: [id_subpartida], references: [id], onDelete: Cascade)
   @@unique([id_subpartida, numero_semana])
   @@map("obra_subpartida_semana")
+}
+
+// Plan 15: avance de la semana (0-100, solo esa semana) de cada paquete de procura. Sin fila = sin dato. Lo usan las valorizaciones.
+model obra_paquete_semana {
+  id              Int          @id @default(autoincrement())
+  id_centro_costo Int
+  id_paquete      Int
+  numero_semana   Int
+  avance          Decimal?
+  registrado_por  VarChar(255)?
+  registrado_en   DateTime?
+  centroCosto     CentroCostos @relation(fields: [id_centro_costo], references: [id], onDelete: Cascade)
+  paquete         ppto_paquete @relation("PaqueteAvance", fields: [id_paquete], references: [id], onDelete: Restrict)
+  @@unique([id_paquete, numero_semana])
+  @@index([id_centro_costo])
+  @@map("obra_paquete_semana")
 }
 
 // Pausas de plazo aprobadas. No tocan las fechas de las subpartidas (la línea base se conserva).
@@ -2030,6 +2055,10 @@ model ppto_cotizacion {
   forma_pago           VarChar(50)
   dias_credito         Int         @default(0)
   adelanto_porcentaje  Decimal?
+  // Plan 15: condiciones del contratista. NULL = las del tipo de servicio (condicion_servicio).
+  garantia_porcentaje   Decimal?
+  numero_valorizaciones Int?
+  meses_garantia        Int?
   medio_pago           medio_pago?
   plazo_entrega_dias   Int?
   validez_dias         Int?
@@ -2081,6 +2110,8 @@ model ppto_paquete {
   nombre                  VarChar(120)
   id_categoria            Int?
   modalidad               modalidad_paquete @default(COTIZA)
+  // Plan 16: servicio que no necesita todas las condiciones; solo adelanto y una valorizacion.
+  pago_simple             Boolean           @default(false)
   id_area                 Int?
   observacion             String?
   orden                   Int               @default(0)
@@ -2110,9 +2141,37 @@ model ppto_paquete {
   items                   ppto_DetalleItems[]
   cotizaciones            ppto_cotizacion[] @relation("PaqueteCotizaciones")
   requerimientos          requerimiento[]   @relation("RequerimientoPaquete")
+  documentos              OrdenCompra[]     @relation("DocumentoPaquete")
+  avances                 obra_paquete_semana[] @relation("PaqueteAvance")
   @@unique([id_presupuesto, codigo])
+  reversiones             ppto_paquete_reversion[] @relation("PaqueteReversiones")
   @@index([id_presupuesto])
   @@map("ppto_paquete")
+}
+
+// Plan 16: una fila por paquete revertido (quien, cuando, por que y que se deshizo). Con ordenes anuladas es ademas el aviso para
+// Administracion y Tesoreria hasta que alguien lo marca como revisado.
+model ppto_paquete_reversion {
+  id             Int           @id @default(autoincrement())
+  id_presupuesto Int
+  id_paquete     Int?
+  // Foto del paquete ("PQ-04 NOMBRE"): puede unirse o eliminarse despues.
+  paquete        VarChar(140)
+  motivo         String
+  // [{ id, numero, clase, proveedor, monto, simbolo }] de las ordenes registradas que se anularon.
+  documentos     Json
+  // [{ numero, proveedor, total, simbolo }] de las cotizaciones que se borraron.
+  cotizaciones   Json
+  // Lo que estaba adjudicado, en soles sin IGV.
+  adjudicado     Decimal
+  usuario        VarChar(255)
+  creado_en      DateTime      @default(now())
+  revisado_por   VarChar(255)?
+  revisado_en    DateTime?
+  presupuesto    ppto_Principal @relation("PptoReversiones", fields:[id_presupuesto], references:[id], onDelete: Cascade)
+  pptoPaquete    ppto_paquete?  @relation("PaqueteReversiones", fields:[id_paquete], references:[id], onDelete: SetNull)
+  @@index([id_presupuesto])
+  @@map("ppto_paquete_reversion")
 }
 
 // ============================================================
@@ -2154,6 +2213,10 @@ model cotizacion {
   forma_pago          VarChar(50)
   dias_credito        Int         @default(0)
   adelanto_porcentaje Decimal?
+  // Plan 15: copia de las condiciones del contratista de la cotizacion ganadora del paquete.
+  garantia_porcentaje   Decimal?
+  numero_valorizaciones Int?
+  meses_garantia        Int?
   medio_pago          medio_pago?
   plazo_entrega_dias  Int?
   validez_dias        Int?

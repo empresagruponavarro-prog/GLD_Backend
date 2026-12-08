@@ -5,13 +5,13 @@ import pg from 'pg';
 import { App } from 'supertest/types';
 import { aDia, deDia, lunesDe } from '../src/features/operaciones-obra/shared/control-avance/calendario.js';
 import { hoyLima } from '../src/features/operaciones-obra/shared/obra-shared.js';
-import { adjudicarPaquete, cuerpoCotizacion } from './helpers/procura.js';
+import { adjudicarPaquete, cuerpoCotizacion, quitarPlanDePagos } from './helpers/procura.js';
 import { apiConSesion, borrarUsuarioE2E, crearUsuarioE2E, USUARIO_E2E } from './helpers/sesion.js';
 import { AppModule } from './../src/app.module.js';
 
 /**
  * Plan 09, F4 y plan 13, contra la BD de DATABASE_URL: el presupuesto Comercial por ítem (con la diferencia respecto del Meta) y el tope de pago de
- * la orden de servicio según el avance de obra. Crea sus centros de costo (`E2E-TP-*`) y los elimina al final.
+ * la orden de servicio según el avance de obra (que desde el plan 14 solo rige las órdenes sin plan de pagos). Crea sus centros de costo (`E2E-TP-*`) y los elimina al final.
  */
 describe('Presupuesto Meta: Comercial por ítem y tope de pago por avance (e2e)', () => {
   let app: INestApplication<App>;
@@ -224,6 +224,12 @@ describe('Presupuesto Meta: Comercial por ítem y tope de pago por avance (e2e)'
       expect(docs.map((d) => [d.clase_documento, d.estado]).sort()).toEqual([['ORDEN_COMPRA', 'REGISTRADO'], ['ORDEN_SERVICIO', 'REGISTRADO']]);
       idOs = docs.find((d) => d.clase_documento === 'ORDEN_SERVICIO').id;
       idOc = docs.find((d) => d.clase_documento === 'ORDEN_COMPRA').id;
+
+      // Plan 14: la orden de servicio nace con su plan de pagos y no se programa hasta que el contrato tenga sus dos vistos.
+      const bloqueada = await programar(idOs, 10).expect(409);
+      expect(bloqueada.body.codigo).toBe('CONTRATO_SIN_VISTOS');
+      // Lo que sigue prueba el tope por avance, que rige las órdenes sin plan de pagos (las anteriores).
+      expect(await quitarPlanDePagos(db, cc)).toBe(1);
 
       // El detalle del documento trae lo que hace falta para imprimir la orden.
       const det = (await api().get(`/administracion/documentos-origen/${idOs}`).expect(200)).body;

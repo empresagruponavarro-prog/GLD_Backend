@@ -4,6 +4,7 @@ import { DB, type Database } from '../../../prisma/prisma.module.js';
 import { AlmacenSql, B, I, IN, T, TN, sqlTag, type Tx } from '../../almacen/shared/almacen-sql.js';
 import { InventarioLedger } from '../../almacen/shared/inventario-ledger.js';
 import { csv } from '../../almacen/shared/oc-saldos.js';
+import { exigirPaqueteDelCc } from '../../presupuestos/procura/shared/paquete-de-cc.js';
 import { validarSubfases } from '../../presupuestos/shared/subfase-presupuesto.js';
 import { bloquearRequerimiento, registrarEvento, validarTrabajador } from '../shared/requerimiento-eventos.js';
 import { avancePorRequerimiento } from '../shared/requerimiento-saldos.js';
@@ -24,6 +25,9 @@ const CABECERA_SPEC = {
   centro_costo: TN,
   id_fase: IN,
   fase: TN,
+  id_ppto_paquete: IN,
+  paquete_codigo: TN,
+  paquete: TN,
   id_solicitante: I,
   solicitante: TN,
   area: TN,
@@ -74,6 +78,7 @@ export class RequerimientoHandler {
     const tipo = query.tipo ?? '';
     const area = query.id_area ?? 0;
     const origen = query.origen ?? '';
+    const paquete = query.id_ppto_paquete ?? 0;
 
     const [count] = await q.rows<{ total: number }>({ total: I })`
       SELECT count(*)::int AS total FROM requerimiento r
@@ -81,6 +86,7 @@ export class RequerimientoHandler {
          AND (${tipo}::text = '' OR r.tipo = ${tipo}::text)
          AND (${origen}::text = '' OR r.origen::text = ${origen}::text)
          AND (${area}::int = 0 OR r.id_area = ${area}::int)
+         AND (${paquete}::int = 0 OR r.id_ppto_paquete = ${paquete}::int)
          AND (${estado}::text = '' OR r.estado = ${estado}::text)
          AND (${cc}::int = 0 OR r.id_centro_costo = ${cc}::int)
          AND (${sol}::int = 0 OR r.id_solicitante = ${sol}::int)
@@ -89,6 +95,7 @@ export class RequerimientoHandler {
     const rows = await q.rows<Record<string, unknown>>(CABECERA_SPEC)`
       SELECT r.id, r.numero::text AS numero, r.fecha::text AS fecha, r.fecha_requerida::text AS fecha_requerida,
              r.id_centro_costo, cc.centro_costo::text AS centro_costo, r.id_fase, f."FaseProyecto"::text AS fase,
+             r.id_ppto_paquete, pq.codigo::text AS paquete_codigo, pq.nombre::text AS paquete,
              r.id_solicitante, COALESCE(sa."NombreComercial", sa."Anexo")::text AS solicitante,
              r.area::text AS area, r.justificacion, r.estado::text AS estado,
              r.id_aprobador, COALESCE(ap."NombreComercial", ap."Anexo")::text AS aprobador,
@@ -103,6 +110,7 @@ export class RequerimientoHandler {
         FROM requerimiento r
         JOIN "CentroCostos" cc ON cc.id = r.id_centro_costo
         LEFT JOIN "ppto_Fases" f ON f.id = r.id_fase
+        LEFT JOIN ppto_paquete pq ON pq.id = r.id_ppto_paquete
         JOIN anexos sa ON sa.id = r.id_solicitante
         LEFT JOIN anexos ap ON ap.id = r.id_aprobador
         LEFT JOIN anexos be ON be.id = r.id_beneficiario
@@ -112,6 +120,7 @@ export class RequerimientoHandler {
          AND (${tipo}::text = '' OR r.tipo = ${tipo}::text)
          AND (${origen}::text = '' OR r.origen::text = ${origen}::text)
          AND (${area}::int = 0 OR r.id_area = ${area}::int)
+         AND (${paquete}::int = 0 OR r.id_ppto_paquete = ${paquete}::int)
          AND (${estado}::text = '' OR r.estado = ${estado}::text)
          AND (${cc}::int = 0 OR r.id_centro_costo = ${cc}::int)
          AND (${sol}::int = 0 OR r.id_solicitante = ${sol}::int)
@@ -129,6 +138,7 @@ export class RequerimientoHandler {
     const rows = await q.rows<Record<string, unknown>>(CABECERA_SPEC)`
       SELECT r.id, r.numero::text AS numero, r.fecha::text AS fecha, r.fecha_requerida::text AS fecha_requerida,
              r.id_centro_costo, cc.centro_costo::text AS centro_costo, r.id_fase, f."FaseProyecto"::text AS fase,
+             r.id_ppto_paquete, pq.codigo::text AS paquete_codigo, pq.nombre::text AS paquete,
              r.id_solicitante, COALESCE(sa."NombreComercial", sa."Anexo")::text AS solicitante,
              r.area::text AS area, r.justificacion, r.estado::text AS estado,
              r.id_aprobador, COALESCE(ap."NombreComercial", ap."Anexo")::text AS aprobador,
@@ -143,6 +153,7 @@ export class RequerimientoHandler {
         FROM requerimiento r
         JOIN "CentroCostos" cc ON cc.id = r.id_centro_costo
         LEFT JOIN "ppto_Fases" f ON f.id = r.id_fase
+        LEFT JOIN ppto_paquete pq ON pq.id = r.id_ppto_paquete
         JOIN anexos sa ON sa.id = r.id_solicitante
         LEFT JOIN anexos ap ON ap.id = r.id_aprobador
         LEFT JOIN anexos be ON be.id = r.id_beneficiario
@@ -163,6 +174,7 @@ export class RequerimientoHandler {
     const [row] = await q.rows<Record<string, unknown>>(CABECERA_SPEC)`
       SELECT r.id, r.numero::text AS numero, r.fecha::text AS fecha, r.fecha_requerida::text AS fecha_requerida,
              r.id_centro_costo, cc.centro_costo::text AS centro_costo, r.id_fase, f."FaseProyecto"::text AS fase,
+             r.id_ppto_paquete, pq.codigo::text AS paquete_codigo, pq.nombre::text AS paquete,
              r.id_solicitante, COALESCE(sa."NombreComercial", sa."Anexo")::text AS solicitante,
              r.area::text AS area, r.justificacion, r.estado::text AS estado,
              r.id_aprobador, COALESCE(ap."NombreComercial", ap."Anexo")::text AS aprobador,
@@ -177,6 +189,7 @@ export class RequerimientoHandler {
         FROM requerimiento r
         JOIN "CentroCostos" cc ON cc.id = r.id_centro_costo
         LEFT JOIN "ppto_Fases" f ON f.id = r.id_fase
+        LEFT JOIN ppto_paquete pq ON pq.id = r.id_ppto_paquete
         JOIN anexos sa ON sa.id = r.id_solicitante
         LEFT JOIN anexos ap ON ap.id = r.id_aprobador
         LEFT JOIN anexos be ON be.id = r.id_beneficiario
@@ -271,15 +284,16 @@ export class RequerimientoHandler {
     const id = await this.db.transaction(async (tx) => {
       const q = sqlTag(this.sql);
       const tipo = dto.tipo ?? 'COMPRA';
-      await this.validarCabecera(tx, dto.id_centro_costo, dto.id_fase, dto.id_solicitante);
+      await this.validarCabecera(tx, dto.id_centro_costo, dto.id_solicitante);
       await this.validarExtras(tx, dto.id_beneficiario, dto.id_area);
+      if (dto.id_ppto_paquete) await exigirPaqueteDelCc(this.sql, dto.id_ppto_paquete, dto.id_centro_costo, tx);
       await this.validarLineas(tx, dto.lineas, tipo, dto.id_beneficiario, dto.id_centro_costo);
       const numero = await this.ledger.siguienteNumero(tx, 'FUR');
       const [fur] = await q.rows<{ id: number }>({ id: I }, tx)`
-        INSERT INTO requerimiento (numero, fecha, fecha_requerida, id_centro_costo, id_fase, id_solicitante, area, justificacion,
+        INSERT INTO requerimiento (numero, fecha, fecha_requerida, id_centro_costo, id_ppto_paquete, id_solicitante, area, justificacion,
                                    tipo, id_beneficiario, id_area)
         VALUES (${numero}, ${dto.fecha}::date, NULLIF(${dto.fecha_requerida ?? ''}::text, '')::date, ${dto.id_centro_costo}::int,
-                NULLIF(${dto.id_fase ?? 0}::int, 0), ${dto.id_solicitante}::int, NULLIF(${dto.area ?? ''}::text, ''), ${dto.justificacion}::text,
+                NULLIF(${dto.id_ppto_paquete ?? 0}::int, 0), ${dto.id_solicitante}::int, NULLIF(${dto.area ?? ''}::text, ''), ${dto.justificacion}::text,
                 ${tipo}::text, NULLIF(${dto.id_beneficiario ?? 0}::int, 0), NULLIF(${dto.id_area ?? 0}::int, 0))
         RETURNING id`;
       await this.insertarLineas(tx, fur.id, dto.lineas);
@@ -297,13 +311,15 @@ export class RequerimientoHandler {
       if (!ESTADOS_EDITABLES.includes(actual.estado)) {
         throw new ConflictException(`Un requerimiento ${actual.estado} no se puede modificar (solo BORRADOR u OBSERVADO)`);
       }
-      await this.validarCabecera(
-        tx,
-        dto.id_centro_costo ?? actual.id_centro_costo,
-        dto.id_fase ?? actual.id_fase ?? undefined,
-        dto.id_solicitante,
-      );
+      const idCentroCosto = dto.id_centro_costo ?? actual.id_centro_costo;
+      await this.validarCabecera(tx, idCentroCosto, dto.id_solicitante);
       await this.validarExtras(tx, dto.id_beneficiario, dto.id_area);
+      // El paquete se comprueba cuando cambia (él o el centro de costo): uno que ya tenía y no se toca se conserva aunque su presupuesto
+      // se haya reemplazado por una versión nueva.
+      const idPaquete = dto.id_ppto_paquete !== undefined ? dto.id_ppto_paquete : actual.id_ppto_paquete;
+      if (idPaquete && (idPaquete !== actual.id_ppto_paquete || idCentroCosto !== actual.id_centro_costo)) {
+        await exigirPaqueteDelCc(this.sql, idPaquete, idCentroCosto, tx);
+      }
       if (dto.lineas) {
         const [cot] = await q.rows<{ n: number }>({ n: I }, tx)`
           SELECT count(*)::int AS n FROM cotizacion WHERE id_requerimiento = ${id}::int`;
@@ -330,7 +346,7 @@ export class RequerimientoHandler {
           fecha_requerida = CASE WHEN ${dto.fecha_requerida !== undefined}::boolean
                                  THEN NULLIF(${dto.fecha_requerida ?? ''}::text, '')::date ELSE fecha_requerida END,
           id_centro_costo = CASE WHEN ${dto.id_centro_costo !== undefined}::boolean THEN ${dto.id_centro_costo ?? 0}::int ELSE id_centro_costo END,
-          id_fase = CASE WHEN ${dto.id_fase !== undefined}::boolean THEN NULLIF(${dto.id_fase ?? 0}::int, 0) ELSE id_fase END,
+          id_ppto_paquete = CASE WHEN ${dto.id_ppto_paquete !== undefined}::boolean THEN NULLIF(${dto.id_ppto_paquete ?? 0}::int, 0) ELSE id_ppto_paquete END,
           id_solicitante = CASE WHEN ${dto.id_solicitante !== undefined}::boolean THEN ${dto.id_solicitante ?? 0}::int ELSE id_solicitante END,
           area = CASE WHEN ${dto.area !== undefined}::boolean THEN NULLIF(${dto.area ?? ''}::text, '') ELSE area END,
           justificacion = CASE WHEN ${dto.justificacion !== undefined}::boolean THEN ${dto.justificacion ?? ''}::text ELSE justificacion END
@@ -370,19 +386,10 @@ export class RequerimientoHandler {
     }));
   }
 
-  private async validarCabecera(
-    tx: Tx,
-    idCentroCosto: number,
-    idFase: number | undefined,
-    idSolicitante: number | undefined,
-  ): Promise<void> {
+  private async validarCabecera(tx: Tx, idCentroCosto: number, idSolicitante: number | undefined): Promise<void> {
     const q = sqlTag(this.sql);
     const [cc] = await q.rows<{ id: number }>({ id: I }, tx)`SELECT id FROM "CentroCostos" WHERE id = ${idCentroCosto}::int`;
     if (!cc) throw new BadRequestException(`Centro de costos ${idCentroCosto} no existe`);
-    if (idFase !== undefined) {
-      const [f] = await q.rows<{ id: number }>({ id: I }, tx)`SELECT id FROM "ppto_Fases" WHERE id = ${idFase}::int`;
-      if (!f) throw new BadRequestException(`Fase ${idFase} no existe`);
-    }
     if (idSolicitante !== undefined) await validarTrabajador(this.sql, tx, idSolicitante, 'id_solicitante');
   }
 

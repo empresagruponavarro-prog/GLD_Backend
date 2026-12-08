@@ -20,6 +20,7 @@ import { esAprobado, estadoPptoDeTexto, textoLegado, type EstadoPpto } from '../
 import { sincronizarPresupuestoCc } from '../aprobacion/sincronizar-cc.js';
 import { InventarioLedger } from '../../almacen/shared/inventario-ledger.js';
 import { hoyLima } from '../../operaciones-obra/shared/obra-shared.js';
+import { liquidar } from '../shared/liquidacion.js';
 import { agruparLineasFur, separarItemsPedidos, type LineaPedida } from './lineas-fur.js';
 import type { Modalidad } from '../procura/shared/paquetes.js';
 import { exigirPeriodoValido } from '../../proyectos-catalogos/periodo-fiscal/validar-periodo.js';
@@ -79,12 +80,12 @@ export class PresupuestoPrincipalHandler {
 
 const [centroCosto, detallesFases, historiales, todasCategorias, pptoFases, pptoFasesCat, dbCategorias, itemsPresupuesto] = await Promise.all([
       ppto.id_centro_costo ? this.db.orm.public.CentroCostos.first({ id: ppto.id_centro_costo }) : null,
-      this.db.orm.public.ppto_DetalleFases.where((d) => d.IdPresupuesto.eq(toVarchar(idPresupuesto))).all(),
+      this.db.orm.public.ppto_DetalleFases.orderBy((x) => x.id.asc()).where((d) => d.IdPresupuesto.eq(toVarchar(idPresupuesto))).all(),
       this.db.orm.public.ppto_Principal_Historial.where((h) => h.IdPresupuesto.eq(toVarchar(idPresupuesto))).all(),
-      this.db.orm.public.ppto_DetalleFasesCate.where((c) => c.IdPresupuesto.eq(toVarchar(idPresupuesto))).all(),
+      this.db.orm.public.ppto_DetalleFasesCate.orderBy((x) => x.id.asc()).where((c) => c.IdPresupuesto.eq(toVarchar(idPresupuesto))).all(),
       this.db.orm.public.ppto_Fases.all(),
       this.db.orm.public.ppto_FasesCategorias.all(), this.db.orm.public.categoria.all(),
-      this.db.orm.public.ppto_DetalleItems.where((i) => i.IdPresupuesto.eq(toVarchar(idPresupuesto))).all(),
+      this.db.orm.public.ppto_DetalleItems.orderBy((x) => x.id.asc()).where((i) => i.IdPresupuesto.eq(toVarchar(idPresupuesto))).all(),
     ]);
 
     const fasesMap = new Map(pptoFases.map(f => [f.IdpptoFase, f]));
@@ -142,7 +143,8 @@ const [centroCosto, detallesFases, historiales, todasCategorias, pptoFases, ppto
     // Autogenerar IdPresupuesto si no viene del frontend
     const idPresupuesto = ((dto.IdPresupuesto ?? '').trim()) || (await generateIdPresupuesto(this.db));
 
-    const { subTotal, igv, total, gastosGenerales, utilidad } = calculateAmounts(dto);
+    // Plan 14: al crear todavía no hay Meta propio, así que el costo directo del Meta es el Base.
+    const { subTotal, igv, total, gastosGenerales, utilidad } = liquidar(entradaLiquidacion(dto, dto.CostoDirecto ?? 0));
     const estado = estadoPermitido(dto.Estado, null);
 
     try {
@@ -166,6 +168,8 @@ const [centroCosto, detallesFases, historiales, todasCategorias, pptoFases, ppto
         UtiliPorcentaje: toDecimalString(dto.UtiliPorcentaje ?? 0),
         Utilidad: toDecimalString(utilidad),
         Viaticos: toDecimalString(dto.Viaticos ?? 0),
+        CajaChica: toDecimalString(dto.CajaChica ?? 0),
+        IncluyeIgv: dto.IncluyeIgv ?? true,
         DsctoComercial: toDecimalString(dto.DsctoComercial ?? 0),
         SubTotalSinIGV: toDecimalString(subTotal),
         IGV: toDecimalString(igv),
@@ -210,15 +214,20 @@ const [centroCosto, detallesFases, historiales, todasCategorias, pptoFases, ppto
 
     const merged = {
       CostoDirecto: dto.CostoDirecto ?? Number(current.CostoDirecto ?? 0),
-      GGPorcentaje: dto.GGPorcentaje ?? Number(current.GGPorcentaje ?? 0),
+      // Escribir un monto sin porcentaje deja de usar el porcentaje guardado.
+      GGPorcentaje: dto.GGPorcentaje ?? (dto.GastosGenerales !== undefined ? 0 : Number(current.GGPorcentaje ?? 0)),
       GastosGenerales: dto.GastosGenerales ?? Number(current.GastosGenerales ?? 0),
-      UtiliPorcentaje: dto.UtiliPorcentaje ?? Number(current.UtiliPorcentaje ?? 0),
+      UtiliPorcentaje: dto.UtiliPorcentaje ?? (dto.Utilidad !== undefined ? 0 : Number(current.UtiliPorcentaje ?? 0)),
       Utilidad: dto.Utilidad ?? Number(current.Utilidad ?? 0),
       Viaticos: dto.Viaticos ?? Number(current.Viaticos ?? 0),
+      CajaChica: dto.CajaChica ?? Number(current.CajaChica ?? 0),
+      IncluyeIgv: dto.IncluyeIgv ?? current.IncluyeIgv,
       DsctoComercial: dto.DsctoComercial ?? Number(current.DsctoComercial ?? 0),
     };
 
-    const { subTotal, igv, total, gastosGenerales, utilidad } = calculateAmounts(merged);
+    // Plan 14: la liquidación va sobre el Meta efectivo (el guardado; sin Meta, el Base que llega).
+    const costoMeta = current.CostoDirectoMeta != null ? Number(current.CostoDirectoMeta) : merged.CostoDirecto;
+    const { subTotal, igv, total, gastosGenerales, utilidad } = liquidar(entradaLiquidacion(merged, costoMeta));
     const estadoNuevo = dto.Estado !== undefined ? estadoPermitido(dto.Estado, current.estado_ppto as EstadoPpto) : undefined;
 
     const data: {
@@ -241,6 +250,8 @@ const [centroCosto, detallesFases, historiales, todasCategorias, pptoFases, ppto
       UtiliPorcentaje?: string;
       Utilidad?: string;
       Viaticos?: string;
+      CajaChica?: string;
+      IncluyeIgv?: boolean;
       DsctoComercial?: string;
       SubTotalSinIGV?: string;
       IGV?: string;
@@ -276,16 +287,21 @@ const [centroCosto, detallesFases, historiales, todasCategorias, pptoFases, ppto
     if (dto.Comentarios !== undefined) data.Comentarios = dto.Comentarios;
     if (dto.Usuario !== undefined) data.Usuario = toVarchar(dto.Usuario);
 
-    data.CostoDirecto = toDecimalString(merged.CostoDirecto);
-    data.GGPorcentaje = toDecimalString(merged.GGPorcentaje);
-    data.GastosGenerales = toDecimalString(gastosGenerales);
-    data.UtiliPorcentaje = toDecimalString(merged.UtiliPorcentaje);
-    data.Utilidad = toDecimalString(utilidad);
-    data.Viaticos = toDecimalString(merged.Viaticos);
-    data.DsctoComercial = toDecimalString(merged.DsctoComercial);
-    data.SubTotalSinIGV = toDecimalString(subTotal);
-    data.IGV = toDecimalString(igv);
-    data.Total = toDecimalString(total);
+    // Plan 14 (RC-05): un presupuesto aprobado conserva los importes con los que se presentó.
+    if (!esAprobado(current.estado_ppto)) {
+      data.CostoDirecto = toDecimalString(merged.CostoDirecto);
+      data.GGPorcentaje = toDecimalString(merged.GGPorcentaje);
+      data.GastosGenerales = toDecimalString(gastosGenerales);
+      data.UtiliPorcentaje = toDecimalString(merged.UtiliPorcentaje);
+      data.Utilidad = toDecimalString(utilidad);
+      data.Viaticos = toDecimalString(merged.Viaticos);
+      data.CajaChica = toDecimalString(merged.CajaChica);
+      data.IncluyeIgv = merged.IncluyeIgv;
+      data.DsctoComercial = toDecimalString(merged.DsctoComercial);
+      data.SubTotalSinIGV = toDecimalString(subTotal);
+      data.IGV = toDecimalString(igv);
+      data.Total = toDecimalString(total);
+    }
 
     try {
       const updated = await this.db.orm.public.ppto_Principal.where({ id }).update(data);
@@ -311,6 +327,15 @@ const [centroCosto, detallesFases, historiales, todasCategorias, pptoFases, ppto
       }
     }
     if (!ppto) throw new NotFoundException(`Presupuesto "${idOrCode}" no encontrado`);
+
+    // Plan 15: se comprueba antes de borrar nada; la llave del avance por paquete detendría el borrado a medias.
+    const paquetes = await this.db.orm.public.ppto_paquete.where({ id_presupuesto: ppto.id }).all();
+    const conAvance = paquetes.length
+      ? await this.db.orm.public.obra_paquete_semana.where((s) => s.id_paquete.in(paquetes.map((p) => p.id))).first()
+      : null;
+    if (conAvance) {
+      throw new ConflictException({ codigo: 'PAQUETE_CON_AVANCE', message: 'El presupuesto tiene paquetes con avance de obra registrado: no se puede eliminar' });
+    }
 
     const idPresupuesto = ppto.IdPresupuesto;
     if (idPresupuesto) {
@@ -348,10 +373,10 @@ const [centroCosto, detallesFases, historiales, todasCategorias, pptoFases, ppto
 
     const [cc, detallesFases, todasCategorias, pptoFases, itemsPresupuesto, todosProductos, todasUnidades, fursExistentes, paquetes] = await Promise.all([
       this.db.orm.public.CentroCostos.first({ id: ppto.id_centro_costo }),
-      this.db.orm.public.ppto_DetalleFases.where((d) => d.IdPresupuesto.eq(toVarchar(idPresupuesto))).all(),
-      this.db.orm.public.ppto_DetalleFasesCate.where((c) => c.IdPresupuesto.eq(toVarchar(idPresupuesto))).all(),
+      this.db.orm.public.ppto_DetalleFases.orderBy((x) => x.id.asc()).where((d) => d.IdPresupuesto.eq(toVarchar(idPresupuesto))).all(),
+      this.db.orm.public.ppto_DetalleFasesCate.orderBy((x) => x.id.asc()).where((c) => c.IdPresupuesto.eq(toVarchar(idPresupuesto))).all(),
       this.db.orm.public.ppto_Fases.all(),
-      this.db.orm.public.ppto_DetalleItems.where((i) => i.IdPresupuesto.eq(toVarchar(idPresupuesto))).all(),
+      this.db.orm.public.ppto_DetalleItems.orderBy((x) => x.id.asc()).where((i) => i.IdPresupuesto.eq(toVarchar(idPresupuesto))).all(),
       this.db.orm.public.producto.all(),
       this.db.orm.public.unidad_medida.all(),
       this.db.orm.public.requerimiento.where((r) => r.id_centro_costo.eq(ppto.id_centro_costo!)).all(),
@@ -627,35 +652,21 @@ function hasFilters(query: ListPresupuestoPrincipalQueryDto): boolean {
 }
 
 
-export function calculateAmounts(dto: {
-  CostoDirecto?: number;
-  GGPorcentaje?: number;
-  GastosGenerales?: number;
-  UtiliPorcentaje?: number;
-  Utilidad?: number;
-  Viaticos?: number;
-  DsctoComercial?: number;
-}) {
-  const cd = Number(dto.CostoDirecto ?? 0);
-  const ggPct = Number(dto.GGPorcentaje ?? 0);
-  const gg = dto.GastosGenerales !== undefined && dto.GastosGenerales > 0 ? Number(dto.GastosGenerales) : (cd * ggPct) / 100;
-  const utPct = Number(dto.UtiliPorcentaje ?? 0);
-  const ut = dto.Utilidad !== undefined && dto.Utilidad > 0 ? Number(dto.Utilidad) : (cd * utPct) / 100;
-  const viat = Number(dto.Viaticos ?? 0);
-  const dscto = Number(dto.DsctoComercial ?? 0);
-
-  const subTotal = Math.max(0, cd + gg + ut + viat - dscto);
-  const igv = subTotal * 0.18;
-  const total = subTotal + igv;
-
+/** Los importes del DTO en la forma que pide `liquidar`, sobre el costo directo del Meta. */
+function entradaLiquidacion(dto: UpdatePresupuestoPrincipalDto, costoDirecto: number) {
   return {
-    subTotal: Number(subTotal.toFixed(2)),
-    igv: Number(igv.toFixed(2)),
-    total: Number(total.toFixed(2)),
-    gastosGenerales: Number(gg.toFixed(2)),
-    utilidad: Number(ut.toFixed(2)),
+    costoDirecto,
+    ggPorcentaje: dto.GGPorcentaje,
+    gastosGenerales: dto.GastosGenerales,
+    utilidadPorcentaje: dto.UtiliPorcentaje,
+    utilidad: dto.Utilidad,
+    viaticos: dto.Viaticos,
+    cajaChica: dto.CajaChica,
+    descuento: dto.DsctoComercial,
+    incluyeIgv: dto.IncluyeIgv,
   };
 }
+
 /**
  * Estado con que se crea o se edita un presupuesto. Aprobar, entregar y liquidar tienen su propio camino
  * (`POST :id/aprobar` y el cierre de la obra): aquí solo se edita lo que todavía no está aprobado.

@@ -135,6 +135,26 @@ describe('Valorizaciones de contratistas (e2e)', () => {
     await api().post('/valorizaciones/contratos').send({ id_documento_origen: idOs }).expect(409);
   });
 
+  it('la vista previa del plan de pagos coincide con la matriz del contrato, con su detracción (plan 15, CF-02)', async () => {
+    const d = await detalle();
+    const previa = (
+      await api()
+        .post('/valorizaciones/plan-pagos/simular')
+        .send({
+          total: '10000',
+          id_proveedor: proveedor,
+          adelanto_porcentaje: String(d.contrato.adelanto_porcentaje),
+          garantia_porcentaje: String(d.contrato.garantia_porcentaje),
+          numero_valorizaciones: d.contrato.numero_valorizaciones,
+          meses_garantia: d.contrato.meses_garantia,
+        })
+        .expect(200)
+    ).body;
+    expect(num(previa.total)).toBe(11800);
+    expect(num(previa.cuotas[0].detraccion)).toBeGreaterThan(0);
+    expect(d.matriz.map(({ situacion: _s, id: _i, ...cuota }: Record<string, unknown>) => cuota)).toEqual(previa.cuotas);
+  });
+
   it('fija las condiciones: 15 % de adelanto, 10 % de garantía, 3 valorizaciones', async () => {
     const r = (await api().patch(`/valorizaciones/contratos/${idContrato}`).send({ adelanto_porcentaje: 15, garantia_porcentaje: 10, numero_valorizaciones: 3, meses_garantia: 3 }).expect(200)).body;
     expect(num(r.contrato.adelanto_porcentaje)).toBe(15);

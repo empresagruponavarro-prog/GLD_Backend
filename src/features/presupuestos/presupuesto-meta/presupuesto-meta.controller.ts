@@ -8,7 +8,7 @@ import {
   ApiParam,
   ApiTags,
 } from '@nestjs/swagger';
-import { Accion, Modulo } from '../../../platform/auth/decorators/permisos.decorator.js';
+import { Accion, Modulo, TambienDesde } from '../../../platform/auth/decorators/permisos.decorator.js';
 import { PartidaItemsResponseDto } from '../plantillas-items/plantillas-items.dto.js';
 import {
   AjusteMetaDto,
@@ -31,7 +31,7 @@ export class PresupuestoMetaController {
   @Get(':idOrCode/meta')
   @ApiOperation({
     summary: 'Presupuesto Meta: Base vs Meta de cada fase, subfase e ítem, con las diferencias',
-    description: 'El Meta de un ítem sin precio Meta propio vale su Base. La Liquidación Financiera (GG, utilidad, IGV, total) se calcula sobre el Base.',
+    description: 'El Meta de un ítem sin precio Meta propio vale su Base. La Liquidación Financiera (GG, utilidad, IGV, total) se calcula sobre el Meta (plan 14).',
   })
   @ApiParam({ name: 'idOrCode', description: 'ID numérico o código IdPresupuesto' })
   @ApiOkResponse({ type: PresupuestoMetaResponseDto })
@@ -41,6 +41,7 @@ export class PresupuestoMetaController {
   }
 
   @Get(':idOrCode/meta-adjudicado')
+  @TambienDesde('procura')
   @ApiOperation({
     summary: 'Presupuesto Meta vs Adjudicado (sin IGV): precio Meta de cada ítem frente al de la cotización ganadora',
     description: 'La diferencia compara solo lo ya adjudicado; lo que aún no tiene proveedor ganador se informa como pendiente.',

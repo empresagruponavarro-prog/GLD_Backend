@@ -88,11 +88,21 @@ export class CreateRequerimientoDto {
   @Min(1)
   id_centro_costo: number;
 
-  @ApiPropertyOptional({ example: 3, description: 'Fase del presupuesto (ppto_Fases.id)' })
+  @ApiPropertyOptional({ deprecated: true, description: 'Obsoleto (plan 15): se acepta y se ignora; el requerimiento se imputa a un paquete' })
   @IsOptional()
   @IsInt()
   @Min(1)
   id_fase?: number;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    type: Number,
+    description: 'Paquete (`ppto_paquete.id`) de un presupuesto aprobado del centro de costo. Al editar, `null` lo quita',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  id_ppto_paquete?: number | null;
 
   @ApiProperty({ description: 'Anexo tipo Trabajador que solicita' })
   @IsInt()
@@ -174,6 +184,12 @@ export class ListRequerimientoQueryDto extends PaginationQueryDto {
   @IsInt()
   id_area?: number;
 
+  @ApiPropertyOptional({ description: 'Solo los imputados a ese paquete' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  id_ppto_paquete?: number;
+
   @ApiPropertyOptional({ example: '2026-10-01' })
   @IsOptional()
   @Matches(FECHA_REGEX)
@@ -239,8 +255,11 @@ export class RequerimientoResponseDto {
   @ApiPropertyOptional() fecha_requerida: string | null;
   @ApiProperty() id_centro_costo: number;
   @ApiPropertyOptional() centro_costo: string | null;
-  @ApiPropertyOptional() id_fase: number | null;
+  @ApiPropertyOptional({ description: 'Solo en requerimientos anteriores o generados por fase desde el presupuesto' }) id_fase: number | null;
   @ApiPropertyOptional() fase: string | null;
+  @ApiPropertyOptional({ nullable: true, type: Number }) id_ppto_paquete: number | null;
+  @ApiPropertyOptional({ nullable: true, type: String, example: 'PQ-01' }) paquete_codigo: string | null;
+  @ApiPropertyOptional({ nullable: true, type: String, description: 'Nombre del paquete' }) paquete: string | null;
   @ApiProperty() id_solicitante: number;
   @ApiPropertyOptional() solicitante: string | null;
   @ApiPropertyOptional() area: string | null;

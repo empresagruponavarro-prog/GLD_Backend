@@ -38,6 +38,32 @@ export interface Montos {
   meta_con_igv: number;
 }
 
+/** Etapa del tablero de avance (plan 16, RN-18). `ADJUDICADO` solo cuando todo el paquete tiene sus órdenes. */
+export const ETAPAS_PAQUETE = ['SIN_COTIZAR', 'EN_COTIZACION', 'ADJUDICADO', 'NO_COTIZA'] as const;
+export type EtapaPaquete = (typeof ETAPAS_PAQUETE)[number];
+
+export interface Tramo {
+  paquetes: number;
+  meta_sin_igv: number;
+  meta_con_igv: number;
+}
+
+/**
+ * Tablero de avance (RN-18 a RN-20), sobre los paquetes con ítems. `cotiza` = `sin_cotizar` + `en_cotizacion` + `adjudicado`, al
+ * céntimo. Un paquete parcial se cuenta «en cotización», pero el Meta de sus ítems con orden suma en `adjudicado`.
+ */
+export interface Avance {
+  cotiza: Tramo;
+  sin_cotizar: Tramo;
+  en_cotizacion: Tramo;
+  adjudicado: Tramo;
+  /** Meta adjudicado sobre el Meta que se cotiza, truncado a un decimal: no llega a 100 mientras falte algo. */
+  porcentaje_monto: number;
+  porcentaje_paquetes: number;
+  /** Personal propio u otra área: no cuentan en el avance. */
+  no_cotiza: Tramo;
+}
+
 export interface FilaResumen extends Montos {
   id: number;
   codigo: string;
@@ -48,6 +74,7 @@ export interface FilaResumen extends Montos {
   cotizaciones: number;
   id_propuesta: number | null;
   estado: EstadoPaquete;
+  etapa: EtapaPaquete;
   /** Sin IGV, en soles: lo adjudicado y, en los ítems sin ganador, su Meta. `null` si ningún ítem tiene ganador. */
   adjudicado: number | null;
   /** Adjudicado − Meta (negativo = por debajo del Meta). */
@@ -59,6 +86,7 @@ export interface Resumen {
   paquetes: FilaResumen[];
   sin_paquete: Montos;
   totales: Montos & { adjudicado: number; diferencia: number };
+  avance: Avance;
   conciliacion: {
     meta_presupuesto: number;
     en_paquetes: number;
@@ -78,6 +106,50 @@ function montos(items: readonly ItemEntrada[]): Montos {
   return { items: items.filter((i) => i.cantidad > 0).length, meta_sin_igv: soles(meta), meta_con_igv: conIgv(meta) };
 }
 
+function etapaDe(estado: EstadoPaquete): EtapaPaquete {
+  if (estado === 'NO_COTIZA' || estado === 'SIN_COTIZAR' || estado === 'ADJUDICADO') return estado;
+  return 'EN_COTIZACION';
+}
+
+/** Porcentaje truncado a un decimal. */
+const porcentaje = (parte: number, total: number): number => (total > 0 ? Math.floor((parte * 1000) / total) / 10 : 0);
+
+function armarAvance(filas: readonly FilaResumen[], porPaquete: ReadonlyMap<number, ItemEntrada[]>): Avance {
+  const conItems = filas.filter((f) => f.items > 0);
+  const deEtapa = (etapa: EtapaPaquete) => conItems.filter((f) => f.etapa === etapa);
+  const cotizables = conItems.filter((f) => f.etapa !== 'NO_COTIZA');
+
+  let adjudicado = 0;
+  let enCotizacion = 0;
+  let sinCotizar = 0;
+  for (const f of cotizables) {
+    const meta = centimos(f.meta_sin_igv);
+    // En un paquete a medias, lo que ya tiene orden suma como adjudicado y el resto sigue en cotización.
+    const conOrden = f.etapa === 'ADJUDICADO' ? meta : sumar((porPaquete.get(f.id) ?? []).filter((i) => i.cubierto), (i) => i.totalMeta);
+    adjudicado += conOrden;
+    if (f.etapa === 'SIN_COTIZAR') sinCotizar += meta - conOrden;
+    else enCotizacion += meta - conOrden;
+  }
+  const total = adjudicado + enCotizacion + sinCotizar;
+
+  // El IGV de cada tramo se reparte sobre el acumulado, para que los tres sumen al céntimo el del total.
+  const igvAcumulado = (c: number): number => Math.round((c * (100 + IGV_PCT)) / 100);
+  const tramo = (paquetes: number, sin: number, con: number): Tramo => ({ paquetes, meta_sin_igv: soles(sin), meta_con_igv: soles(con) });
+  const conAdjudicado = igvAcumulado(adjudicado);
+  const conEnCurso = igvAcumulado(adjudicado + enCotizacion);
+  const noCotiza = sumar(deEtapa('NO_COTIZA'), (f) => f.meta_sin_igv);
+
+  return {
+    cotiza: tramo(cotizables.length, total, igvAcumulado(total)),
+    sin_cotizar: tramo(deEtapa('SIN_COTIZAR').length, sinCotizar, igvAcumulado(total) - conEnCurso),
+    en_cotizacion: tramo(deEtapa('EN_COTIZACION').length, enCotizacion, conEnCurso - conAdjudicado),
+    adjudicado: tramo(deEtapa('ADJUDICADO').length, adjudicado, conAdjudicado),
+    porcentaje_monto: porcentaje(adjudicado, total),
+    porcentaje_paquetes: porcentaje(deEtapa('ADJUDICADO').length, cotizables.length),
+    no_cotiza: tramo(deEtapa('NO_COTIZA').length, noCotiza, igvAcumulado(noCotiza)),
+  };
+}
+
 /** `metaPresupuesto` = Meta efectivo de la cabecera del presupuesto, para la conciliación. */
 export function armarResumen(paquetes: readonly PaqueteEntrada[], items: readonly ItemEntrada[], metaPresupuesto: number): Resumen {
   const ids = new Set(paquetes.map((p) => p.id));
@@ -95,6 +167,7 @@ export function armarResumen(paquetes: readonly PaqueteEntrada[], items: readonl
       const m = montos(suyos);
       const ganados = suyos.filter((i) => i.cantidad > 0 && i.adjudicado !== null);
       const adjudicado = ganados.length === 0 ? null : sumar(suyos, (i) => i.adjudicado ?? i.totalMeta);
+      const estado = estadoPaquete({ modalidad: p.modalidad, items: suyos, cotizaciones: p.cotizaciones, idPropuesta: p.idPropuesta });
       return {
         ...m,
         id: p.id,
@@ -105,7 +178,8 @@ export function armarResumen(paquetes: readonly PaqueteEntrada[], items: readonl
         id_categoria: p.idCategoria,
         cotizaciones: p.cotizaciones.length,
         id_propuesta: p.idPropuesta,
-        estado: estadoPaquete({ modalidad: p.modalidad, items: suyos, cotizaciones: p.cotizaciones, idPropuesta: p.idPropuesta }),
+        estado,
+        etapa: etapaDe(estado),
         adjudicado: adjudicado === null ? null : soles(adjudicado),
         diferencia: adjudicado === null ? null : soles(adjudicado - centimos(m.meta_sin_igv)),
         items_adjudicados: ganados.length,
@@ -120,6 +194,7 @@ export function armarResumen(paquetes: readonly PaqueteEntrada[], items: readonl
     paquetes: filas,
     sin_paquete: sinPaquete,
     totales: { ...total, adjudicado: soles(adjudicadoTotal), diferencia: soles(adjudicadoTotal - centimos(total.meta_sin_igv)) },
+    avance: armarAvance(filas, porPaquete),
     conciliacion: {
       meta_presupuesto: soles(centimos(metaPresupuesto)),
       en_paquetes: soles(enPaquetes),

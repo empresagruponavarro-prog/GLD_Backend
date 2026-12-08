@@ -105,6 +105,58 @@ describe('prorrateo de un paquete que cruza fases y subpartidas (CF-04)', () => 
   });
 });
 
+describe('avance de lo cotizado (plan 16)', () => {
+  const centimos = (n: number) => Math.round(n * 100);
+
+  it('al empezar, todo el Meta de PPTO-2026-356 está sin cotizar', () => {
+    const { avance } = armarResumen(paquetes, items, META);
+    expect(avance.cotiza).toEqual({ paquetes: 19, meta_sin_igv: 239150.65, meta_con_igv: 282197.77 });
+    expect(avance.sin_cotizar).toEqual(avance.cotiza);
+    expect(avance).toMatchObject({ porcentaje_monto: 0, porcentaje_paquetes: 0, adjudicado: { paquetes: 0, meta_sin_igv: 0, meta_con_igv: 0 } });
+  });
+
+  it('reparte por etapa y los tres tramos suman el total al céntimo; lo que no se cotiza queda aparte', () => {
+    const [adjudicado, cotizando, propio] = [idPaquete('CONS'), idPaquete('SANI'), idPaquete('EDMT')];
+    const conEstado = paquetes.map((p) => {
+      if (p.id === cotizando) return { ...p, cotizaciones: [{ id: 1, desactualizada: false }] };
+      return p.id === propio ? { ...p, modalidad: 'PERSONAL_PROPIO' as const } : p;
+    });
+    const { avance, paquetes: filas } = armarResumen(
+      conEstado,
+      items.map((i) => (i.idPaquete === adjudicado ? { ...i, cubierto: true } : i)),
+      META,
+    );
+    expect(filas.find((f) => f.id === adjudicado)?.etapa).toBe('ADJUDICADO');
+    expect(filas.find((f) => f.id === cotizando)?.etapa).toBe('EN_COTIZACION');
+    expect(filas.find((f) => f.id === propio)?.etapa).toBe('NO_COTIZA');
+    expect(avance.cotiza).toMatchObject({ paquetes: 18, meta_sin_igv: 233270.65 });
+    expect(avance.no_cotiza).toMatchObject({ paquetes: 1, meta_sin_igv: 5880 });
+    expect(avance.adjudicado).toMatchObject({ paquetes: 1, meta_sin_igv: 49115.27 });
+    expect(avance.en_cotizacion).toMatchObject({ paquetes: 1, meta_sin_igv: 4459.17 });
+    expect(avance.sin_cotizar.paquetes).toBe(16);
+    for (const campo of ['meta_sin_igv', 'meta_con_igv'] as const) {
+      const suma = [avance.sin_cotizar, avance.en_cotizacion, avance.adjudicado].reduce((s, t) => s + centimos(t[campo]), 0);
+      expect(suma).toBe(centimos(avance.cotiza[campo]));
+    }
+    expect(avance.porcentaje_monto).toBe(21);
+    expect(avance.porcentaje_paquetes).toBe(5.5);
+  });
+
+  it('un paquete parcial se cuenta en cotización y su parte con orden suma como adjudicada', () => {
+    const base: PaqueteEntrada = { id: 1, codigo: 'PQ-01', nombre: 'CIVIL', orden: 1, modalidad: 'COTIZA', observacion: null, idCategoria: 1, idPropuesta: null, cotizaciones: [] };
+    const item = (id: number, totalMeta: number, cubierto: boolean): ItemEntrada => ({ id, idPaquete: 1, cantidad: 1, totalMeta, cubierto, adjudicado: null });
+    const { avance } = armarResumen([base, { ...base, id: 2, codigo: 'PQ-02', orden: 2 }], [item(1, 99.99, true), item(2, 0.01, false)], 100);
+    // El paquete vacío no cuenta; con 99,99 de 100 no se llega a 100 %.
+    expect(avance).toMatchObject({
+      cotiza: { paquetes: 1, meta_sin_igv: 100 },
+      en_cotizacion: { paquetes: 1, meta_sin_igv: 0.01 },
+      adjudicado: { paquetes: 0, meta_sin_igv: 99.99 },
+      porcentaje_monto: 99.9,
+      porcentaje_paquetes: 0,
+    });
+  });
+});
+
 describe('estado y adjudicado por paquete', () => {
   const base: PaqueteEntrada = { id: 1, codigo: 'PQ-01', nombre: 'CIVIL', orden: 1, modalidad: 'COTIZA', observacion: null, idCategoria: 1, idPropuesta: null, cotizaciones: [] };
   const item = (id: number, totalMeta: number, adjudicado: number | null, cubierto = false): ItemEntrada => ({ id, idPaquete: 1, cantidad: 1, totalMeta, cubierto, adjudicado });

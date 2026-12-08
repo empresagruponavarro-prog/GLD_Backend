@@ -1,0 +1,203 @@
+[
+  {
+    "id": "table.ppto_paquete_reversion",
+    "label": "Create table \"ppto_paquete_reversion\"",
+    "summary": "Creates table \"ppto_paquete_reversion\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "ppto_paquete_reversion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"ppto_paquete_reversion\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ppto_paquete_reversion\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"ppto_paquete_reversion\"",
+        "sql": "CREATE TABLE \"public\".\"ppto_paquete_reversion\" (\n  \"adjudicado\" numeric NOT NULL,\n  \"cotizaciones\" json NOT NULL,\n  \"creado_en\" timestamptz DEFAULT (now()) NOT NULL,\n  \"documentos\" json NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"id_paquete\" int4,\n  \"id_presupuesto\" int4 NOT NULL,\n  \"motivo\" text NOT NULL,\n  \"paquete\" character varying(140) NOT NULL,\n  \"revisado_en\" timestamptz,\n  \"revisado_por\" character varying(255),\n  \"usuario\" character varying(255) NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"ppto_paquete_reversion\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ppto_paquete_reversion\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.ppto_paquete_reversion.ppto_paquete_reversion_id_paquete_idx_8ad43c5c",
+    "label": "Create index \"ppto_paquete_reversion_id_paquete_idx_8ad43c5c\" on \"ppto_paquete_reversion\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ppto_paquete_reversion_id_paquete_idx_8ad43c5c",
+        "table": "ppto_paquete_reversion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ppto_paquete_reversion_id_paquete_idx_8ad43c5c\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ppto_paquete_reversion_id_paquete_idx_8ad43c5c\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ppto_paquete_reversion_id_paquete_idx_8ad43c5c\"",
+        "sql": "CREATE INDEX \"ppto_paquete_reversion_id_paquete_idx_8ad43c5c\" ON \"public\".\"ppto_paquete_reversion\" (\"id_paquete\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ppto_paquete_reversion_id_paquete_idx_8ad43c5c\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ppto_paquete_reversion_id_paquete_idx_8ad43c5c\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.ppto_paquete_reversion.ppto_paquete_reversion_id_presupuesto_idx_c44c4c50",
+    "label": "Create index \"ppto_paquete_reversion_id_presupuesto_idx_c44c4c50\" on \"ppto_paquete_reversion\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ppto_paquete_reversion_id_presupuesto_idx_c44c4c50",
+        "table": "ppto_paquete_reversion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ppto_paquete_reversion_id_presupuesto_idx_c44c4c50\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ppto_paquete_reversion_id_presupuesto_idx_c44c4c50\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ppto_paquete_reversion_id_presupuesto_idx_c44c4c50\"",
+        "sql": "CREATE INDEX \"ppto_paquete_reversion_id_presupuesto_idx_c44c4c50\" ON \"public\".\"ppto_paquete_reversion\" (\"id_presupuesto\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ppto_paquete_reversion_id_presupuesto_idx_c44c4c50\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ppto_paquete_reversion_id_presupuesto_idx_c44c4c50\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.ppto_paquete_reversion.ppto_paquete_reversion_id_presupuesto_fkey",
+    "label": "Add foreign key \"ppto_paquete_reversion_id_presupuesto_fkey\" on \"ppto_paquete_reversion\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "ppto_paquete_reversion_id_presupuesto_fkey",
+        "table": "ppto_paquete_reversion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"ppto_paquete_reversion_id_presupuesto_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ppto_paquete_reversion_id_presupuesto_fkey",
+          "public",
+          "\"public\".\"ppto_paquete_reversion\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"ppto_paquete_reversion_id_presupuesto_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"ppto_paquete_reversion\"\nADD CONSTRAINT \"ppto_paquete_reversion_id_presupuesto_fkey\"\nFOREIGN KEY (\"id_presupuesto\")\nREFERENCES \"public\".\"ppto_Principal\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"ppto_paquete_reversion_id_presupuesto_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ppto_paquete_reversion_id_presupuesto_fkey",
+          "public",
+          "\"public\".\"ppto_paquete_reversion\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.ppto_paquete_reversion.ppto_paquete_reversion_id_paquete_fkey",
+    "label": "Add foreign key \"ppto_paquete_reversion_id_paquete_fkey\" on \"ppto_paquete_reversion\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "ppto_paquete_reversion_id_paquete_fkey",
+        "table": "ppto_paquete_reversion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"ppto_paquete_reversion_id_paquete_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ppto_paquete_reversion_id_paquete_fkey",
+          "public",
+          "\"public\".\"ppto_paquete_reversion\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"ppto_paquete_reversion_id_paquete_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"ppto_paquete_reversion\"\nADD CONSTRAINT \"ppto_paquete_reversion_id_paquete_fkey\"\nFOREIGN KEY (\"id_paquete\")\nREFERENCES \"public\".\"ppto_paquete\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"ppto_paquete_reversion_id_paquete_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ppto_paquete_reversion_id_paquete_fkey",
+          "public",
+          "\"public\".\"ppto_paquete_reversion\""
+        ]
+      }
+    ]
+  }
+]

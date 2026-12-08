@@ -14,7 +14,6 @@ import { subpartidasConAvance } from '../../operaciones-obra/partidas/partidas.h
 import { capturarEstructura } from '../../operaciones-obra/shared/capturar-estructura.js';
 import { registrarEvento } from '../../operaciones-obra/shared/control-avance/registrar-evento.js';
 import { hoyLima, readDateOnly } from '../../operaciones-obra/shared/obra-shared.js';
-import { calculateAmounts } from '../presupuesto-principal/presupuesto-principal.handler.js';
 import type {
   AprobarPresupuestoResponseDto,
   BloqueoAprobacionDto,
@@ -29,6 +28,7 @@ import { conflictosPorOrigen } from '../compromisos/cobertura-origen.js';
 import { ConciliarCompromisosService } from '../compromisos/conciliar-compromisos.service.js';
 import { bloquearPresupuesto } from '../cotizaciones-ppto/contexto-ppto.js';
 import { copiarPaquetes, copiarPropuestas, generarPaquetes } from '../procura/generar-paquetes.js';
+import { recalcularLiquidacion } from '../shared/recalcular-liquidacion.js';
 import { recalcularMeta } from '../shared/recalcular-meta.js';
 import { ESTADOS_EDITABLES, esAdicional, esAprobado, textoLegado, type EstadoPpto } from './estados.js';
 import { sincronizarPresupuestoCc } from './sincronizar-cc.js';
@@ -422,6 +422,8 @@ export class AprobacionPresupuestoHandler {
           UtiliPorcentaje: origen.UtiliPorcentaje,
           Utilidad: origen.Utilidad,
           Viaticos: origen.Viaticos,
+          CajaChica: origen.CajaChica,
+          IncluyeIgv: origen.IncluyeIgv,
           DsctoComercial: origen.DsctoComercial,
           SubTotalSinIGV: origen.SubTotalSinIGV,
           IGV: origen.IGV,
@@ -523,6 +525,9 @@ export class AprobacionPresupuestoHandler {
         const copiado = await this.copiarCotizaciones(tx, origen.id, String(previo.IdPresupuesto), nuevo.id, faseNuevaPorId, nuevaCat, itemNuevoPorId, paqueteNuevo, usuario ?? 'SISTEMA');
         await copiarPropuestas(this.sql, tx, paqueteNuevo, copiado.cotizacionNueva);
 
+        // Plan 14: la versión nueva es editable, así que su liquidación va sobre el Meta (la copiada pudo calcularse sobre el Base).
+        await recalcularLiquidacion(this.sql, tx, codigo);
+
         await sincronizarPresupuestoCc(orm, idCc);
         return {
           id: nuevo.id,
@@ -575,15 +580,17 @@ export class AprobacionPresupuestoHandler {
       // La subpartida viaja a la suya en la versión nueva; las cotizaciones antiguas por ítem no tienen (nula).
       const subpartidaNueva = c.id_detalle_categoria === null ? null : (subpartidas.get(c.id_detalle_categoria) ?? null);
       if (c.id_detalle_categoria !== null && subpartidaNueva === null) continue;
-      const numero = await this.ledger.siguienteNumero(tx, 'COT');
+      const numero = await this.ledger.siguienteNumeroAnual(tx, 'COT');
       const [nueva] = await q.rows<{ id: number }>({ id: I }, tx)`
         INSERT INTO ppto_cotizacion (numero, id_presupuesto, id_detalle_fase, id_detalle_categoria, id_paquete, total_global, prorrateada, id_proveedor, fecha,
                                      referencia, moneda_id, moneda_simbolo, incluye_igv, afecto_igv, forma_pago, dias_credito, adelanto_porcentaje,
-                                     medio_pago, plazo_entrega_dias, validez_dias, garantia, condiciones, archivo_url, registrado_por)
+                                     medio_pago, plazo_entrega_dias, validez_dias, garantia, condiciones, archivo_url, registrado_por,
+                                     garantia_porcentaje, numero_valorizaciones, meses_garantia)
         SELECT ${numero}::text, ${idNuevo}::int, NULLIF(${faseNueva ?? 0}::int, 0), NULLIF(${subpartidaNueva ?? 0}::int, 0),
                NULLIF(${paqueteCopia ?? 0}::int, 0), total_global, prorrateada, id_proveedor, fecha,
                referencia, moneda_id, moneda_simbolo, incluye_igv, afecto_igv, forma_pago, dias_credito, adelanto_porcentaje, medio_pago,
-               plazo_entrega_dias, validez_dias, garantia, condiciones, archivo_url, ${usuario}::text
+               plazo_entrega_dias, validez_dias, garantia, condiciones, archivo_url, ${usuario}::text,
+               garantia_porcentaje, numero_valorizaciones, meses_garantia
           FROM ppto_cotizacion WHERE id = ${c.id}::int
         RETURNING id`;
       cotizaciones += 1;
@@ -622,9 +629,8 @@ export class AprobacionPresupuestoHandler {
   }
 
   /**
-   * Deja los costos de acuerdo con los ítems: la categoría es la suma de sus ítems, la fase la suma de sus categorías y
-   * la cabecera la suma de sus fases. Los gastos generales y la utilidad se recalculan desde su porcentaje; sin
-   * porcentaje queda el monto fijo. Una fase sin categorías conserva su monto (la validación no la deja aprobar).
+   * Deja los costos Base de acuerdo con los ítems: la categoría es la suma de sus ítems, la fase la suma de sus categorías
+   * y la cabecera la suma de sus fases. Una fase sin categorías conserva su monto (la validación no la deja aprobar).
    * Devuelve el costo directo del presupuesto.
    */
   private async recalcularCostos(
@@ -652,25 +658,8 @@ export class AprobacionPresupuestoHandler {
     }
     costoPresupuesto = redondear2(costoPresupuesto);
 
-    const ggPct = Number(ppto.GGPorcentaje ?? 0);
-    const utPct = Number(ppto.UtiliPorcentaje ?? 0);
-    const montos = calculateAmounts({
-      CostoDirecto: costoPresupuesto,
-      GGPorcentaje: ggPct,
-      GastosGenerales: ggPct > 0 ? undefined : Number(ppto.GastosGenerales ?? 0),
-      UtiliPorcentaje: utPct,
-      Utilidad: utPct > 0 ? undefined : Number(ppto.Utilidad ?? 0),
-      Viaticos: Number(ppto.Viaticos ?? 0),
-      DsctoComercial: Number(ppto.DsctoComercial ?? 0),
-    });
-    await orm.ppto_Principal.where({ id: ppto.id }).update({
-      CostoDirecto: toDecimalString(costoPresupuesto),
-      GastosGenerales: toDecimalString(montos.gastosGenerales),
-      Utilidad: toDecimalString(montos.utilidad),
-      SubTotalSinIGV: toDecimalString(montos.subTotal),
-      IGV: toDecimalString(montos.igv),
-      Total: toDecimalString(montos.total),
-    });
+    // La liquidación (GG, utilidad, IGV, total) la rehace `recalcularMeta`, que va justo después: se calcula sobre el Meta (plan 14).
+    await orm.ppto_Principal.where({ id: ppto.id }).update({ CostoDirecto: toDecimalString(costoPresupuesto) });
     return costoPresupuesto;
   }
 

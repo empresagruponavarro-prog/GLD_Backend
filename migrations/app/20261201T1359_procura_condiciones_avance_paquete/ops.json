@@ -1,0 +1,649 @@
+[
+  {
+    "id": "table.obra_paquete_semana",
+    "label": "Create table \"obra_paquete_semana\"",
+    "summary": "Creates table \"obra_paquete_semana\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "obra_paquete_semana"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"obra_paquete_semana\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"obra_paquete_semana\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"obra_paquete_semana\"",
+        "sql": "CREATE TABLE \"public\".\"obra_paquete_semana\" (\n  \"avance\" numeric,\n  \"id\" SERIAL NOT NULL,\n  \"id_centro_costo\" int4 NOT NULL,\n  \"id_paquete\" int4 NOT NULL,\n  \"numero_semana\" int4 NOT NULL,\n  \"registrado_en\" timestamptz,\n  \"registrado_por\" character varying(255),\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"obra_paquete_semana\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"obra_paquete_semana\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.cotizacion.garantia_porcentaje",
+    "label": "Add column \"garantia_porcentaje\" to \"cotizacion\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "garantia_porcentaje",
+        "table": "cotizacion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"garantia_porcentaje\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "cotizacion",
+          "garantia_porcentaje"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"garantia_porcentaje\"",
+        "sql": "ALTER TABLE \"public\".\"cotizacion\" ADD COLUMN \"garantia_porcentaje\" numeric"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"garantia_porcentaje\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "cotizacion",
+          "garantia_porcentaje"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.cotizacion.meses_garantia",
+    "label": "Add column \"meses_garantia\" to \"cotizacion\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "meses_garantia",
+        "table": "cotizacion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"meses_garantia\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "cotizacion",
+          "meses_garantia"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"meses_garantia\"",
+        "sql": "ALTER TABLE \"public\".\"cotizacion\" ADD COLUMN \"meses_garantia\" int4"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"meses_garantia\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "cotizacion",
+          "meses_garantia"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.cotizacion.numero_valorizaciones",
+    "label": "Add column \"numero_valorizaciones\" to \"cotizacion\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "numero_valorizaciones",
+        "table": "cotizacion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"numero_valorizaciones\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "cotizacion",
+          "numero_valorizaciones"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"numero_valorizaciones\"",
+        "sql": "ALTER TABLE \"public\".\"cotizacion\" ADD COLUMN \"numero_valorizaciones\" int4"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"numero_valorizaciones\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "cotizacion",
+          "numero_valorizaciones"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.documentosOrigen.id_ppto_paquete",
+    "label": "Add column \"id_ppto_paquete\" to \"documentosOrigen\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "id_ppto_paquete",
+        "table": "documentosOrigen"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"id_ppto_paquete\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "documentosOrigen",
+          "id_ppto_paquete"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"id_ppto_paquete\"",
+        "sql": "ALTER TABLE \"public\".\"documentosOrigen\" ADD COLUMN \"id_ppto_paquete\" int4"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"id_ppto_paquete\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "documentosOrigen",
+          "id_ppto_paquete"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.ppto_cotizacion.garantia_porcentaje",
+    "label": "Add column \"garantia_porcentaje\" to \"ppto_cotizacion\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "garantia_porcentaje",
+        "table": "ppto_cotizacion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"garantia_porcentaje\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ppto_cotizacion",
+          "garantia_porcentaje"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"garantia_porcentaje\"",
+        "sql": "ALTER TABLE \"public\".\"ppto_cotizacion\" ADD COLUMN \"garantia_porcentaje\" numeric"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"garantia_porcentaje\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ppto_cotizacion",
+          "garantia_porcentaje"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.ppto_cotizacion.meses_garantia",
+    "label": "Add column \"meses_garantia\" to \"ppto_cotizacion\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "meses_garantia",
+        "table": "ppto_cotizacion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"meses_garantia\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ppto_cotizacion",
+          "meses_garantia"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"meses_garantia\"",
+        "sql": "ALTER TABLE \"public\".\"ppto_cotizacion\" ADD COLUMN \"meses_garantia\" int4"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"meses_garantia\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ppto_cotizacion",
+          "meses_garantia"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.ppto_cotizacion.numero_valorizaciones",
+    "label": "Add column \"numero_valorizaciones\" to \"ppto_cotizacion\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "numero_valorizaciones",
+        "table": "ppto_cotizacion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"numero_valorizaciones\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ppto_cotizacion",
+          "numero_valorizaciones"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"numero_valorizaciones\"",
+        "sql": "ALTER TABLE \"public\".\"ppto_cotizacion\" ADD COLUMN \"numero_valorizaciones\" int4"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"numero_valorizaciones\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ppto_cotizacion",
+          "numero_valorizaciones"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.obra_paquete_semana.obra_paquete_semana_id_paquete_numero_semana_key",
+    "label": "Add unique constraint on \"obra_paquete_semana\" (id_paquete, numero_semana)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "obra_paquete_semana_id_paquete_numero_semana_key",
+        "table": "obra_paquete_semana"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"obra_paquete_semana_id_paquete_numero_semana_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_paquete_semana_id_paquete_numero_semana_key",
+          "public",
+          "\"public\".\"obra_paquete_semana\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"obra_paquete_semana_id_paquete_numero_semana_key\"",
+        "sql": "ALTER TABLE \"public\".\"obra_paquete_semana\" ADD CONSTRAINT \"obra_paquete_semana_id_paquete_numero_semana_key\" UNIQUE (\"id_paquete\", \"numero_semana\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"obra_paquete_semana_id_paquete_numero_semana_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_paquete_semana_id_paquete_numero_semana_key",
+          "public",
+          "\"public\".\"obra_paquete_semana\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.documentosOrigen.documentosOrigen_id_ppto_paquete_idx_0712a876",
+    "label": "Create index \"documentosOrigen_id_ppto_paquete_idx_0712a876\" on \"documentosOrigen\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "documentosOrigen_id_ppto_paquete_idx_0712a876",
+        "table": "documentosOrigen"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"documentosOrigen_id_ppto_paquete_idx_0712a876\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"documentosOrigen_id_ppto_paquete_idx_0712a876\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"documentosOrigen_id_ppto_paquete_idx_0712a876\"",
+        "sql": "CREATE INDEX \"documentosOrigen_id_ppto_paquete_idx_0712a876\" ON \"public\".\"documentosOrigen\" (\"id_ppto_paquete\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"documentosOrigen_id_ppto_paquete_idx_0712a876\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"documentosOrigen_id_ppto_paquete_idx_0712a876\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.obra_paquete_semana.obra_paquete_semana_id_centro_costo_idx_8c84570b",
+    "label": "Create index \"obra_paquete_semana_id_centro_costo_idx_8c84570b\" on \"obra_paquete_semana\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "obra_paquete_semana_id_centro_costo_idx_8c84570b",
+        "table": "obra_paquete_semana"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"obra_paquete_semana_id_centro_costo_idx_8c84570b\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"obra_paquete_semana_id_centro_costo_idx_8c84570b\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"obra_paquete_semana_id_centro_costo_idx_8c84570b\"",
+        "sql": "CREATE INDEX \"obra_paquete_semana_id_centro_costo_idx_8c84570b\" ON \"public\".\"obra_paquete_semana\" (\"id_centro_costo\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"obra_paquete_semana_id_centro_costo_idx_8c84570b\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"obra_paquete_semana_id_centro_costo_idx_8c84570b\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.obra_paquete_semana.obra_paquete_semana_id_paquete_idx_8ad43c5c",
+    "label": "Create index \"obra_paquete_semana_id_paquete_idx_8ad43c5c\" on \"obra_paquete_semana\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "obra_paquete_semana_id_paquete_idx_8ad43c5c",
+        "table": "obra_paquete_semana"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"obra_paquete_semana_id_paquete_idx_8ad43c5c\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"obra_paquete_semana_id_paquete_idx_8ad43c5c\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"obra_paquete_semana_id_paquete_idx_8ad43c5c\"",
+        "sql": "CREATE INDEX \"obra_paquete_semana_id_paquete_idx_8ad43c5c\" ON \"public\".\"obra_paquete_semana\" (\"id_paquete\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"obra_paquete_semana_id_paquete_idx_8ad43c5c\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"obra_paquete_semana_id_paquete_idx_8ad43c5c\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.documentosOrigen.documentosOrigen_id_ppto_paquete_fkey",
+    "label": "Add foreign key \"documentosOrigen_id_ppto_paquete_fkey\" on \"documentosOrigen\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "documentosOrigen_id_ppto_paquete_fkey",
+        "table": "documentosOrigen"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"documentosOrigen_id_ppto_paquete_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "documentosOrigen_id_ppto_paquete_fkey",
+          "public",
+          "\"public\".\"documentosOrigen\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"documentosOrigen_id_ppto_paquete_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"documentosOrigen\"\nADD CONSTRAINT \"documentosOrigen_id_ppto_paquete_fkey\"\nFOREIGN KEY (\"id_ppto_paquete\")\nREFERENCES \"public\".\"ppto_paquete\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"documentosOrigen_id_ppto_paquete_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "documentosOrigen_id_ppto_paquete_fkey",
+          "public",
+          "\"public\".\"documentosOrigen\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.obra_paquete_semana.obra_paquete_semana_id_centro_costo_fkey",
+    "label": "Add foreign key \"obra_paquete_semana_id_centro_costo_fkey\" on \"obra_paquete_semana\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "obra_paquete_semana_id_centro_costo_fkey",
+        "table": "obra_paquete_semana"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"obra_paquete_semana_id_centro_costo_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_paquete_semana_id_centro_costo_fkey",
+          "public",
+          "\"public\".\"obra_paquete_semana\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"obra_paquete_semana_id_centro_costo_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"obra_paquete_semana\"\nADD CONSTRAINT \"obra_paquete_semana_id_centro_costo_fkey\"\nFOREIGN KEY (\"id_centro_costo\")\nREFERENCES \"public\".\"CentroCostos\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"obra_paquete_semana_id_centro_costo_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_paquete_semana_id_centro_costo_fkey",
+          "public",
+          "\"public\".\"obra_paquete_semana\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.obra_paquete_semana.obra_paquete_semana_id_paquete_fkey",
+    "label": "Add foreign key \"obra_paquete_semana_id_paquete_fkey\" on \"obra_paquete_semana\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "obra_paquete_semana_id_paquete_fkey",
+        "table": "obra_paquete_semana"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"obra_paquete_semana_id_paquete_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_paquete_semana_id_paquete_fkey",
+          "public",
+          "\"public\".\"obra_paquete_semana\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"obra_paquete_semana_id_paquete_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"obra_paquete_semana\"\nADD CONSTRAINT \"obra_paquete_semana_id_paquete_fkey\"\nFOREIGN KEY (\"id_paquete\")\nREFERENCES \"public\".\"ppto_paquete\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"obra_paquete_semana_id_paquete_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_paquete_semana_id_paquete_fkey",
+          "public",
+          "\"public\".\"obra_paquete_semana\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "data.procura-condiciones.documentos-paquete",
+    "label": "Los documentos de origen toman el paquete de su FUR",
+    "summary": "documentosOrigen.id_ppto_paquete desde requerimiento.id_ppto_paquete",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "documentosOrigen"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "documentos sin paquete cuyo FUR sí lo tiene",
+        "sql": "UPDATE \"public\".\"documentosOrigen\" d\n                     SET \"id_ppto_paquete\" = r.\"id_ppto_paquete\"\n                    FROM \"public\".\"requerimiento\" r\n                   WHERE r.\"id\" = d.\"id_requerimiento\" AND r.\"id_ppto_paquete\" IS NOT NULL AND d.\"id_ppto_paquete\" IS NULL",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "ningún documento con FUR con paquete queda sin paquete",
+        "sql": "SELECT NOT EXISTS (\n                    SELECT 1 FROM \"public\".\"documentosOrigen\" d JOIN \"public\".\"requerimiento\" r ON r.\"id\" = d.\"id_requerimiento\"\n                     WHERE r.\"id_ppto_paquete\" IS NOT NULL AND d.\"id_ppto_paquete\" IS NULL\n                  ) AS \"result\"",
+        "params": []
+      }
+    ]
+  }
+]

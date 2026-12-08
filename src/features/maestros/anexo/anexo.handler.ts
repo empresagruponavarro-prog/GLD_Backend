@@ -61,8 +61,9 @@ export class AnexoHandler {
       ? base.where((t) =>
           and(
             ...(query.tipoAnexo ? [t.tipoAnexo.eq(query.tipoAnexo)] : []),
-            ...(!query.tipoAnexo && query.sinTrabajadores
-              ? [t.tipoAnexo.in([TipoAnexo.Proveedor, TipoAnexo.Cliente])]
+            ...(!query.tipoAnexo && query.sinTipo ? [t.tipoAnexo.isNull()] : []),
+            ...(!query.tipoAnexo && !query.sinTipo && query.sinTrabajadores
+              ? [or(t.tipoAnexo.in([TipoAnexo.Proveedor, TipoAnexo.Cliente]), t.tipoAnexo.isNull())]
               : []),
             ...(query.AnexoEspecialidadId !== undefined
               ? [t.AnexoEspecialidadId.eq(query.AnexoEspecialidadId)]
@@ -185,6 +186,7 @@ function hasFilters(query: ListAnexoQueryDto): boolean {
     query.Anexo !== undefined ||
     query.NombreComercial !== undefined ||
     query.estado !== undefined ||
-    query.sinTrabajadores === true
+    query.sinTrabajadores === true ||
+    query.sinTipo === true
   );
 }

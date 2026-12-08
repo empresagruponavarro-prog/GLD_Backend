@@ -1,4 +1,4 @@
-import { armarAdjudicado, armarAdjudicadoPorPaquete, importes, type FilaAdjudicado, type PaqueteDelAdjudicado } from './adjudicado.js';
+import { armarAdjudicado, armarAdjudicadoPorPaquete, importes, situacionAdjudicado, type FilaAdjudicado, type PaqueteDelAdjudicado } from './adjudicado.js';
 
 const fila = (o: Partial<FilaAdjudicado>): FilaAdjudicado => ({
   id_fase: 1,
@@ -119,3 +119,20 @@ describe('armarAdjudicado: el Meta es el total guardado del ítem', () => {
     expect(armarAdjudicado([fila]).totales.meta).toBe(3992.33);
   });
 });
+
+describe('situacionAdjudicado (plan 14, RC-15)', () => {
+  const p = (estado: string, extra: { modalidad?: PaqueteDelAdjudicado['modalidad']; items?: number } = {}) => ({ modalidad: 'COTIZA' as const, items: 2, estado, ...extra });
+
+  it('es completo cuando todo paquete cotizable tiene sus órdenes y nada queda sin paquete', () => {
+    expect(situacionAdjudicado([p('ADJUDICADO'), p('NO_COTIZA', { modalidad: 'PERSONAL_PROPIO' }), p('SIN_COTIZAR', { items: 0 })], 0)).toBe('COMPLETO');
+  });
+
+  it('es parcial con un paquete pendiente, con ítems sin paquete o sin nada que cotizar', () => {
+    expect(situacionAdjudicado([p('ADJUDICADO'), p('POR_CONFIRMAR')], 0)).toBe('PARCIAL');
+    expect(situacionAdjudicado([p('ADJUDICADO'), p('PARCIAL')], 0)).toBe('PARCIAL');
+    expect(situacionAdjudicado([p('ADJUDICADO')], 1)).toBe('PARCIAL');
+    expect(situacionAdjudicado([], 0)).toBe('PARCIAL');
+    expect(situacionAdjudicado([p('NO_COTIZA', { modalidad: 'OTRA_AREA' })], 0)).toBe('PARCIAL');
+  });
+});
+

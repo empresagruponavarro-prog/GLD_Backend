@@ -19,6 +19,8 @@ import { AvisosHandler } from './avisos/avisos.handler.js';
 import { AvanceController } from './avance/avance.controller.js';
 import { AlmacenModule } from '../almacen/almacen.module.js';
 import { AvanceHandler } from './avance/avance.handler.js';
+import { AvancePaquetesController } from './avance-paquetes/avance-paquetes.controller.js';
+import { AvancePaquetesHandler } from './avance-paquetes/avance-paquetes.handler.js';
 import { ControlController } from './control/control.controller.js';
 import { ControlHandler } from './control/control.handler.js';
 import { EstadoController } from './estado/estado.controller.js';
@@ -50,6 +52,7 @@ import { ReprogramacionesHandler } from './reprogramaciones/reprogramaciones.han
     EstadoController,
     PartidasController,
     AvanceController,
+    AvancePaquetesController,
     ReprogramacionesController,
     ControlController,
     // Dashboard de Operaciones: vistas con todas las obras (módulo de permisos `operaciones`)
@@ -72,6 +75,7 @@ import { ReprogramacionesHandler } from './reprogramaciones/reprogramaciones.han
     PartidasHandler,
     ImportarPresupuestoHandler,
     AvanceHandler,
+    AvancePaquetesHandler,
     ReprogramacionesHandler,
     ControlHandler,
     PortafolioHandler,

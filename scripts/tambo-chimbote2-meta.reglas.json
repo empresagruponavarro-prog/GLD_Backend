@@ -1,0 +1,222 @@
+[
+ {
+  "hoja": "IMPLEMENTACION",
+  "item": "7.08",
+  "descInicia": "Suministro e instalación de brazo cierra puerta",
+  "destino": {
+   "item": "7.08",
+   "fase": "9c249cf7",
+   "descContiene": "BISAGRA DE CIERRE AUTOMATICO"
+  }
+ },
+ {
+  "hoja": "IMPLEMENTACION",
+  "item": "10.04",
+  "descInicia": "Suministro e Instalacion de Espejo para ba",
+  "destino": {
+   "item": "10.04",
+   "fase": "9c249cf7",
+   "descContiene": "ESPEJO PARA BA"
+  }
+ },
+ {
+  "hoja": "IMPLEMENTACION",
+  "item": "10.17",
+  "descInicia": "Suministro e Instalacion de Se",
+  "destino": {
+   "item": "10.17",
+   "fase": "9c249cf7",
+   "descContiene": "SEÑALETICA DE SALIDA"
+  }
+ },
+ {
+  "hoja": "IMPLEMENTACION",
+  "item": "13.01",
+  "descInicia": "Suministro e Instalacion de Canalizacion para fibra",
+  "destino": {
+   "item": "13.02",
+   "fase": "9c249cf7",
+   "descContiene": "FIBRA"
+  },
+  "nota": "el META la numera 13.01; en el itemizado es el 13.02"
+ },
+ {
+  "hoja": "IMPLEMENTACION",
+  "item": "18.01",
+  "descInicia": "Suministro e Instalacion de Reflector de emergencia",
+  "destino": {
+   "item": "18.01",
+   "fase": "9c249cf7",
+   "descContiene": "REFLECTOR DE EMERGENCIA"
+  }
+ },
+ {
+  "hoja": "IMPLEMENTACION",
+  "item": "18.06",
+  "descInicia": "Suministr e instalacion de Luminarias con Foco",
+  "destino": {
+   "item": "18.06",
+   "fase": "9c249cf7",
+   "descContiene": "LUMINARIAS CON FOCO AHORRADOR"
+  }
+ },
+ {
+  "hoja": "IMPLEMENTACION",
+  "item": "18.09",
+  "descInicia": "Suministro Luminarias pastorales",
+  "destino": {
+   "item": "18.09",
+   "fase": "9c249cf7",
+   "descContiene": "LUMINARIAS PASTORALES"
+  },
+  "nota": "suministro; se suma a la instalación (hoja OBRA GRUESA 10.09)"
+ },
+ {
+  "hoja": "IMPLEMENTACION",
+  "item": "18.10",
+  "descInicia": "Instalación de luminarias tipo campana",
+  "destino": {
+   "item": "18.10",
+   "fase": "9c249cf7",
+   "descContiene": "SUMINISTRO E INSTALACIÓN DE LUMINARIAS TIPO CAMPANA"
+  },
+  "nota": "instalación; se suma al suministro (hoja OBRA GRUESA 10.05)"
+ },
+ {
+  "hoja": "IMPLEMENTACION",
+  "item": "19.01",
+  "descInicia": "Pozo a Tierra",
+  "destino": {
+   "item": "19.01",
+   "fase": "9c249cf7",
+   "descContiene": "POZO A TIERRA CON CEMENTO"
+  }
+ },
+ {
+  "hoja": "IMPLEMENTACION",
+  "item": "23.01",
+  "descInicia": "Suministro e instalacion de Sumidero cromado de  2",
+  "destino": {
+   "item": "23.01",
+   "fase": "9c249cf7",
+   "descContiene": "SUMIDERO CROMADO DE 2"
+  }
+ },
+ {
+  "hoja": "IMPLEMENTACION",
+  "item": "23.02",
+  "descInicia": "Suministro e instalacion de Sumidero cromado de  4",
+  "destino": {
+   "item": "23.02",
+   "fase": "9c249cf7",
+   "descContiene": "SUMIDERO CROMADO DE 4"
+  }
+ },
+ {
+  "hoja": "IMPLEMENTACION",
+  "item": "23.03",
+  "descInicia": "Suministro e instalacion de Registro de Bronce",
+  "destino": {
+   "item": "23.03",
+   "fase": "9c249cf7",
+   "descContiene": "SUMIDERO CROMADO DE 6"
+  },
+  "nota": "el META dice registro de bronce 6'' y el itemizado sumidero cromado de 6''; mismo número de ítem"
+ },
+ {
+  "hoja": "IMPLEMENTACION",
+  "item": "23.05",
+  "descInicia": "Suministro e instalacion de Tapas de PVC",
+  "destino": {
+   "item": "23.05",
+   "fase": "9c249cf7",
+   "descContiene": "TAPAS DE PVC BLANCO"
+  }
+ },
+ {
+  "hoja": "IMPLEMENTACION",
+  "item": "24.01",
+  "descInicia": "Suministro e instalacion de Registro de Bronce",
+  "destino": {
+   "item": "24.01",
+   "fase": "9c249cf7",
+   "descContiene": "CAJA DE REGISTRO"
+  },
+  "nota": "registro de bronce del META = caja de registro del itemizado (mismo número)"
+ },
+ {
+  "hoja": "IMPLEMENTACION",
+  "item": "25.02",
+  "descInicia": "Suministro e instalacion de Tuberia clase 10",
+  "destino": {
+   "item": "25.02",
+   "fase": "9c249cf7",
+   "descContiene": "TUBERIA CLASE 10"
+  }
+ },
+ {
+  "hoja": "OBRA GRUESA",
+  "item": "3.01",
+  "descInicia": "Elabora",
+  "destino": {
+   "item": "3.01",
+   "fase": "b8713cc6",
+   "descContiene": "CISTERNA ENTERRADA DE CONCRETO"
+  },
+  "nota": "cisterna enterrada de 1200 L del META = cisterna enterrada del itemizado"
+ },
+ {
+  "hoja": "OBRA GRUESA",
+  "item": "10.05",
+  "descInicia": "Suministro de luminarias tipo campana",
+  "destino": {
+   "item": "18.10",
+   "fase": "9c249cf7",
+   "descContiene": "SUMINISTRO E INSTALACIÓN DE LUMINARIAS TIPO CAMPANA"
+  },
+  "nota": "suministro; se suma a la instalación (hoja IMPLEMENTACION 18.10)"
+ },
+ {
+  "hoja": "OBRA GRUESA",
+  "item": "10.06",
+  "descInicia": "Suministro de Luminarias tipo campana para doble altura",
+  "destino": {
+   "item": "18.11",
+   "fase": "9c249cf7",
+   "descContiene": "DOBLE ALTURA"
+  }
+ },
+ {
+  "hoja": "OBRA GRUESA",
+  "item": "10.09",
+  "descInicia": "Instalación de reflectores pastorales",
+  "destino": {
+   "item": "18.09",
+   "fase": "9c249cf7",
+   "descContiene": "LUMINARIAS PASTORALES"
+  },
+  "nota": "instalación; se suma al suministro de las pastorales"
+ },
+ {
+  "hoja": "OBRA GRUESA",
+  "item": "10.10",
+  "descInicia": "Instalacion de luces de emergencia",
+  "destino": {
+   "item": "18.01",
+   "fase": "9c249cf7",
+   "descContiene": "REFLECTOR DE EMERGENCIA"
+  },
+  "nota": "instalación; se suma al suministro del reflector de emergencia"
+ },
+ {
+  "hoja": "OBRA GRUESA",
+  "item": "10.12",
+  "descInicia": "Tapa metalica 60x60 para Cisterna",
+  "destino": {
+   "item": "3.01",
+   "fase": "b8713cc6",
+   "descContiene": "CISTERNA ENTERRADA DE CONCRETO"
+  },
+  "nota": "el itemizado no tiene la tapa metálica aparte: se suma a la cisterna"
+ }
+]

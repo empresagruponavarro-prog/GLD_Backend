@@ -690,7 +690,7 @@ describe('Presupuesto Meta: el Meta sigue al Base (e2e)', () => {
   });
 
   // ─── F3: lo que viene después del Meta (Comercial, FUR y obra) lo toma como referencia ──────────
-  describe('Comercial, FUR y obra toman el Meta; la liquidación y el centro de costo siguen en el Base', () => {
+  describe('Comercial, FUR, obra, liquidación y centro de costo toman el Meta', () => {
     const P5 = 'E2E-PM-P5';
     const P6 = 'E2E-PM-P6';
     let cc5 = 0;
@@ -726,7 +726,7 @@ describe('Presupuesto Meta: el Meta sigue al Base (e2e)', () => {
       expect(c.fases[0]).toMatchObject({ meta: 1500, comercial: 1500, fuente: 'META' });
     });
 
-    it('al aprobar, la obra toma el Meta de cada subfase y todo lo demás sigue sobre el Base', async () => {
+    it('al aprobar, la obra, la liquidación y el monto del centro de costo toman el Meta', async () => {
       const res = await api().post(`/presupuestos/${P5}/aprobar`).expect(200);
       expect(res.body.estructura).toMatchObject({ capturada: true, partidas: 1, subpartidas: 1 });
 
@@ -736,16 +736,17 @@ describe('Presupuesto Meta: el Meta sigue al Base (e2e)', () => {
       const gasto = (await api().get(`/operaciones/obra/${cc5}/gasto`).expect(200)).body;
       expect(gasto.total.meta).toBe(1500);
 
-      // La Liquidación Financiera y el centro de costo siguen sobre el Base (D-3).
+      // Plan 14: la Liquidación Financiera y el monto del centro de costo (su costo directo) van sobre el Meta.
       const ppto = (
         await db.query(
           `select "CostoDirecto"::float as base, "CostoDirectoMeta"::float as meta, "SubTotalSinIGV"::float as subtotal, "Total"::float as total from "ppto_Principal" where "IdPresupuesto" = $1`,
           [P5],
         )
       ).rows[0];
-      expect(ppto).toEqual({ base: 1000, meta: 1500, subtotal: 1000, total: 1180 });
+      expect(ppto).toEqual({ base: 1000, meta: 1500, subtotal: 1500, total: 1770 });
       const monto_cc = (await db.query(`select presupuesto_monto::float as monto from "CentroCostos" where id = $1`, [cc5])).rows[0];
-      expect(monto_cc.monto).toBe(1000);
+      expect(monto_cc.monto).toBe(1500);
+      expect(Number((await api().get(`/centros-costos/${cc5}`).expect(200)).body.PresupuestoMonto)).toBe(1500);
     });
 
     it('con un proveedor, el Comercial muestra la diferencia contra el Meta (no contra el Base)', async () => {
@@ -776,6 +777,85 @@ describe('Presupuesto Meta: el Meta sigue al Base (e2e)', () => {
       expect(vista.fases).toHaveLength(1);
       expect(vista.fases[0].items[0]).toMatchObject({ cantidad: '10.00', precio_referencial: '150.00' });
       expect(vista.fases[0].total_estimado).toBe(1500);
+    });
+  });
+
+  // ─── Plan 14 · F1: la liquidación (GG, utilidad, viáticos, caja chica, IGV y total) va sobre el Meta ──────────
+  describe('liquidación sobre el Meta (plan 14)', () => {
+    const P7 = 'E2E-PM-P7';
+    let sub7 = 0;
+    let item7 = 0;
+
+    const liquidacion = async (codigo = P7) =>
+      (
+        await db.query(
+          `select "GastosGenerales"::float as gg, "Utilidad"::float as utilidad, "CajaChica"::float as caja, "IncluyeIgv" as con_igv,
+                  "SubTotalSinIGV"::float as subtotal, "IGV"::float as igv, "Total"::float as total
+             from "ppto_Principal" where "IdPresupuesto" = $1`,
+          [codigo],
+        )
+      ).rows[0];
+    const editar = (cambios: Record<string, unknown>) => api().patch(`/presupuestos/${P7}`).send(cambios).expect(200);
+    const precioMeta = (precio: number) =>
+      api().put(`/presupuestos/categorias-asignadas/${sub7}/items-meta`).send({ items: [{ id: item7, CostoUnitarioMeta: precio }] }).expect(200);
+
+    beforeAll(async () => {
+      const idCc = (
+        await db.query(
+          `insert into "CentroCostos" (centro_costo, estado, fecha_inicio, fecha_fin_prog, periodo, id_anexo) values ('E2E-PM-OBRA-5', 'ABIERTO', $1, $2, 2026, $3) returning id`,
+          [inicio, fin, cliente],
+        )
+      ).rows[0].id as number;
+      sub7 = (await crearPpto(P7, [{ cat: 'E2E-PM-C1' }], 'E2E-PM-F1', idCc)).subs[0];
+      item7 = (await guardarItems(sub7, [{ producto: productoA, cant: 10, pu: 100 }]).expect(200)).body.items[0].id as number;
+      await precioMeta(150); // Base 1 000, Meta 1 500
+    });
+
+    it('GG, utilidad y viáticos se suman al costo directo del Meta', async () => {
+      await editar({ CostoDirecto: 1000, GastosGenerales: 300, Utilidad: 100, Viaticos: 50 });
+      expect(await liquidacion()).toMatchObject({ gg: 300, utilidad: 100, subtotal: 1950, igv: 351, total: 2301 });
+    });
+
+    it('la caja chica es una línea propia y la utilidad en % sigue al Meta cuando cambia', async () => {
+      await editar({ UtiliPorcentaje: 10, CajaChica: 20 });
+      expect(await liquidacion()).toMatchObject({ utilidad: 150, caja: 20, subtotal: 2020, total: 2383.6 });
+
+      await precioMeta(200); // Meta 2 000
+      expect(await liquidacion()).toMatchObject({ gg: 300, utilidad: 200, subtotal: 2570, total: 3032.6 });
+    });
+
+    it('un monto de utilidad escrito sin porcentaje reemplaza al porcentaje', async () => {
+      await editar({ Utilidad: 80 });
+      expect(await liquidacion()).toMatchObject({ utilidad: 80, subtotal: 2450 });
+      await precioMeta(150);
+      expect(await liquidacion()).toMatchObject({ utilidad: 80, subtotal: 1950 });
+    });
+
+    it('«sin IGV» deja el total igual al subtotal, y todo puede quedar en cero', async () => {
+      await editar({ IncluyeIgv: false });
+      expect(await liquidacion()).toMatchObject({ con_igv: false, igv: 0, subtotal: 1950, total: 1950 });
+
+      await editar({ GastosGenerales: 0, Utilidad: 0, Viaticos: 0, CajaChica: 0 });
+      expect(await liquidacion()).toMatchObject({ gg: 0, utilidad: 0, caja: 0, subtotal: 1500, total: 1500 });
+    });
+
+    it('rechaza una caja chica negativa', async () => {
+      await api().patch(`/presupuestos/${P7}`).send({ CajaChica: -1 }).expect(400);
+    });
+
+    it('aprobado, conserva su liquidación aunque se vuelva a enviar la cabecera', async () => {
+      await editar({ CajaChica: 100, UtiliPorcentaje: 10 });
+      await api().post(`/presupuestos/${P7}/aprobar`).expect(200);
+      const alAprobar = await liquidacion();
+      expect(alAprobar).toMatchObject({ utilidad: 150, caja: 100, con_igv: false, total: 1750 });
+
+      await editar({ GastosGenerales: 9999, CajaChica: 0, IncluyeIgv: true, CostoDirecto: 1, Comentarios: 'REVISADO' });
+      expect(await liquidacion()).toEqual(alAprobar);
+    });
+
+    it('una nueva versión copia la caja chica y la marca de IGV', async () => {
+      const res = await api().post(`/presupuestos/${P7}/nueva-version`).expect(201);
+      expect(await liquidacion(res.body.id_presupuesto)).toMatchObject({ utilidad: 150, caja: 100, con_igv: false, subtotal: 1750, total: 1750 });
     });
   });
 });

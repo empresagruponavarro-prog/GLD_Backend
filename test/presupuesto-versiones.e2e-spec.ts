@@ -5,7 +5,7 @@ import pg from 'pg';
 import { App } from 'supertest/types';
 import { aDia, deDia, lunesDe } from '../src/features/operaciones-obra/shared/control-avance/calendario.js';
 import { hoyLima } from '../src/features/operaciones-obra/shared/obra-shared.js';
-import { adjudicarPaquete, confirmarGanador, cotizarPaquete, paqueteDeSubpartida } from './helpers/procura.js';
+import { adjudicarPaquete, confirmarGanador, cotizarPaquete, paqueteDeSubpartida, quitarPlanDePagos } from './helpers/procura.js';
 import { apiConSesion, borrarUsuarioE2E, crearUsuarioE2E, USUARIO_E2E } from './helpers/sesion.js';
 import { AppModule } from './../src/app.module.js';
 
@@ -195,6 +195,16 @@ describe('Presupuesto Meta: nuevas versiones con cotizaciones y compromisos (e2e
       expect(cots[0]).toMatchObject({ id_proveedor: provA, id_paquete: paquetes[0], id_detalle_fase: null, prorrateada: true, total: 45, lineas: 1 });
       expect(cots[1]).toMatchObject({ id_proveedor: provA, id_paquete: paquetes[1], total: 40, lineas: 1 });
       cotsA = cots.map((c) => c.id as number);
+      // Plan 15: las condiciones del contratista viajan con la copia.
+      const condiciones = async (idPpto: number) =>
+        (
+          await db.query(
+            `select garantia_porcentaje::text as garantia, numero_valorizaciones as numero, meses_garantia as meses from ppto_cotizacion where id_presupuesto = $1 order by id`,
+            [idPpto],
+          )
+        ).rows;
+      expect(await condiciones(v2.id)).toEqual(await condiciones(v1.id));
+      expect((await condiciones(v2.id)).every((c) => c.garantia !== null && c.numero !== null && c.meses !== null)).toBe(true);
       const numerosV1 = (await db.query(`select numero from ppto_cotizacion where id_presupuesto = $1`, [v1.id])).rows.map((r) => r.numero);
       expect(numerosV1).toHaveLength(2); // las de la versión anterior se conservan
       expect(numerosV1).not.toContain(cots[0].numero);
@@ -229,7 +239,7 @@ describe('Presupuesto Meta: nuevas versiones con cotizaciones y compromisos (e2e
     it('confirmar a otro proveedor un ítem ya pedido es un conflicto: no genera nada (409)', async () => {
       const cotB = await cotizarPaquete(api(), v2.id, paquetes[0], provB, '60');
       const base = `/presupuestos/${v2.id}/paquetes/${paquetes[0]}`;
-      await api().put(`${base}/propuesta`).send({ id_cotizacion: cotB.id, sin_tres_cotizaciones: true, motivo: 'PRUEBA E2E' }).expect(200);
+      await api().put(`${base}/propuesta`).send({ id_cotizacion: cotB.id, motivo: 'PRUEBA E2E' }).expect(200);
       const res = await api().post(`${base}/confirmar`).send({}).expect(409);
       expect(res.body.codigo).toBe('COMPROMISO_EN_CONFLICTO');
       expect(res.body.message).toMatch(/OC-\d{6}/);
@@ -250,6 +260,20 @@ describe('Presupuesto Meta: nuevas versiones con cotizaciones y compromisos (e2e
       expect(lineas.map((l) => l.c)).toEqual([3]);
     });
 
+    it('con órdenes de la versión anterior no se revierte: primero hay que anularlas (plan 16)', async () => {
+      const [ocV1, osV1] = (await dos('E2E-PV-P1')).map((d) => d.id as number);
+      const numero = async (id: number) => (await db.query(`select numero_documento as n from "documentosOrigen" where id = $1`, [id])).rows[0].n as string;
+      const previa = (await api().get(`/presupuestos/${v2.id}/paquetes/${paquetes[0]}/reversion`).expect(200)).body;
+      expect(previa.revertible).toBe(false);
+      expect(previa.paquetes[0].documentos).toHaveLength(1); // la orden de esta versión sí se anularía
+      expect(previa.bloqueos).toEqual([expect.stringMatching(new RegExp(`^${await numero(ocV1)}: es de una versión anterior`))]);
+
+      const res = (await api().post(`/presupuestos/${v2.id}/procura/revertir`).send({ motivo: 'empezar de nuevo' }).expect(409)).body;
+      expect(res.codigo).toBe('REVERSION_BLOQUEADA');
+      expect(res.message).toContain(await numero(osV1));
+      expect(await vigentesV2()).toHaveLength(1);
+    });
+
     it('el avance que se registra en la versión vigente llega a la orden de servicio de la versión anterior (C-5)', async () => {
       // La obra entra al control de avance con la estructura de la versión 2: sus subpartidas tienen ids nuevos, distintos de los que
       // imputó la orden de la versión 1.
@@ -260,6 +284,8 @@ describe('Presupuesto Meta: nuevas versiones con cotizaciones y compromisos (e2e
       expect(subs.map((s) => s.sub).sort()).toEqual([...v2.subs].sort()); // la estructura es la de la versión 2
       await api().put(`${obra}/avance/semanas/1`).send({ lineas: [{ idSubpartida: subs.find((s) => s.sub === v2.subs[1])!.id, avance: 60 }] }).expect(200);
 
+      // El tope por avance rige las órdenes sin plan de pagos (plan 14: las de Procura nacen con contrato).
+      expect(await quitarPlanDePagos(db, ccObra1)).toBeGreaterThan(0);
       const os = (await dos('E2E-PV-P1')).find((d) => d.clase_documento === 'ORDEN_SERVICIO')!;
       const det = (await api().get(`/administracion/documentos-origen/${os.id}`).expect(200)).body;
       expect(det.tope_avance).toMatchObject({ avance_pct: 60 });
