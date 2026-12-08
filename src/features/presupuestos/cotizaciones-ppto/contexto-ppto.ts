@@ -1,5 +1,5 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
-import { AlmacenSql, I, IN, T, TN, sqlTag, type Tx } from '../../almacen/shared/almacen-sql.js';
+import { AlmacenSql, B, I, IN, T, TN, sqlTag, type Tx } from '../../almacen/shared/almacen-sql.js';
 import { csv } from '../../almacen/shared/oc-saldos.js';
 import { coberturaPorOrigen } from '../compromisos/cobertura-origen.js';
 
@@ -210,13 +210,15 @@ export interface PaquetePresupuesto {
   id_categoria: number | null;
   id_cotizacion_propuesta: number | null;
   comentario_propuesta: string | null;
+  /** Plan 16: una sola valorización y sin garantía. */
+  pago_simple: boolean;
 }
 
 /** El paquete de procura debe ser del presupuesto: 400 si no existe o es de otro. */
 export async function paquetePresupuesto(sql: AlmacenSql, idPresupuesto: number, idPaquete: number, tx?: Tx): Promise<PaquetePresupuesto> {
   const q = sqlTag(sql);
-  const [p] = await q.rows<PaquetePresupuesto>({ id: I, nombre: T, modalidad: T, id_categoria: IN, id_cotizacion_propuesta: IN, comentario_propuesta: TN }, tx)`
-    SELECT id, nombre::text AS nombre, modalidad::text AS modalidad, id_categoria, id_cotizacion_propuesta, comentario_propuesta
+  const [p] = await q.rows<PaquetePresupuesto>({ id: I, nombre: T, modalidad: T, id_categoria: IN, id_cotizacion_propuesta: IN, comentario_propuesta: TN, pago_simple: B }, tx)`
+    SELECT id, nombre::text AS nombre, modalidad::text AS modalidad, id_categoria, id_cotizacion_propuesta, comentario_propuesta, pago_simple
       FROM ppto_paquete WHERE id = ${idPaquete}::int AND id_presupuesto = ${idPresupuesto}::int`;
   if (!p) throw new BadRequestException(`El paquete ${idPaquete} no pertenece al presupuesto`);
   return p;

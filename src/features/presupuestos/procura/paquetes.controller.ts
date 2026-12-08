@@ -22,6 +22,7 @@ import {
   PaqueteCreadoResponseDto,
   ResumenProcuraDto,
   UnirPaqueteDto,
+  PaquetesUnidosResponseDto,
   UpdatePaqueteDto,
 } from './paquetes.dto.js';
 import { PaquetesHandler } from './paquetes.handler.js';
@@ -100,9 +101,9 @@ export class PaquetesController {
   @Post(':idPq/unir')
   @Accion('editar')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Pasa los ítems del paquete a otro y elimina el que queda vacío' })
-  @ApiOkResponse({ type: ResumenProcuraDto })
-  @ApiBadRequestResponse({ description: 'Destino ajeno o igual al origen' })
+  @ApiOperation({ summary: 'Une paquetes: pasan sus ítems al destino, que toma los nombres unidos, y se eliminan los vacíos' })
+  @ApiOkResponse({ type: PaquetesUnidosResponseDto })
+  @ApiBadRequestResponse({ description: 'Paquete ajeno o igual al destino, o `CATEGORIA_INVALIDA`' })
   @ApiConflictResponse({ description: PROTEGIDO })
   unir(@Param('id', ParseIntPipe) id: number, @Param('idPq', ParseIntPipe) idPq: number, @Body() dto: UnirPaqueteDto) {
     return this.handler.unir(id, idPq, dto);

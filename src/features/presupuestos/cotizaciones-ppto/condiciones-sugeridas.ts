@@ -1,4 +1,4 @@
-import { AlmacenSql, I, IN, T, sqlTag, type Tx } from '../../almacen/shared/almacen-sql.js';
+import { AlmacenSql, B, I, IN, T, sqlTag, type Tx } from '../../almacen/shared/almacen-sql.js';
 
 export interface CondicionesSugeridas {
   adelanto_porcentaje: string;
@@ -10,11 +10,19 @@ export interface CondicionesSugeridas {
 }
 
 /**
+ * Paquete de pago simple (plan 16, RN-23): una sola valorización, sin retención ni meses de garantía. No se negocian: al cotizar se
+ * guardan estas, llegue lo que llegue. El adelanto sí se escribe.
+ */
+export const CONDICIONES_PAGO_SIMPLE = { garantia_porcentaje: '0', numero_valorizaciones: 1, meses_garantia: 0 } as const;
+
+/**
  * Condiciones que se proponen al cotizar un paquete (R-02, D-16; plan 13, RN-13): las del tipo de servicio de su categoría o, si esa
- * categoría no tiene fila, las generales. Sin ninguna fila configurada devuelve el 15 % de adelanto de uso común.
+ * categoría no tiene fila, las generales. Sin ninguna fila configurada devuelve el 15 % de adelanto de uso común. En un paquete de
+ * pago simple solo se propone el adelanto; lo demás es fijo.
  */
 export async function condicionesSugeridas(sql: AlmacenSql, idPaquete: number, tx?: Tx): Promise<CondicionesSugeridas> {
   const q = sqlTag(sql);
+  const [paquete] = await q.rows<{ simple: boolean }>({ simple: B }, tx)`SELECT pago_simple AS simple FROM ppto_paquete WHERE id = ${idPaquete}::int`;
   const [c] = await q.rows<{ adelanto: string; garantia: string; numero: number; meses: number; id_categoria: number | null }>(
     { adelanto: T, garantia: T, numero: I, meses: I, id_categoria: IN },
     tx,
@@ -23,7 +31,8 @@ export async function condicionesSugeridas(sql: AlmacenSql, idPaquete: number, t
       FROM condicion_servicio cs
      WHERE cs.estado AND (cs.id_categoria IS NULL OR cs.id_categoria = (SELECT pq.id_categoria FROM ppto_paquete pq WHERE pq.id = ${idPaquete}::int))
      ORDER BY (cs.id_categoria IS NULL), cs.id LIMIT 1`;
-  return c
+  const propuestas: CondicionesSugeridas = c
     ? { adelanto_porcentaje: c.adelanto, garantia_porcentaje: c.garantia, numero_valorizaciones: c.numero, meses_garantia: c.meses, id_categoria: c.id_categoria }
     : { adelanto_porcentaje: '15', garantia_porcentaje: '10', numero_valorizaciones: 3, meses_garantia: 3, id_categoria: null };
+  return paquete?.simple ? { ...propuestas, ...CONDICIONES_PAGO_SIMPLE } : propuestas;
 }

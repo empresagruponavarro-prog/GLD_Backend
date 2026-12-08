@@ -16,7 +16,7 @@ import {
   PptoCuadroProveedorDto,
   UpdatePptoCotizacionDto,
 } from './cotizacion-ppto.dto.js';
-import { condicionesSugeridas } from './condiciones-sugeridas.js';
+import { CONDICIONES_PAGO_SIMPLE, condicionesSugeridas } from './condiciones-sugeridas.js';
 import { cantidadCompleta, validarLineasCotizacion } from './adjudicacion.js';
 import {
   bloquearPresupuesto,
@@ -189,6 +189,12 @@ export class CotizacionPptoHandler {
     return this.cargar(ppto, filtro);
   }
 
+  /** El número que tocaría a la próxima cotización: solo referencia, se asigna al guardar (plan 16, RN-10). */
+  async siguienteNumero(idPresupuesto: number): Promise<{ numero: string; referencial: boolean }> {
+    await leerPresupuesto(this.sql, idPresupuesto);
+    return { numero: await this.ledger.proximoNumeroAnual('COT'), referencial: true };
+  }
+
   async getById(idPresupuesto: number, id: number): Promise<Cotizacion> {
     const ppto = await leerPresupuesto(this.sql, idPresupuesto);
     const [cot] = await this.cargar(ppto, { idCot: id });
@@ -357,11 +363,13 @@ export class CotizacionPptoHandler {
 
       // Plan 15 (RN-01): las condiciones que no se envían quedan guardadas con las del tipo de servicio del paquete.
       const sugeridas = await condicionesSugeridas(this.sql, paquete.id, tx);
-      const garantiaPct = dto.garantia_porcentaje ?? sugeridas.garantia_porcentaje;
-      const valorizaciones = dto.numero_valorizaciones ?? sugeridas.numero_valorizaciones;
-      const mesesGarantia = dto.meses_garantia ?? sugeridas.meses_garantia;
+      // Pago simple (plan 16): sus condiciones son fijas, lo que llegue en ellas se ignora.
+      const pedidas = paquete.pago_simple ? CONDICIONES_PAGO_SIMPLE : dto;
+      const garantiaPct = pedidas.garantia_porcentaje ?? sugeridas.garantia_porcentaje;
+      const valorizaciones = pedidas.numero_valorizaciones ?? sugeridas.numero_valorizaciones;
+      const mesesGarantia = pedidas.meses_garantia ?? sugeridas.meses_garantia;
 
-      const numero = await this.ledger.siguienteNumero(tx, 'COT');
+      const numero = await this.ledger.siguienteNumeroAnual(tx, 'COT');
       const [cot] = await q.rows<{ id: number }>({ id: I }, tx)`
         INSERT INTO ppto_cotizacion (numero, id_presupuesto, id_paquete, total_global, prorrateada, id_proveedor, fecha,
                                      referencia, moneda_id, moneda_simbolo, incluye_igv, afecto_igv, forma_pago, dias_credito, adelanto_porcentaje,
@@ -414,6 +422,9 @@ export class CotizacionPptoHandler {
       });
       const prorrateo = total === null ? null : await this.reprorrateo.prorratear(tx, ppto, paquete.id, total);
       if (prorrateo) validarLineasCotizacion(prorrateo.lineas, prorrateo.items);
+      const condiciones: Pick<UpdatePptoCotizacionDto, 'garantia_porcentaje' | 'numero_valorizaciones' | 'meses_garantia'> = paquete.pago_simple
+        ? CONDICIONES_PAGO_SIMPLE
+        : dto;
 
       await q.run(tx)`
         UPDATE ppto_cotizacion SET
@@ -429,9 +440,9 @@ export class CotizacionPptoHandler {
           forma_pago = CASE WHEN ${dto.forma_pago !== undefined}::boolean THEN ${dto.forma_pago ?? ''}::text ELSE forma_pago END,
           dias_credito = CASE WHEN ${dto.dias_credito !== undefined}::boolean THEN ${dto.dias_credito ?? 0}::int ELSE dias_credito END,
           adelanto_porcentaje = CASE WHEN ${dto.adelanto_porcentaje !== undefined}::boolean THEN ${dto.adelanto_porcentaje ?? '0'}::numeric ELSE adelanto_porcentaje END,
-          garantia_porcentaje = CASE WHEN ${dto.garantia_porcentaje !== undefined}::boolean THEN ${dto.garantia_porcentaje ?? '0'}::numeric ELSE garantia_porcentaje END,
-          numero_valorizaciones = CASE WHEN ${dto.numero_valorizaciones !== undefined}::boolean THEN ${dto.numero_valorizaciones ?? 1}::int ELSE numero_valorizaciones END,
-          meses_garantia = CASE WHEN ${dto.meses_garantia !== undefined}::boolean THEN ${dto.meses_garantia ?? 0}::int ELSE meses_garantia END,
+          garantia_porcentaje = CASE WHEN ${condiciones.garantia_porcentaje !== undefined}::boolean THEN ${condiciones.garantia_porcentaje ?? '0'}::numeric ELSE garantia_porcentaje END,
+          numero_valorizaciones = CASE WHEN ${condiciones.numero_valorizaciones !== undefined}::boolean THEN ${condiciones.numero_valorizaciones ?? 1}::int ELSE numero_valorizaciones END,
+          meses_garantia = CASE WHEN ${condiciones.meses_garantia !== undefined}::boolean THEN ${condiciones.meses_garantia ?? 0}::int ELSE meses_garantia END,
           medio_pago = CASE WHEN ${dto.medio_pago !== undefined}::boolean THEN NULLIF(${dto.medio_pago ?? ''}::text, '') ELSE medio_pago END,
           plazo_entrega_dias = CASE WHEN ${dto.plazo_entrega_dias !== undefined}::boolean THEN ${dto.plazo_entrega_dias ?? 0}::int ELSE plazo_entrega_dias END,
           validez_dias = CASE WHEN ${dto.validez_dias !== undefined}::boolean THEN ${dto.validez_dias ?? 0}::int ELSE validez_dias END,

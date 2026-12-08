@@ -87,7 +87,7 @@ export class PptoCotizacionLineaResponseDto {
 
 export class PptoCotizacionResponseDto {
   @ApiProperty() id: number;
-  @ApiProperty({ example: 'COT-000001' }) numero: string;
+  @ApiProperty({ example: 'COT-2026-000001' }) numero: string;
   @ApiProperty() id_presupuesto: number;
   @ApiProperty({ nullable: true, type: Number }) id_paquete: number | null;
   @ApiProperty({ nullable: true, type: String }) paquete: string | null;
@@ -195,4 +195,9 @@ export class PptoCuadroComparativoDto {
   @ApiPropertyOptional({ nullable: true, type: String, description: 'Justificación de la propuesta pendiente (con la marca «sobre el Meta»)' }) comentario_propuesta: string | null;
   @ApiProperty({ type: [PptoCuadroLineaDto] }) lineas: PptoCuadroLineaDto[];
   @ApiProperty({ type: [PptoCuadroProveedorDto] }) proveedores: PptoCuadroProveedorDto[];
+}
+
+export class PptoSiguienteNumeroDto {
+  @ApiProperty({ example: 'COT-2026-000124' }) numero: string;
+  @ApiProperty({ description: 'Siempre `true`: el número se asigna al guardar' }) referencial: boolean;
 }

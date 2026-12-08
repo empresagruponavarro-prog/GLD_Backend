@@ -2,7 +2,8 @@ import { BadRequestException, ConflictException, Inject, Injectable, NotFoundExc
 import { pageParams, toPaginated, type Paginated } from '../../../platform/db/pagination.js';
 import { DB, type Database } from '../../../prisma/prisma.module.js';
 import { AlmacenSql, B, I, IN, T, TN, sqlTag, type Tx } from '../../almacen/shared/almacen-sql.js';
-import { anularContratoDeDocumento, exigirMontosEditables, exigirSinValorizaciones } from '../../valorizaciones/shared/guardas.js';
+import { exigirMontosEditables, exigirSinValorizaciones } from '../../valorizaciones/shared/guardas.js';
+import { impedimentosDePagoYAlmacen, marcarDocumentoAnulado } from '../shared/anular-documento.js';
 import { InventarioLedger } from '../../almacen/shared/inventario-ledger.js';
 import { CotizacionHandler } from '../../requerimientos/cotizaciones/cotizacion.handler.js';
 import { exigirNoProvisional } from '../shared/estado-documento.js';
@@ -441,22 +442,11 @@ export class AdministracionHandler {
       if (doc.estado === 'ANULADO') throw new ConflictException('El documento ya está anulado');
       exigirNoProvisional(doc.estado, 'anular el documento');
 
-      const [dep] = await q.rows<{ pagos: number; prog: number; recep: number }>({ pagos: I, prog: I, recep: I }, tx)`
-        SELECT (SELECT count(*)::int FROM pago WHERE id_documento_origen = ${id}::int AND estado = 'REGISTRADO') AS pagos,
-               (SELECT count(*)::int FROM pago_programado WHERE id_documento_origen = ${id}::int AND estado = 'PROGRAMADO') AS prog,
-               (SELECT count(*)::int FROM almacen_documento WHERE id_orden_compra = ${id}::int AND estado = 'REGISTRADO') AS recep`;
-      if (dep.pagos > 0) throw new ConflictException('El documento tiene pagos registrados; anúlelos primero');
-      if (dep.prog > 0) throw new ConflictException('El documento tiene pagos programados; cancélelos primero');
-      if (dep.recep > 0) throw new ConflictException('El documento tiene recepciones de almacén vigentes; anúlelas primero');
+      const [impedimento] = await impedimentosDePagoYAlmacen(this.sql, tx, id);
+      if (impedimento) throw new ConflictException(`El documento ${impedimento}`);
       await exigirSinValorizaciones(this.sql, tx, id, 'anular el documento');
 
-      await q.run(tx)`
-        UPDATE "documentosOrigen" SET estado = 'ANULADO',
-               comentarios = CASE WHEN ${(dto.motivo ?? '') !== ''}::boolean
-                                  THEN COALESCE(comentarios || E'\n', '') || 'ANULADO: ' || ${dto.motivo ?? ''}::text
-                                  ELSE comentarios END
-         WHERE id = ${id}::int`;
-      await anularContratoDeDocumento(this.sql, tx, id);
+      await marcarDocumentoAnulado(this.sql, tx, id, dto.motivo ?? '');
     });
     return this.getById(id);
   }
