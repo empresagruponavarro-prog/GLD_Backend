@@ -17,7 +17,7 @@ import {
 /**
  * Plan 12 · Valorizaciones de contratistas — esquema y datos que lo acompañan (todo idempotente, en el mismo paquete: las
  * migraciones de datos `from = to` no corren con `db migrate --to <hash>`).
- *  - Módulos de permisos `valorizaciones` (43.º) y `valorizaciones.administracion` (44.º), sin permisos por defecto.
+ *  - Módulos de permisos `valorizaciones` (42.º) y `valorizaciones.administracion` (43.º), sin permisos por defecto.
  *  - Serie de correlativo `VAL` (sin ella `siguienteNumero` responde 404).
  *  - Condiciones por defecto por tipo de servicio: generales 15 % / 10 % / 3 valorizaciones / 3 meses, y adelanto propio de drywall (20 %),
  *    instalaciones eléctricas (15 %) y pintura (15 %). Se buscan por la descripción de la categoría del catálogo.
@@ -576,7 +576,7 @@ export default class M extends Migration<Start, End> {
         'modulo',
         [
           `INSERT INTO "public"."modulo" ("clave", "nombre", "grupo", "ruta", "orden", "admite_aprobar", "admite_anular")
-         VALUES ('valorizaciones', 'Valorizaciones', 'Documentos', '/valorizaciones/semana', 43, true, true), ('valorizaciones.administracion', 'Condiciones y garantías', 'Documentos', '/valorizaciones/condiciones', 44, true, false)
+         VALUES ('valorizaciones', 'Valorizaciones', 'Documentos', '/valorizaciones/semana', 42, true, true), ('valorizaciones.administracion', 'Condiciones y garantías', 'Documentos', '/valorizaciones/condiciones', 43, true, false)
          ON CONFLICT ("clave") DO NOTHING`,
         ],
         `SELECT (SELECT count(*) FROM "public"."modulo" WHERE "clave" IN ('valorizaciones', 'valorizaciones.administracion')) = 2 AS "result"`,

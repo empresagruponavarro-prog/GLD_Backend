@@ -1,0 +1,9 @@
+{
+  "from": "68b9834d0721c527923dcedb48de4da6da9cd9bc12fe56098f943a6754f19d40",
+  "to": "a15807e7e55a7dfd7a9f7d592f57517349be606007f75bf16bb9b737c4223492",
+  "providedInvariants": [
+    "modulo-caja-chica"
+  ],
+  "createdAt": "2026-12-09T05:25:15.285Z",
+  "migrationHash": "1b63e459cfb6112598ceebfd75af256775283bf7371d3d3a93bfd6cdd2603dd1"
+}

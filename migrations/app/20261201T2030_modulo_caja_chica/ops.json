@@ -1,0 +1,32 @@
+[
+  {
+    "id": "data.modulo.caja_chica",
+    "label": "Módulo «Caja chica»",
+    "summary": "Inserta el módulo caja-chica en la tabla modulo",
+    "operationClass": "data",
+    "invariantId": "modulo-caja-chica",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "modulo"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "Módulo caja-chica",
+        "sql": "INSERT INTO \"public\".\"modulo\" (\"clave\", \"nombre\", \"grupo\", \"ruta\", \"orden\", \"admite_aprobar\", \"admite_anular\")\n                  VALUES ('caja-chica', 'Caja chica', 'Documentos', '/caja-chica', 45, true, true)\n                  ON CONFLICT (\"clave\") DO NOTHING",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "el módulo existe",
+        "sql": "SELECT EXISTS (SELECT 1 FROM \"public\".\"modulo\" WHERE \"clave\" = 'caja-chica') AS \"result\"",
+        "params": []
+      }
+    ]
+  }
+]

@@ -1,5 +1,5 @@
 {
-  "hash": "4b913d2781fcb9bd890286560cd8a4edfd1b530ba976dbae2143a00cc15f3555",
+  "hash": "a15807e7e55a7dfd7a9f7d592f57517349be606007f75bf16bb9b737c4223492",
   "invariants": [
     "rrhh-trabajadores",
     "rrhh-catalogos-iniciales",
@@ -12,6 +12,7 @@
     "tambo-planos-individuales",
     "disciplinas-unificadas",
     "ppto-cotizaciones-datos",
-    "modulo-categorias"
+    "modulo-categorias",
+    "modulo-caja-chica"
   ]
 }

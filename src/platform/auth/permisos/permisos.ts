@@ -58,6 +58,8 @@ export const CLAVES_MODULO = [
   'proyectos.categorias',
   // 45.º: Procura: paquetes, cotizaciones y confirmación del ganador (migración 20261128T1534_procura_paquetes; plan 13).
   'procura',
+  // 46.º: Documentos › Caja chica (migración 20261201T2030_modulo_caja_chica): fondos, gastos, rendiciones y reposición.
+  'caja-chica',
 ] as const;
 
 export type ClaveModulo = (typeof CLAVES_MODULO)[number];
@@ -139,6 +141,8 @@ export const MODULOS_ADMITEN_APROBAR: readonly ClaveModulo[] = [
   'valorizaciones.administracion',
   // Plan 13: el jefe de procura confirma u observa al ganador de un paquete.
   'procura',
+  // Caja chica: constituir fondos y aprobar rendiciones.
+  'caja-chica',
   // GRP (DG2): aprobar un presupuesto y liquidar una obra (migración 20261105T0241_grp_cadena_obra).
   'presupuestos',
   'obra',
@@ -156,6 +160,7 @@ export const MODULOS_ADMITEN_ANULAR: readonly ClaveModulo[] = [
   'almacen.prestamos',
   'almacen.inventario-inicial',
   'valorizaciones',
+  'caja-chica',
 ];
 
 /** ¿El módulo admite la acción? Las 4 básicas siempre; aprobar/anular según la semilla. */
@@ -175,6 +180,9 @@ export const MODULOS_ESTRICTOS_VALORIZACIONES: readonly ClaveModulo[] = ['valori
  * Procura (plan 13) también va SIEMPRE en estricto: en modo auditoría la confirmación del jefe de procura sería decorativa.
  */
 export const MODULOS_ESTRICTOS_PROCURA: readonly ClaveModulo[] = ['procura'];
+
+/** Caja chica mueve dinero (fondos, aprobación, pago): también va SIEMPRE en estricto. */
+export const MODULOS_ESTRICTOS_CAJA_CHICA: readonly ClaveModulo[] = ['caja-chica'];
 
 /**
  * Grupo "Administración": en la API se aplica SIEMPRE en modo estricto, también en modo auditoría
@@ -198,7 +206,7 @@ export function esModuloSinFiltroDeArea(clave: string): boolean {
 
 /** ¿La API aplica este módulo siempre en estricto? (Administración, los de valorizaciones y Procura). */
 export function esModuloEstricto(clave: string): boolean {
-  return [MODULOS_ADMINISTRACION, MODULOS_ESTRICTOS_VALORIZACIONES, MODULOS_ESTRICTOS_PROCURA].some((m) => m.some((c) => c === clave));
+  return [MODULOS_ADMINISTRACION, MODULOS_ESTRICTOS_VALORIZACIONES, MODULOS_ESTRICTOS_PROCURA, MODULOS_ESTRICTOS_CAJA_CHICA].some((m) => m.some((c) => c === clave));
 }
 
 export function esModuloAdministracion(clave: string): boolean {
