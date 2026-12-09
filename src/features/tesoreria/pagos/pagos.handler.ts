@@ -4,7 +4,7 @@ import { DB, type Database } from '../../../prisma/prisma.module.js';
 import { AlmacenSql, B, I, IN, T, TN, sqlTag, type Tx } from '../../almacen/shared/almacen-sql.js';
 import { InventarioLedger } from '../../almacen/shared/inventario-ledger.js';
 import { validarTrabajador } from '../../requerimientos/shared/requerimiento-eventos.js';
-import { bloquearYConsultar, type DocumentoConsultado } from '../shared/documentos-consulta.js';
+import { bloquearYConsultar, exigirNoInterna, type DocumentoConsultado } from '../shared/documentos-consulta.js';
 import { claveMoneda, tcVigente } from '../shared/tipo-cambio.js';
 import { esSoles, esViernes, redondear } from '../shared/tributos.js';
 import { marcarExceso, verificarTope } from '../shared/verificar-tope.js';
@@ -295,6 +295,7 @@ export class PagosHandler {
     const doc = await bloquearYConsultar(this.sql, tx, id);
     if (!doc) throw new NotFoundException(`Documento de origen ${id} no encontrado`);
     if (doc.estado !== 'REGISTRADO') throw new ConflictException(`El documento ${doc.numero_documento ?? doc.id} está ${doc.estado}`);
+    exigirNoInterna(doc, 'pagar');
     return doc;
   }
 

@@ -8,6 +8,7 @@ import { AlmacenModule } from './features/almacen/almacen.module.js';
 import { AuthModule } from './features/auth/auth.module.js';
 import { CentrosCostosModule } from './features/centros-costos/centros-costos.module.js';
 import { DocumentosModule } from './features/documentos/documentos.module.js';
+import { GerenciaModule } from './features/gerencia/publico.js';
 import { MaestrosModule } from './features/maestros/maestros.module.js';
 import { IncidenciasModule } from './features/incidencias/incidencias.module.js';
 import { PresupuestosModule } from './features/presupuestos/presupuestos.module.js';
@@ -36,6 +37,7 @@ import { RrhhModule } from './features/rrhh/rrhh.module.js';
     OperacionesObraModule,
     ProyectosCatalogosModule,
     RrhhModule,
+    GerenciaModule,
   ],
   controllers: [AppController],
   providers: [AppService, { provide: APP_INTERCEPTOR, useClass: MayusculasInterceptor }],

@@ -54,6 +54,8 @@ export interface NuevoDocumentoOrigen {
   idCotizacion: number | null;
   /** Paquete de procura (plan 15): el del FUR del que nace el documento. */
   idPaquete?: number | null;
+  /** Plan 18 (RN-16): orden interna (costo de la obra, sin programación ni pago en Tesorería). */
+  interna?: boolean;
   /** `undefined` = `REGISTRADO`. `PROVISIONAL` (plan 09): lo genera un presupuesto sin aprobar (ver `estado-documento.ts`). */
   estado?: 'PROVISIONAL' | 'REGISTRADO';
   /** `undefined` = proponer (10 % en servicios sobre S/ 700); 0 = sin detraccion. */
@@ -168,7 +170,7 @@ export async function insertarDocumentoOrigen(
       forma_pago, moneda_id, moneda_simbolo, monto, igv, renta_4ta, dscto_compras, dscto_intervencion, dscto_otros, total,
       comentarios, fecha_creacion, id_requerimiento, clase_documento, numero_documento, estado, id_area, afecto_igv,
       dias_credito, fecha_vencimiento, detraccion_porcentaje, detraccion_monto, retencion_porcentaje, retencion_monto,
-      retencion_manual, id_cotizacion, id_ppto_paquete)
+      retencion_manual, id_cotizacion, id_ppto_paquete, interna)
     VALUES (
       'REGULAR', NULLIF(${d.tipoOc ?? ''}::text, ''), ${numero}::text, NULLIF(${d.idCentroCosto ?? 0}::int, 0),
       NULLIF(${d.idCategoria ?? 0}::int, 0), NULLIF(${d.idFase ?? 0}::int, 0), ${String(anio)}::text, ${MESES[mes - 1]}::text,
@@ -184,7 +186,8 @@ export async function insertarDocumentoOrigen(
       CASE WHEN ${trib.detraccion_monto !== null}::boolean THEN ${String(trib.detraccion_monto ?? 0)}::numeric END,
       CASE WHEN ${trib.retencion_porcentaje !== null}::boolean THEN ${String(trib.retencion_porcentaje ?? 0)}::numeric END,
       CASE WHEN ${trib.retencion_monto !== null}::boolean THEN ${String(trib.retencion_monto ?? 0)}::numeric END,
-      ${trib.retencion_manual}::boolean, NULLIF(${d.idCotizacion ?? 0}::int, 0), NULLIF(${d.idPaquete ?? 0}::int, 0))
+      ${trib.retencion_manual}::boolean, NULLIF(${d.idCotizacion ?? 0}::int, 0), NULLIF(${d.idPaquete ?? 0}::int, 0),
+      ${d.interna === true}::boolean)
     RETURNING id`;
 
   await insertarLineasDocumento(sql, tx, doc.id, d.lineas);

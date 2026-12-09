@@ -3,7 +3,9 @@ import {
   estadoPaquete,
   exigirPresupuestoAprobado,
   validarConfirmacion,
+  validarConfirmacionInterna,
   validarObservacion,
+  validarOrdenInterna,
   validarPropuesta,
   validarRetiro,
   type PaqueteEstado,
@@ -102,5 +104,51 @@ describe('validarConfirmacion, retiro y observación (RN-15, RN-16)', () => {
     expect(validarObservacion(decidir({ idPropuesta: 7 }), '  FALTA EL TANQUE ')).toBe('FALTA EL TANQUE');
     expect(falla(() => validarObservacion(decidir({ idPropuesta: 7 }), '   '))).toBe('MOTIVO_REQUERIDO');
     expect(falla(() => validarObservacion(decidir(), 'X'))).toBe('SIN_PROPUESTA');
+  });
+});
+
+describe('orden interna (plan 18, RN-16)', () => {
+  const propio = (extra: Partial<PaqueteParaDecidir> = {}): PaqueteParaDecidir => ({
+    estadoPpto: 'APROBADO',
+    nombre: 'CARPINTERÍA',
+    modalidad: 'PERSONAL_PROPIO',
+    items: [libre],
+    idPropuesta: null,
+    ordenInternaMonto: null,
+    ...extra,
+  });
+  const codigo = (f: () => unknown) => {
+    try {
+      f();
+    } catch (e) {
+      return ((e as HttpException).getResponse() as { codigo?: string }).codigo;
+    }
+    return undefined;
+  };
+
+  it('el estado del personal propio: sin orden no cotiza, con monto propuesto por confirmar y con orden registrada adjudicado', () => {
+    expect(estadoPaquete(paquete({ modalidad: 'PERSONAL_PROPIO' }))).toBe('NO_COTIZA');
+    expect(estadoPaquete(paquete({ modalidad: 'PERSONAL_PROPIO', ordenInternaPendiente: true }))).toBe('POR_CONFIRMAR');
+    expect(estadoPaquete(paquete({ modalidad: 'PERSONAL_PROPIO', items: [cubierto, sinCantidad] }))).toBe('ADJUDICADO');
+    expect(estadoPaquete(paquete({ modalidad: 'OTRA_AREA', ordenInternaPendiente: true }))).toBe('NO_COTIZA');
+  });
+
+  it('solo un paquete de personal propio, con ítems por emitir y presupuesto aprobado, admite la orden interna', () => {
+    expect(codigo(() => validarOrdenInterna(propio()))).toBeUndefined();
+    expect(codigo(() => validarOrdenInterna(propio({ modalidad: 'COTIZA' })))).toBe('PAQUETE_NO_ES_PERSONAL_PROPIO');
+    expect(codigo(() => validarOrdenInterna(propio({ items: [sinCantidad] })))).toBe('PAQUETE_VACIO');
+    expect(codigo(() => validarOrdenInterna(propio({ items: [cubierto] })))).toBe('PAQUETE_ADJUDICADO');
+    expect(codigo(() => validarOrdenInterna(propio({ estadoPpto: 'PENDIENTE' })))).toBe('PRESUPUESTO_NO_APROBADO');
+  });
+
+  it('confirmar exige el monto propuesto y lo devuelve', () => {
+    expect(validarConfirmacionInterna(propio({ ordenInternaMonto: 730.17 }))).toBe(730.17);
+    expect(codigo(() => validarConfirmacionInterna(propio()))).toBe('SIN_PROPUESTA');
+  });
+
+  it('retirar u observar la orden interna cuenta como una propuesta pendiente', () => {
+    expect(codigo(() => validarRetiro(propio({ ordenInternaMonto: 100 })))).toBeUndefined();
+    expect(codigo(() => validarRetiro(propio()))).toBe('SIN_PROPUESTA');
+    expect(validarObservacion(propio({ ordenInternaMonto: 100 }), ' falta el sustento ')).toBe('falta el sustento');
   });
 });

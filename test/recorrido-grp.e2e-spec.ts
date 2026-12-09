@@ -8,6 +8,7 @@ import { App } from 'supertest/types';
 import { aDia, deDia, lunesDe } from '../src/features/operaciones-obra/shared/control-avance/calendario.js';
 import { hoyLima } from '../src/features/operaciones-obra/shared/obra-shared.js';
 import { pedirPorGenerarFurs } from './helpers/procura.js';
+import { sinCierreDeCostos } from './helpers/gerencia.js';
 import { apiConSesion, borrarUsuarioE2E, crearUsuarioE2E } from './helpers/sesion.js';
 import { AppModule } from './../src/app.module.js';
 
@@ -103,11 +104,14 @@ describe('Recorrido GRP: del presupuesto a la liquidación (e2e)', () => {
     return ids;
   };
 
+  let restaurarCostos: () => Promise<void> = async () => undefined;
+
   beforeAll(async () => {
     process.env['PERMISOS_MODO'] = 'estricto';
     db = new pg.Client({ connectionString: process.env['DATABASE_URL'] });
     await db.connect();
     await crearUsuarioE2E(db);
+    restaurarCostos = await sinCierreDeCostos(db);
 
     unidad = (await db.query(`select id from unidad_medida order by id limit 1`)).rows[0].id;
     proveedor = (await db.query(`select id from anexos where "tipoAnexo" = 'Proveedor' limit 1`)).rows[0].id;
@@ -154,6 +158,8 @@ describe('Recorrido GRP: del presupuesto a la liquidación (e2e)', () => {
     process.env['PERMISOS_MODO'] = modoAnterior;
     if (db) {
       const ccs = `(select id from "CentroCostos" where centro_costo like 'E2E-REC-%')`;
+      await db.query(`delete from gerencia_foto_obra where id_centro_costo in ${ccs}`);
+      await restaurarCostos();
       const productos = [producto, productoVacio, servicio].filter(Boolean);
       if (productos.length > 0) {
         const docs = (await db.query('select distinct id_documento from almacen_documento_detalle where id_producto = any($1)', [productos])).rows.map((x) => x.id_documento);

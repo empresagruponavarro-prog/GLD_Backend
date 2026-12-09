@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsBoolean, IsInt, IsOptional, IsString, MaxLength, Min } from 'class-validator';
+import { IsBoolean, IsInt, IsNumber, IsOptional, IsString, MaxLength, Min } from 'class-validator';
 import { ConciliacionResponseDto } from '../compromisos/compromisos.dto.js';
 import { ResumenProcuraDto } from './paquetes.dto.js';
 
@@ -19,6 +19,19 @@ export class ProponerGanadorDto {
   @IsOptional()
   @IsBoolean()
   sin_tres_cotizaciones?: boolean;
+}
+
+export class ProponerOrdenInternaDto {
+  @ApiProperty({ description: 'Monto de la orden interna, sin IGV y en soles (por defecto en pantalla, el Meta del paquete)', example: 730.17 })
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0.01)
+  monto: number;
+
+  @ApiPropertyOptional({ description: 'Comentario para el jefe de procura' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  comentario?: string;
 }
 
 export class ConfirmarGanadorDto {

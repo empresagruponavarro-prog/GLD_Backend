@@ -18,6 +18,7 @@ import { AvisosController } from './avisos/avisos.controller.js';
 import { AvisosHandler } from './avisos/avisos.handler.js';
 import { AvanceController } from './avance/avance.controller.js';
 import { AlmacenModule } from '../almacen/almacen.module.js';
+import { GerenciaModule } from '../gerencia/publico.js';
 import { AvanceHandler } from './avance/avance.handler.js';
 import { AvancePaquetesController } from './avance-paquetes/avance-paquetes.controller.js';
 import { AvancePaquetesHandler } from './avance-paquetes/avance-paquetes.handler.js';
@@ -40,7 +41,7 @@ import { ReprogramacionesController } from './reprogramaciones/reprogramaciones.
 import { ReprogramacionesHandler } from './reprogramaciones/reprogramaciones.handler.js';
 
 @Module({
-  imports: [PrismaModule, AlmacenModule],
+  imports: [PrismaModule, AlmacenModule, GerenciaModule],
   controllers: [
     ObraController,
     CronogramaController,

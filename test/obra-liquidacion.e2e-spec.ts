@@ -5,6 +5,7 @@ import pg from 'pg';
 import { App } from 'supertest/types';
 import { aDia, deDia, lunesDe } from '../src/features/operaciones-obra/shared/control-avance/calendario.js';
 import { hoyLima } from '../src/features/operaciones-obra/shared/obra-shared.js';
+import { sinCierreDeCostos } from './helpers/gerencia.js';
 import { apiConSesion, borrarUsuarioE2E, crearUsuarioE2E } from './helpers/sesion.js';
 import { AppModule } from './../src/app.module.js';
 
@@ -33,6 +34,7 @@ describe('Catálogos, directorio, planos y liquidación (e2e)', () => {
   let p2 = 0; // plano obligatorio
   let p3 = 0; // plano opcional
   let idSub = 0;
+  let restaurarCostos: () => Promise<void> = async () => undefined;
   const api = () => apiConSesion(app);
   const obra = () => `/operaciones/obra/${cc}`;
 
@@ -52,6 +54,7 @@ describe('Catálogos, directorio, planos y liquidación (e2e)', () => {
     db = new pg.Client({ connectionString: process.env['DATABASE_URL'] });
     await db.connect();
     await crearUsuarioE2E(db);
+    restaurarCostos = await sinCierreDeCostos(db);
     cliente = await anexo('E2E-LIQ Cliente', 'Cliente');
     ana = await anexo('E2E-LIQ Ana', 'Trabajador');
     beto = await anexo('E2E-LIQ Beto', 'Trabajador');
@@ -68,6 +71,8 @@ describe('Catálogos, directorio, planos y liquidación (e2e)', () => {
 
   afterAll(async () => {
     if (db) {
+      await db.query(`delete from gerencia_foto_obra where id_centro_costo in (select id from "CentroCostos" where centro_costo like 'E2E-LIQ-%')`);
+      await restaurarCostos();
       // `id_centro_costo` de los presupuestos es SET NULL: se borran antes que el centro de costo.
       await db.query(`delete from "ppto_Principal" where id_centro_costo in (select id from "CentroCostos" where centro_costo like 'E2E-LIQ-%')`);
       await db.query(`delete from "CentroCostos" where centro_costo like 'E2E-LIQ-%'`); // obra_* y la lista de planos, en cascada
@@ -286,12 +291,12 @@ describe('Catálogos, directorio, planos y liquidación (e2e)', () => {
     it('con planos obligatorios pendientes no se liquida ni se entrega el dosier', async () => {
       const l = (await api().get(`${obra()}/liquidacion`).expect(200)).body;
       expect(l).toMatchObject({ liquidada: false, puede_liquidar: false, estado_cc: 'POR LIQUIDAR', fecha_fin_real: hoy, avance_real: 100 });
-      expect(l.requisitos.map((r: { codigo: string; cumplido: boolean }) => [r.codigo, r.cumplido])).toEqual([['ESTADO', true], ['AVANCE', true], ['FIN_REAL', true], ['PLANOS', false], ['VALORIZACIONES', true]]);
+      expect(l.requisitos.map((r: { codigo: string; cumplido: boolean }) => [r.codigo, r.cumplido])).toEqual([['ESTADO', true], ['AVANCE', true], ['FIN_REAL', true], ['PLANOS', false], ['VALORIZACIONES', true], ['COSTOS', true]]);
       expect(l.planos.faltantes.map((f: { codigo: string }) => f.codigo)).toEqual(['E2E-LIQ-P2']);
 
       const liq = await api().post(`${obra()}/liquidacion`).expect(409);
       expect(liq.body.message).toMatch(/Faltan 1 plano\(s\) obligatorio\(s\)/);
-      expect(liq.body.requisitos).toHaveLength(5);
+      expect(liq.body.requisitos).toHaveLength(6);
       const dos = await api().get(`${obra()}/dosier`).expect(409);
       expect(dos.body.message).toMatch(/dosier.*faltan 1 plano/);
       expect((await ccFila()).estado).toBe('POR LIQUIDAR');
@@ -309,6 +314,7 @@ describe('Catálogos, directorio, planos y liquidación (e2e)', () => {
         'PRESUPUESTO_BASE',
         'PRESUPUESTO_META',
         'PRESUPUESTO_COMERCIAL',
+        'LIQUIDACION_ECONOMICA',
         'FICHA_OBRA',
         'INFORME_AVANCE',
         'PLANOS',

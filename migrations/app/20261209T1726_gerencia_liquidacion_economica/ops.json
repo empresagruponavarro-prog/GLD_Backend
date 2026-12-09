@@ -1,0 +1,1561 @@
+[
+  {
+    "id": "table.documento_reparto_cc",
+    "label": "Create table \"documento_reparto_cc\"",
+    "summary": "Creates table \"documento_reparto_cc\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "documento_reparto_cc"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"documento_reparto_cc\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"documento_reparto_cc\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"documento_reparto_cc\"",
+        "sql": "CREATE TABLE \"public\".\"documento_reparto_cc\" (\n  \"id\" SERIAL NOT NULL,\n  \"id_centro_costo\" int4 NOT NULL,\n  \"id_documento_origen\" int4 NOT NULL,\n  \"monto\" numeric NOT NULL,\n  \"registrado_en\" timestamptz DEFAULT (now()) NOT NULL,\n  \"registrado_por\" character varying(255),\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"documento_reparto_cc\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"documento_reparto_cc\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.gerencia_ajuste",
+    "label": "Create table \"gerencia_ajuste\"",
+    "summary": "Creates table \"gerencia_ajuste\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "gerencia_ajuste"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"gerencia_ajuste\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"gerencia_ajuste\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"gerencia_ajuste\"",
+        "sql": "CREATE TABLE \"public\".\"gerencia_ajuste\" (\n  \"en\" timestamptz DEFAULT (now()) NOT NULL,\n  \"estado\" text DEFAULT 'VIGENTE' NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"id_centro_costo\" int4,\n  \"id_documento_origen\" int4,\n  \"id_linea_documento\" int4,\n  \"id_pago\" int4,\n  \"id_ppto_paquete\" int4,\n  \"id_rubro\" int4,\n  \"mes\" date NOT NULL,\n  \"monto\" numeric,\n  \"motivo\" character varying(300) NOT NULL,\n  \"motivo_anulacion\" character varying(300),\n  \"numero\" character varying(20) NOT NULL,\n  \"por\" character varying(255),\n  \"tipo\" text NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"gerencia_ajuste_estado_check_7c7f68a9\" CHECK (\"estado\" IN ('VIGENTE', 'ANULADO')),\n  CONSTRAINT \"gerencia_ajuste_tipo_check_1ae737d1\" CHECK (\"tipo\" IN ('CARGO', 'RECLASIFICACION'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"gerencia_ajuste\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"gerencia_ajuste\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.gerencia_asignacion",
+    "label": "Create table \"gerencia_asignacion\"",
+    "summary": "Creates table \"gerencia_asignacion\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "gerencia_asignacion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"gerencia_asignacion\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"gerencia_asignacion\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"gerencia_asignacion\"",
+        "sql": "CREATE TABLE \"public\".\"gerencia_asignacion\" (\n  \"id\" SERIAL NOT NULL,\n  \"id_anexo\" int4,\n  \"id_centro_costo\" int4 NOT NULL,\n  \"id_periodo\" int4 NOT NULL,\n  \"id_rubro\" int4 NOT NULL,\n  \"monto\" numeric NOT NULL,\n  \"peso\" numeric NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"gerencia_asignacion\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"gerencia_asignacion\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.gerencia_cc_comun",
+    "label": "Create table \"gerencia_cc_comun\"",
+    "summary": "Creates table \"gerencia_cc_comun\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "gerencia_cc_comun"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"gerencia_cc_comun\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"gerencia_cc_comun\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"gerencia_cc_comun\"",
+        "sql": "CREATE TABLE \"public\".\"gerencia_cc_comun\" (\n  \"id_centro_costo\" int4 NOT NULL,\n  \"marcado_en\" timestamptz DEFAULT (now()) NOT NULL,\n  \"marcado_por\" character varying(255),\n  PRIMARY KEY (\"id_centro_costo\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"gerencia_cc_comun\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"gerencia_cc_comun\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.gerencia_comercial",
+    "label": "Create table \"gerencia_comercial\"",
+    "summary": "Creates table \"gerencia_comercial\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "gerencia_comercial"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"gerencia_comercial\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"gerencia_comercial\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"gerencia_comercial\"",
+        "sql": "CREATE TABLE \"public\".\"gerencia_comercial\" (\n  \"en\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"id_centro_costo\" int4 NOT NULL,\n  \"monto\" numeric NOT NULL,\n  \"motivo\" character varying(300),\n  \"por\" character varying(255),\n  \"referencia\" character varying(120),\n  \"vigente\" bool,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"gerencia_comercial\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"gerencia_comercial\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.gerencia_foto_obra",
+    "label": "Create table \"gerencia_foto_obra\"",
+    "summary": "Creates table \"gerencia_foto_obra\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "gerencia_foto_obra"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"gerencia_foto_obra\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"gerencia_foto_obra\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"gerencia_foto_obra\"",
+        "sql": "CREATE TABLE \"public\".\"gerencia_foto_obra\" (\n  \"comercial\" numeric,\n  \"costo_total\" numeric NOT NULL,\n  \"datos\" json NOT NULL,\n  \"en\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id_centro_costo\" int4 NOT NULL,\n  \"por\" character varying(255),\n  \"utilidad\" numeric,\n  PRIMARY KEY (\"id_centro_costo\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"gerencia_foto_obra\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"gerencia_foto_obra\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.gerencia_paquete_nota",
+    "label": "Create table \"gerencia_paquete_nota\"",
+    "summary": "Creates table \"gerencia_paquete_nota\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "gerencia_paquete_nota"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"gerencia_paquete_nota\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"gerencia_paquete_nota\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"gerencia_paquete_nota\"",
+        "sql": "CREATE TABLE \"public\".\"gerencia_paquete_nota\" (\n  \"comentario\" text NOT NULL,\n  \"en\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id_centro_costo\" int4 NOT NULL,\n  \"id_ppto_paquete\" int4 NOT NULL,\n  \"por\" character varying(255),\n  PRIMARY KEY (\"id_centro_costo\", \"id_ppto_paquete\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"gerencia_paquete_nota\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"gerencia_paquete_nota\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.gerencia_parametro",
+    "label": "Create table \"gerencia_parametro\"",
+    "summary": "Creates table \"gerencia_parametro\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "gerencia_parametro"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"gerencia_parametro\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"gerencia_parametro\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"gerencia_parametro\"",
+        "sql": "CREATE TABLE \"public\".\"gerencia_parametro\" (\n  \"actualizado_en\" timestamptz DEFAULT (now()) NOT NULL,\n  \"actualizado_por\" character varying(255),\n  \"clave\" character varying(60) NOT NULL,\n  \"valor\" character varying(200) NOT NULL,\n  PRIMARY KEY (\"clave\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"gerencia_parametro\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"gerencia_parametro\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.gerencia_periodo",
+    "label": "Create table \"gerencia_periodo\"",
+    "summary": "Creates table \"gerencia_periodo\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "gerencia_periodo"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"gerencia_periodo\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"gerencia_periodo\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"gerencia_periodo\"",
+        "sql": "CREATE TABLE \"public\".\"gerencia_periodo\" (\n  \"bolsa_total\" numeric,\n  \"cerrado_en\" timestamptz,\n  \"cerrado_por\" character varying(255),\n  \"desde\" date NOT NULL,\n  \"estado\" text DEFAULT 'ABIERTO' NOT NULL,\n  \"hasta\" date NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"gerencia_periodo_estado_check_f65d2af0\" CHECK (\"estado\" IN ('ABIERTO', 'CERRADO'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"gerencia_periodo\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"gerencia_periodo\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.gerencia_reapertura",
+    "label": "Create table \"gerencia_reapertura\"",
+    "summary": "Creates table \"gerencia_reapertura\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "gerencia_reapertura"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"gerencia_reapertura\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"gerencia_reapertura\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"gerencia_reapertura\"",
+        "sql": "CREATE TABLE \"public\".\"gerencia_reapertura\" (\n  \"en\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"id_periodo\" int4 NOT NULL,\n  \"motivo\" character varying(300) NOT NULL,\n  \"por\" character varying(255),\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"gerencia_reapertura\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"gerencia_reapertura\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.gerencia_regla",
+    "label": "Create table \"gerencia_regla\"",
+    "summary": "Creates table \"gerencia_regla\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "gerencia_regla"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"gerencia_regla\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"gerencia_regla\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"gerencia_regla\"",
+        "sql": "CREATE TABLE \"public\".\"gerencia_regla\" (\n  \"activo\" bool DEFAULT true NOT NULL,\n  \"creado_en\" timestamptz DEFAULT (now()) NOT NULL,\n  \"creado_por\" character varying(255),\n  \"id\" SERIAL NOT NULL,\n  \"id_rubro\" int4 NOT NULL,\n  \"tipo\" text NOT NULL,\n  \"valor\" character varying(60) NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"gerencia_regla_tipo_check_2a40cf96\" CHECK (\"tipo\" IN ('PRODUCTO', 'CATEGORIA', 'PROVEEDOR', 'CENTRO_COSTO', 'CLASE_DOCUMENTO'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"gerencia_regla\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"gerencia_regla\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.gerencia_rubro",
+    "label": "Create table \"gerencia_rubro\"",
+    "summary": "Creates table \"gerencia_rubro\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "gerencia_rubro"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"gerencia_rubro\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"gerencia_rubro\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"gerencia_rubro\"",
+        "sql": "CREATE TABLE \"public\".\"gerencia_rubro\" (\n  \"activo\" bool DEFAULT true NOT NULL,\n  \"bloque\" text NOT NULL,\n  \"codigo\" character varying(30) NOT NULL,\n  \"forma\" text NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"nombre\" character varying(120) NOT NULL,\n  \"orden\" int4 DEFAULT 0 NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"gerencia_rubro_bloque_check_76c5540c\" CHECK (\"bloque\" IN ('DIRECTO', 'INDIRECTO', 'GG_FIJO', 'GG_VARIABLE')),\n  CONSTRAINT \"gerencia_rubro_forma_check_804cb4f4\" CHECK (\"forma\" IN ('OBRA', 'COMUN', 'PERSONA'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"gerencia_rubro\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"gerencia_rubro\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.documentosOrigen.interna",
+    "label": "Add column \"interna\" to \"documentosOrigen\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "interna",
+        "table": "documentosOrigen"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"interna\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "documentosOrigen",
+          "interna"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"interna\"",
+        "sql": "ALTER TABLE \"public\".\"documentosOrigen\" ADD COLUMN \"interna\" bool DEFAULT false NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"interna\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "documentosOrigen",
+          "interna"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.documento_reparto_cc.documento_reparto_cc_id_documento_origen_id_centro_costo_key",
+    "label": "Add unique constraint on \"documento_reparto_cc\" (id_documento_origen, id_centro_costo)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "documento_reparto_cc_id_documento_origen_id_centro_costo_key",
+        "table": "documento_reparto_cc"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"documento_reparto_cc_id_documento_origen_id_centro_costo_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "documento_reparto_cc_id_documento_origen_id_centro_costo_key",
+          "public",
+          "\"public\".\"documento_reparto_cc\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"documento_reparto_cc_id_documento_origen_id_centro_costo_key\"",
+        "sql": "ALTER TABLE \"public\".\"documento_reparto_cc\" ADD CONSTRAINT \"documento_reparto_cc_id_documento_origen_id_centro_costo_key\" UNIQUE (\"id_documento_origen\", \"id_centro_costo\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"documento_reparto_cc_id_documento_origen_id_centro_costo_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "documento_reparto_cc_id_documento_origen_id_centro_costo_key",
+          "public",
+          "\"public\".\"documento_reparto_cc\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.gerencia_ajuste.gerencia_ajuste_numero_key",
+    "label": "Add unique constraint on \"gerencia_ajuste\" (numero)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "gerencia_ajuste_numero_key",
+        "table": "gerencia_ajuste"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"gerencia_ajuste_numero_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "gerencia_ajuste_numero_key",
+          "public",
+          "\"public\".\"gerencia_ajuste\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"gerencia_ajuste_numero_key\"",
+        "sql": "ALTER TABLE \"public\".\"gerencia_ajuste\" ADD CONSTRAINT \"gerencia_ajuste_numero_key\" UNIQUE (\"numero\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"gerencia_ajuste_numero_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "gerencia_ajuste_numero_key",
+          "public",
+          "\"public\".\"gerencia_ajuste\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.gerencia_comercial.gerencia_comercial_id_centro_costo_vigente_key",
+    "label": "Add unique constraint on \"gerencia_comercial\" (id_centro_costo, vigente)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "gerencia_comercial_id_centro_costo_vigente_key",
+        "table": "gerencia_comercial"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"gerencia_comercial_id_centro_costo_vigente_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "gerencia_comercial_id_centro_costo_vigente_key",
+          "public",
+          "\"public\".\"gerencia_comercial\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"gerencia_comercial_id_centro_costo_vigente_key\"",
+        "sql": "ALTER TABLE \"public\".\"gerencia_comercial\" ADD CONSTRAINT \"gerencia_comercial_id_centro_costo_vigente_key\" UNIQUE (\"id_centro_costo\", \"vigente\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"gerencia_comercial_id_centro_costo_vigente_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "gerencia_comercial_id_centro_costo_vigente_key",
+          "public",
+          "\"public\".\"gerencia_comercial\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.gerencia_periodo.gerencia_periodo_desde_key",
+    "label": "Add unique constraint on \"gerencia_periodo\" (desde)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "gerencia_periodo_desde_key",
+        "table": "gerencia_periodo"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"gerencia_periodo_desde_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "gerencia_periodo_desde_key",
+          "public",
+          "\"public\".\"gerencia_periodo\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"gerencia_periodo_desde_key\"",
+        "sql": "ALTER TABLE \"public\".\"gerencia_periodo\" ADD CONSTRAINT \"gerencia_periodo_desde_key\" UNIQUE (\"desde\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"gerencia_periodo_desde_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "gerencia_periodo_desde_key",
+          "public",
+          "\"public\".\"gerencia_periodo\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.gerencia_regla.gerencia_regla_tipo_valor_key",
+    "label": "Add unique constraint on \"gerencia_regla\" (tipo, valor)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "gerencia_regla_tipo_valor_key",
+        "table": "gerencia_regla"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"gerencia_regla_tipo_valor_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "gerencia_regla_tipo_valor_key",
+          "public",
+          "\"public\".\"gerencia_regla\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"gerencia_regla_tipo_valor_key\"",
+        "sql": "ALTER TABLE \"public\".\"gerencia_regla\" ADD CONSTRAINT \"gerencia_regla_tipo_valor_key\" UNIQUE (\"tipo\", \"valor\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"gerencia_regla_tipo_valor_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "gerencia_regla_tipo_valor_key",
+          "public",
+          "\"public\".\"gerencia_regla\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.gerencia_rubro.gerencia_rubro_codigo_key",
+    "label": "Add unique constraint on \"gerencia_rubro\" (codigo)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "gerencia_rubro_codigo_key",
+        "table": "gerencia_rubro"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"gerencia_rubro_codigo_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "gerencia_rubro_codigo_key",
+          "public",
+          "\"public\".\"gerencia_rubro\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"gerencia_rubro_codigo_key\"",
+        "sql": "ALTER TABLE \"public\".\"gerencia_rubro\" ADD CONSTRAINT \"gerencia_rubro_codigo_key\" UNIQUE (\"codigo\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"gerencia_rubro_codigo_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "gerencia_rubro_codigo_key",
+          "public",
+          "\"public\".\"gerencia_rubro\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.documento_reparto_cc.documento_reparto_cc_id_centro_costo_idx_8c84570b",
+    "label": "Create index \"documento_reparto_cc_id_centro_costo_idx_8c84570b\" on \"documento_reparto_cc\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "documento_reparto_cc_id_centro_costo_idx_8c84570b",
+        "table": "documento_reparto_cc"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"documento_reparto_cc_id_centro_costo_idx_8c84570b\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"documento_reparto_cc_id_centro_costo_idx_8c84570b\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"documento_reparto_cc_id_centro_costo_idx_8c84570b\"",
+        "sql": "CREATE INDEX \"documento_reparto_cc_id_centro_costo_idx_8c84570b\" ON \"public\".\"documento_reparto_cc\" (\"id_centro_costo\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"documento_reparto_cc_id_centro_costo_idx_8c84570b\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"documento_reparto_cc_id_centro_costo_idx_8c84570b\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.documento_reparto_cc.documento_reparto_cc_id_documento_origen_idx_90e8b67c",
+    "label": "Create index \"documento_reparto_cc_id_documento_origen_idx_90e8b67c\" on \"documento_reparto_cc\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "documento_reparto_cc_id_documento_origen_idx_90e8b67c",
+        "table": "documento_reparto_cc"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"documento_reparto_cc_id_documento_origen_idx_90e8b67c\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"documento_reparto_cc_id_documento_origen_idx_90e8b67c\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"documento_reparto_cc_id_documento_origen_idx_90e8b67c\"",
+        "sql": "CREATE INDEX \"documento_reparto_cc_id_documento_origen_idx_90e8b67c\" ON \"public\".\"documento_reparto_cc\" (\"id_documento_origen\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"documento_reparto_cc_id_documento_origen_idx_90e8b67c\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"documento_reparto_cc_id_documento_origen_idx_90e8b67c\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.gerencia_ajuste.gerencia_ajuste_id_centro_costo_idx_8c84570b",
+    "label": "Create index \"gerencia_ajuste_id_centro_costo_idx_8c84570b\" on \"gerencia_ajuste\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "gerencia_ajuste_id_centro_costo_idx_8c84570b",
+        "table": "gerencia_ajuste"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"gerencia_ajuste_id_centro_costo_idx_8c84570b\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"gerencia_ajuste_id_centro_costo_idx_8c84570b\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"gerencia_ajuste_id_centro_costo_idx_8c84570b\"",
+        "sql": "CREATE INDEX \"gerencia_ajuste_id_centro_costo_idx_8c84570b\" ON \"public\".\"gerencia_ajuste\" (\"id_centro_costo\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"gerencia_ajuste_id_centro_costo_idx_8c84570b\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"gerencia_ajuste_id_centro_costo_idx_8c84570b\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.gerencia_ajuste.gerencia_ajuste_id_rubro_idx_47c41aa1",
+    "label": "Create index \"gerencia_ajuste_id_rubro_idx_47c41aa1\" on \"gerencia_ajuste\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "gerencia_ajuste_id_rubro_idx_47c41aa1",
+        "table": "gerencia_ajuste"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"gerencia_ajuste_id_rubro_idx_47c41aa1\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"gerencia_ajuste_id_rubro_idx_47c41aa1\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"gerencia_ajuste_id_rubro_idx_47c41aa1\"",
+        "sql": "CREATE INDEX \"gerencia_ajuste_id_rubro_idx_47c41aa1\" ON \"public\".\"gerencia_ajuste\" (\"id_rubro\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"gerencia_ajuste_id_rubro_idx_47c41aa1\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"gerencia_ajuste_id_rubro_idx_47c41aa1\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.gerencia_ajuste.gerencia_ajuste_mes_idx_cd7d71fa",
+    "label": "Create index \"gerencia_ajuste_mes_idx_cd7d71fa\" on \"gerencia_ajuste\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "gerencia_ajuste_mes_idx_cd7d71fa",
+        "table": "gerencia_ajuste"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"gerencia_ajuste_mes_idx_cd7d71fa\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"gerencia_ajuste_mes_idx_cd7d71fa\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"gerencia_ajuste_mes_idx_cd7d71fa\"",
+        "sql": "CREATE INDEX \"gerencia_ajuste_mes_idx_cd7d71fa\" ON \"public\".\"gerencia_ajuste\" (\"mes\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"gerencia_ajuste_mes_idx_cd7d71fa\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"gerencia_ajuste_mes_idx_cd7d71fa\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.gerencia_asignacion.gerencia_asignacion_id_centro_costo_idx_8c84570b",
+    "label": "Create index \"gerencia_asignacion_id_centro_costo_idx_8c84570b\" on \"gerencia_asignacion\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "gerencia_asignacion_id_centro_costo_idx_8c84570b",
+        "table": "gerencia_asignacion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"gerencia_asignacion_id_centro_costo_idx_8c84570b\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"gerencia_asignacion_id_centro_costo_idx_8c84570b\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"gerencia_asignacion_id_centro_costo_idx_8c84570b\"",
+        "sql": "CREATE INDEX \"gerencia_asignacion_id_centro_costo_idx_8c84570b\" ON \"public\".\"gerencia_asignacion\" (\"id_centro_costo\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"gerencia_asignacion_id_centro_costo_idx_8c84570b\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"gerencia_asignacion_id_centro_costo_idx_8c84570b\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.gerencia_asignacion.gerencia_asignacion_id_periodo_idx_d2345895",
+    "label": "Create index \"gerencia_asignacion_id_periodo_idx_d2345895\" on \"gerencia_asignacion\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "gerencia_asignacion_id_periodo_idx_d2345895",
+        "table": "gerencia_asignacion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"gerencia_asignacion_id_periodo_idx_d2345895\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"gerencia_asignacion_id_periodo_idx_d2345895\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"gerencia_asignacion_id_periodo_idx_d2345895\"",
+        "sql": "CREATE INDEX \"gerencia_asignacion_id_periodo_idx_d2345895\" ON \"public\".\"gerencia_asignacion\" (\"id_periodo\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"gerencia_asignacion_id_periodo_idx_d2345895\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"gerencia_asignacion_id_periodo_idx_d2345895\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.gerencia_asignacion.gerencia_asignacion_id_rubro_idx_47c41aa1",
+    "label": "Create index \"gerencia_asignacion_id_rubro_idx_47c41aa1\" on \"gerencia_asignacion\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "gerencia_asignacion_id_rubro_idx_47c41aa1",
+        "table": "gerencia_asignacion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"gerencia_asignacion_id_rubro_idx_47c41aa1\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"gerencia_asignacion_id_rubro_idx_47c41aa1\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"gerencia_asignacion_id_rubro_idx_47c41aa1\"",
+        "sql": "CREATE INDEX \"gerencia_asignacion_id_rubro_idx_47c41aa1\" ON \"public\".\"gerencia_asignacion\" (\"id_rubro\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"gerencia_asignacion_id_rubro_idx_47c41aa1\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"gerencia_asignacion_id_rubro_idx_47c41aa1\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.gerencia_comercial.gerencia_comercial_id_centro_costo_idx_8c84570b",
+    "label": "Create index \"gerencia_comercial_id_centro_costo_idx_8c84570b\" on \"gerencia_comercial\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "gerencia_comercial_id_centro_costo_idx_8c84570b",
+        "table": "gerencia_comercial"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"gerencia_comercial_id_centro_costo_idx_8c84570b\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"gerencia_comercial_id_centro_costo_idx_8c84570b\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"gerencia_comercial_id_centro_costo_idx_8c84570b\"",
+        "sql": "CREATE INDEX \"gerencia_comercial_id_centro_costo_idx_8c84570b\" ON \"public\".\"gerencia_comercial\" (\"id_centro_costo\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"gerencia_comercial_id_centro_costo_idx_8c84570b\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"gerencia_comercial_id_centro_costo_idx_8c84570b\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.gerencia_reapertura.gerencia_reapertura_id_periodo_idx_d2345895",
+    "label": "Create index \"gerencia_reapertura_id_periodo_idx_d2345895\" on \"gerencia_reapertura\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "gerencia_reapertura_id_periodo_idx_d2345895",
+        "table": "gerencia_reapertura"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"gerencia_reapertura_id_periodo_idx_d2345895\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"gerencia_reapertura_id_periodo_idx_d2345895\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"gerencia_reapertura_id_periodo_idx_d2345895\"",
+        "sql": "CREATE INDEX \"gerencia_reapertura_id_periodo_idx_d2345895\" ON \"public\".\"gerencia_reapertura\" (\"id_periodo\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"gerencia_reapertura_id_periodo_idx_d2345895\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"gerencia_reapertura_id_periodo_idx_d2345895\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.gerencia_regla.gerencia_regla_id_rubro_idx_47c41aa1",
+    "label": "Create index \"gerencia_regla_id_rubro_idx_47c41aa1\" on \"gerencia_regla\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "gerencia_regla_id_rubro_idx_47c41aa1",
+        "table": "gerencia_regla"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"gerencia_regla_id_rubro_idx_47c41aa1\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"gerencia_regla_id_rubro_idx_47c41aa1\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"gerencia_regla_id_rubro_idx_47c41aa1\"",
+        "sql": "CREATE INDEX \"gerencia_regla_id_rubro_idx_47c41aa1\" ON \"public\".\"gerencia_regla\" (\"id_rubro\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"gerencia_regla_id_rubro_idx_47c41aa1\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"gerencia_regla_id_rubro_idx_47c41aa1\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.documento_reparto_cc.documento_reparto_cc_id_documento_origen_fkey",
+    "label": "Add foreign key \"documento_reparto_cc_id_documento_origen_fkey\" on \"documento_reparto_cc\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "documento_reparto_cc_id_documento_origen_fkey",
+        "table": "documento_reparto_cc"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"documento_reparto_cc_id_documento_origen_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "documento_reparto_cc_id_documento_origen_fkey",
+          "public",
+          "\"public\".\"documento_reparto_cc\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"documento_reparto_cc_id_documento_origen_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"documento_reparto_cc\"\nADD CONSTRAINT \"documento_reparto_cc_id_documento_origen_fkey\"\nFOREIGN KEY (\"id_documento_origen\")\nREFERENCES \"public\".\"documentosOrigen\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"documento_reparto_cc_id_documento_origen_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "documento_reparto_cc_id_documento_origen_fkey",
+          "public",
+          "\"public\".\"documento_reparto_cc\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.gerencia_ajuste.gerencia_ajuste_id_rubro_fkey",
+    "label": "Add foreign key \"gerencia_ajuste_id_rubro_fkey\" on \"gerencia_ajuste\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "gerencia_ajuste_id_rubro_fkey",
+        "table": "gerencia_ajuste"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"gerencia_ajuste_id_rubro_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "gerencia_ajuste_id_rubro_fkey",
+          "public",
+          "\"public\".\"gerencia_ajuste\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"gerencia_ajuste_id_rubro_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"gerencia_ajuste\"\nADD CONSTRAINT \"gerencia_ajuste_id_rubro_fkey\"\nFOREIGN KEY (\"id_rubro\")\nREFERENCES \"public\".\"gerencia_rubro\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"gerencia_ajuste_id_rubro_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "gerencia_ajuste_id_rubro_fkey",
+          "public",
+          "\"public\".\"gerencia_ajuste\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.gerencia_asignacion.gerencia_asignacion_id_periodo_fkey",
+    "label": "Add foreign key \"gerencia_asignacion_id_periodo_fkey\" on \"gerencia_asignacion\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "gerencia_asignacion_id_periodo_fkey",
+        "table": "gerencia_asignacion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"gerencia_asignacion_id_periodo_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "gerencia_asignacion_id_periodo_fkey",
+          "public",
+          "\"public\".\"gerencia_asignacion\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"gerencia_asignacion_id_periodo_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"gerencia_asignacion\"\nADD CONSTRAINT \"gerencia_asignacion_id_periodo_fkey\"\nFOREIGN KEY (\"id_periodo\")\nREFERENCES \"public\".\"gerencia_periodo\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"gerencia_asignacion_id_periodo_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "gerencia_asignacion_id_periodo_fkey",
+          "public",
+          "\"public\".\"gerencia_asignacion\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.gerencia_asignacion.gerencia_asignacion_id_rubro_fkey",
+    "label": "Add foreign key \"gerencia_asignacion_id_rubro_fkey\" on \"gerencia_asignacion\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "gerencia_asignacion_id_rubro_fkey",
+        "table": "gerencia_asignacion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"gerencia_asignacion_id_rubro_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "gerencia_asignacion_id_rubro_fkey",
+          "public",
+          "\"public\".\"gerencia_asignacion\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"gerencia_asignacion_id_rubro_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"gerencia_asignacion\"\nADD CONSTRAINT \"gerencia_asignacion_id_rubro_fkey\"\nFOREIGN KEY (\"id_rubro\")\nREFERENCES \"public\".\"gerencia_rubro\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"gerencia_asignacion_id_rubro_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "gerencia_asignacion_id_rubro_fkey",
+          "public",
+          "\"public\".\"gerencia_asignacion\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.gerencia_reapertura.gerencia_reapertura_id_periodo_fkey",
+    "label": "Add foreign key \"gerencia_reapertura_id_periodo_fkey\" on \"gerencia_reapertura\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "gerencia_reapertura_id_periodo_fkey",
+        "table": "gerencia_reapertura"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"gerencia_reapertura_id_periodo_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "gerencia_reapertura_id_periodo_fkey",
+          "public",
+          "\"public\".\"gerencia_reapertura\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"gerencia_reapertura_id_periodo_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"gerencia_reapertura\"\nADD CONSTRAINT \"gerencia_reapertura_id_periodo_fkey\"\nFOREIGN KEY (\"id_periodo\")\nREFERENCES \"public\".\"gerencia_periodo\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"gerencia_reapertura_id_periodo_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "gerencia_reapertura_id_periodo_fkey",
+          "public",
+          "\"public\".\"gerencia_reapertura\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.gerencia_regla.gerencia_regla_id_rubro_fkey",
+    "label": "Add foreign key \"gerencia_regla_id_rubro_fkey\" on \"gerencia_regla\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "gerencia_regla_id_rubro_fkey",
+        "table": "gerencia_regla"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"gerencia_regla_id_rubro_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "gerencia_regla_id_rubro_fkey",
+          "public",
+          "\"public\".\"gerencia_regla\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"gerencia_regla_id_rubro_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"gerencia_regla\"\nADD CONSTRAINT \"gerencia_regla_id_rubro_fkey\"\nFOREIGN KEY (\"id_rubro\")\nREFERENCES \"public\".\"gerencia_rubro\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"gerencia_regla_id_rubro_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "gerencia_regla_id_rubro_fkey",
+          "public",
+          "\"public\".\"gerencia_regla\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "data.modulo.gerencia",
+    "label": "Módulo «Gerencia» (46.º): sin permisos por defecto, solo el Administrador",
+    "summary": "Módulo «Gerencia» (46.º): sin permisos por defecto, solo el Administrador",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "modulo"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "Módulo «Gerencia» (46.º): sin permisos por defecto, solo el Administrador",
+        "sql": "INSERT INTO \"public\".\"modulo\" (\"clave\", \"nombre\", \"grupo\", \"ruta\", \"orden\", \"admite_aprobar\", \"admite_anular\")\n         VALUES ('gerencia', 'Gerencia', 'Gerencia', '/gerencia', 45, true, false)\n         ON CONFLICT (\"clave\") DO NOTHING",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify Módulo «Gerencia» (46.º): sin permisos por defecto, solo el Administrador",
+        "sql": "SELECT EXISTS (SELECT 1 FROM \"public\".\"modulo\" WHERE \"clave\" = 'gerencia') AS \"result\"",
+        "params": []
+      }
+    ]
+  },
+  {
+    "id": "data.gerencia.rubros",
+    "label": "Catálogo inicial de rubros de costo",
+    "summary": "Catálogo inicial de rubros de costo",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "gerencia_rubro"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "Catálogo inicial de rubros de costo",
+        "sql": "INSERT INTO \"public\".\"gerencia_rubro\" (\"codigo\", \"nombre\", \"bloque\", \"forma\", \"activo\", \"orden\")\n         VALUES ('SALARIO_ADMINISTRATIVO', 'SALARIO PERSONAL ADMINISTRATIVO', 'INDIRECTO', 'COMUN', true, 1),\n                ('ALQUILER_OFICINA', 'ALQUILER DE OFICINA', 'INDIRECTO', 'COMUN', true, 2),\n                ('MATERIALES_OFICINA', 'MATERIALES DE OFICINA', 'INDIRECTO', 'COMUN', true, 3),\n                ('ALQUILER_EQUIPOS', 'ALQUILER DE EQUIPOS (LAPTOPS Y CELULARES)', 'INDIRECTO', 'COMUN', true, 4),\n                ('GASTOS_COMERCIALES', 'GASTOS COMERCIALES', 'GG_FIJO', 'COMUN', true, 5),\n                ('TRAMITES_MUNICIPALES', 'TRÁMITES MUNICIPALES', 'GG_FIJO', 'OBRA', true, 6),\n                ('SINDICATO', 'SINDICATO', 'GG_FIJO', 'OBRA', true, 7),\n                ('AUMENTO_CARGA', 'AUMENTO DE CARGA', 'GG_FIJO', 'OBRA', true, 8),\n                ('EPP', 'EPP', 'GG_FIJO', 'OBRA', true, 9),\n                ('COMPUTRABAJO', 'COMPUTRABAJO (CONVOCATORIAS)', 'GG_FIJO', 'COMUN', true, 10),\n                ('MERCHANDISING', 'MERCHANDISING', 'GG_FIJO', 'COMUN', true, 11),\n                ('SCTR', 'SCTR', 'GG_FIJO', 'OBRA', true, 12),\n                ('CAPACITACIONES', 'CAPACITACIONES', 'GG_FIJO', 'COMUN', true, 13),\n                ('JEFE_PROYECTOS', 'JEFE DE PROYECTOS', 'GG_VARIABLE', 'PERSONA', true, 14),\n                ('COORDINADOR', 'COORDINADOR', 'GG_VARIABLE', 'PERSONA', true, 15),\n                ('RESIDENTE', 'RESIDENTE', 'GG_VARIABLE', 'PERSONA', true, 16),\n                ('PDR', 'PDR (POR CONFIRMAR)', 'GG_VARIABLE', 'PERSONA', true, 17),\n                ('MOVILIDAD', 'MOVILIDAD', 'GG_VARIABLE', 'OBRA', true, 18),\n                ('VIATICOS', 'VIÁTICOS', 'GG_VARIABLE', 'OBRA', true, 19),\n                ('CAJA_CHICA', 'CAJA CHICA', 'GG_VARIABLE', 'OBRA', true, 20),\n                ('SERVICIOS_GENERALES', 'SERVICIOS GENERALES (LUZ, AGUA, INTERNET)', 'GG_VARIABLE', 'COMUN', true, 21),\n                ('GASTOS_ADMINISTRATIVOS', 'GASTOS ADMINISTRATIVOS', 'GG_VARIABLE', 'COMUN', true, 22),\n                ('GASTOS_FINANCIEROS', 'GASTOS FINANCIEROS', 'GG_VARIABLE', 'COMUN', true, 23),\n                ('COSTO_DIRECTO', 'COSTO DIRECTO DE LA OBRA (PAQUETES Y ÓRDENES)', 'DIRECTO', 'OBRA', true, 24),\n                ('CARPINTERIA_METALICA', 'CARPINTERÍA METÁLICA (TALLER)', 'DIRECTO', 'OBRA', true, 25),\n                ('COMPRA_ACTIVOS', 'COMPRA DE ACTIVOS', 'DIRECTO', 'OBRA', true, 26),\n                ('ORDEN_LIMPIEZA', 'ORDEN Y LIMPIEZA', 'DIRECTO', 'OBRA', true, 27),\n                ('GUARDIANIA', 'GUARDIANÍA', 'DIRECTO', 'OBRA', true, 28),\n                ('PREVENCIONISTA', 'SOMMA (PREVENCIONISTA)', 'DIRECTO', 'OBRA', true, 29),\n                ('DOSIER', 'DOCUMENTACIÓN / DOSIER', 'DIRECTO', 'OBRA', true, 30),\n                ('TRANSPORTE_LIMA', 'TRANSPORTE LIMA', 'DIRECTO', 'OBRA', true, 31),\n                ('CABLES', 'COMPRA DE CABLES', 'DIRECTO', 'OBRA', true, 32)\n         ON CONFLICT (\"codigo\") DO NOTHING",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify Catálogo inicial de rubros de costo",
+        "sql": "SELECT (SELECT count(*) FROM \"public\".\"gerencia_rubro\") >= 32 AS \"result\"",
+        "params": []
+      }
+    ]
+  },
+  {
+    "id": "data.gerencia.reglas_por_clase",
+    "label": "Reglas por tipo de documento (planillas, gastos financieros, servicios y caja chica)",
+    "summary": "Reglas por tipo de documento (planillas, gastos financieros, servicios y caja chica)",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "gerencia_regla"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "Reglas por tipo de documento (planillas, gastos financieros, servicios y caja chica)",
+        "sql": "INSERT INTO \"public\".\"gerencia_regla\" (\"tipo\", \"valor\", \"id_rubro\", \"activo\", \"creado_por\")\n         SELECT 'CLASE_DOCUMENTO', v.clase, r.\"id\", true, 'MIGRACION'\n           FROM (VALUES ('PLANILLA_PERSONAL', 'SALARIO_ADMINISTRATIVO'), ('PLANILLA_OBRA', 'COSTO_DIRECTO'), ('GASTO_FINANCIERO', 'GASTOS_FINANCIEROS'), ('PAGO_SERVICIO', 'SERVICIOS_GENERALES'), ('CAJA_CHICA', 'CAJA_CHICA')) AS v(clase, rubro)\n           JOIN \"public\".\"gerencia_rubro\" r ON r.\"codigo\" = v.rubro\n         ON CONFLICT (\"tipo\", \"valor\") DO NOTHING",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify Reglas por tipo de documento (planillas, gastos financieros, servicios y caja chica)",
+        "sql": "SELECT (SELECT count(*) FROM \"public\".\"gerencia_regla\" WHERE \"tipo\" = 'CLASE_DOCUMENTO') >= 5 AS \"result\"",
+        "params": []
+      }
+    ]
+  },
+  {
+    "id": "data.gerencia.parametros",
+    "label": "Parámetros del módulo: umbrales del semáforo y mes de inicio del reparto",
+    "summary": "Parámetros del módulo: umbrales del semáforo y mes de inicio del reparto",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "gerencia_parametro"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "Parámetros del módulo: umbrales del semáforo y mes de inicio del reparto",
+        "sql": "INSERT INTO \"public\".\"gerencia_parametro\" (\"clave\", \"valor\", \"actualizado_por\")\n         VALUES ('semaforo.ahorro_pct', '3', 'MIGRACION'), ('semaforo.en_meta_pct', '0', 'MIGRACION'), ('reparto.mes_inicio', '2026-10', 'MIGRACION')\n         ON CONFLICT (\"clave\") DO NOTHING",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify Parámetros del módulo: umbrales del semáforo y mes de inicio del reparto",
+        "sql": "SELECT (SELECT count(*) FROM \"public\".\"gerencia_parametro\") >= 3 AS \"result\"",
+        "params": []
+      }
+    ]
+  }
+]

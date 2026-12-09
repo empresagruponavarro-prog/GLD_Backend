@@ -188,6 +188,10 @@
       "model": "DocVentaDetalle",
       "namespace": "public"
     },
+    "documento_reparto_cc": {
+      "model": "documento_reparto_cc",
+      "namespace": "public"
+    },
     "documentosOrigen": {
       "model": "OrdenCompra",
       "namespace": "public"
@@ -210,6 +214,50 @@
     },
     "familia_almacen": {
       "model": "familia_almacen",
+      "namespace": "public"
+    },
+    "gerencia_ajuste": {
+      "model": "gerencia_ajuste",
+      "namespace": "public"
+    },
+    "gerencia_asignacion": {
+      "model": "gerencia_asignacion",
+      "namespace": "public"
+    },
+    "gerencia_cc_comun": {
+      "model": "gerencia_cc_comun",
+      "namespace": "public"
+    },
+    "gerencia_comercial": {
+      "model": "gerencia_comercial",
+      "namespace": "public"
+    },
+    "gerencia_foto_obra": {
+      "model": "gerencia_foto_obra",
+      "namespace": "public"
+    },
+    "gerencia_paquete_nota": {
+      "model": "gerencia_paquete_nota",
+      "namespace": "public"
+    },
+    "gerencia_parametro": {
+      "model": "gerencia_parametro",
+      "namespace": "public"
+    },
+    "gerencia_periodo": {
+      "model": "gerencia_periodo",
+      "namespace": "public"
+    },
+    "gerencia_reapertura": {
+      "model": "gerencia_reapertura",
+      "namespace": "public"
+    },
+    "gerencia_regla": {
+      "model": "gerencia_regla",
+      "namespace": "public"
+    },
+    "gerencia_rubro": {
+      "model": "gerencia_rubro",
       "namespace": "public"
     },
     "incidencia": {
@@ -908,6 +956,108 @@
               {
                 "name": "ANULADA",
                 "value": "ANULADA"
+              }
+            ]
+          },
+          "gerencia_ajuste_tipo": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "CARGO",
+                "value": "CARGO"
+              },
+              {
+                "name": "RECLASIFICACION",
+                "value": "RECLASIFICACION"
+              }
+            ]
+          },
+          "gerencia_bloque": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "DIRECTO",
+                "value": "DIRECTO"
+              },
+              {
+                "name": "INDIRECTO",
+                "value": "INDIRECTO"
+              },
+              {
+                "name": "GG_FIJO",
+                "value": "GG_FIJO"
+              },
+              {
+                "name": "GG_VARIABLE",
+                "value": "GG_VARIABLE"
+              }
+            ]
+          },
+          "gerencia_estado_ajuste": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "VIGENTE",
+                "value": "VIGENTE"
+              },
+              {
+                "name": "ANULADO",
+                "value": "ANULADO"
+              }
+            ]
+          },
+          "gerencia_estado_periodo": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "ABIERTO",
+                "value": "ABIERTO"
+              },
+              {
+                "name": "CERRADO",
+                "value": "CERRADO"
+              }
+            ]
+          },
+          "gerencia_forma": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "OBRA",
+                "value": "OBRA"
+              },
+              {
+                "name": "COMUN",
+                "value": "COMUN"
+              },
+              {
+                "name": "PERSONA",
+                "value": "PERSONA"
+              }
+            ]
+          },
+          "gerencia_regla_tipo": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "PRODUCTO",
+                "value": "PRODUCTO"
+              },
+              {
+                "name": "CATEGORIA",
+                "value": "CATEGORIA"
+              },
+              {
+                "name": "PROVEEDOR",
+                "value": "PROVEEDOR"
+              },
+              {
+                "name": "CENTRO_COSTO",
+                "value": "CENTRO_COSTO"
+              },
+              {
+                "name": "CLASE_DOCUMENTO",
+                "value": "CLASE_DOCUMENTO"
               }
             ]
           },
@@ -7726,6 +7876,13 @@
                   "kind": "scalar"
                 }
               },
+              "interna": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
               "mes": {
                 "nullable": true,
                 "type": {
@@ -8065,6 +8222,21 @@
                   "namespace": "public"
                 }
               },
+              "repartoCc": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_documento_origen"
+                  ]
+                },
+                "to": {
+                  "model": "documento_reparto_cc",
+                  "namespace": "public"
+                }
+              },
               "requerimiento": {
                 "cardinality": "N:1",
                 "on": {
@@ -8163,6 +8335,9 @@
                 },
                 "igv": {
                   "column": "igv"
+                },
+                "interna": {
+                  "column": "interna"
                 },
                 "mes": {
                   "column": "mes"
@@ -13506,6 +13681,96 @@
               "table": "distrito"
             }
           },
+          "documento_reparto_cc": {
+            "fields": {
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_centro_costo": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_documento_origen": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "monto": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar"
+                }
+              },
+              "registrado_en": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "kind": "scalar"
+                }
+              },
+              "registrado_por": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 255
+                  }
+                }
+              }
+            },
+            "relations": {
+              "documentoOrigen": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_documento_origen"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "OrdenCompra",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "id": {
+                  "column": "id"
+                },
+                "id_centro_costo": {
+                  "column": "id_centro_costo"
+                },
+                "id_documento_origen": {
+                  "column": "id_documento_origen"
+                },
+                "monto": {
+                  "column": "monto"
+                },
+                "registrado_en": {
+                  "column": "registrado_en"
+                },
+                "registrado_por": {
+                  "column": "registrado_por"
+                }
+              },
+              "namespaceId": "public",
+              "table": "documento_reparto_cc"
+            }
+          },
           "familia_almacen": {
             "fields": {
               "estado": {
@@ -13584,6 +13849,1139 @@
               },
               "namespaceId": "public",
               "table": "familia_almacen"
+            }
+          },
+          "gerencia_ajuste": {
+            "fields": {
+              "en": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "kind": "scalar"
+                }
+              },
+              "estado": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "gerencia_estado_ajuste",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_centro_costo": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_documento_origen": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_linea_documento": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_pago": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_ppto_paquete": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_rubro": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "mes": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "monto": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar"
+                }
+              },
+              "motivo": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 300
+                  }
+                }
+              },
+              "motivo_anulacion": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 300
+                  }
+                }
+              },
+              "numero": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 20
+                  }
+                }
+              },
+              "por": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 255
+                  }
+                }
+              },
+              "tipo": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "gerencia_ajuste_tipo",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              }
+            },
+            "relations": {
+              "rubro": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_rubro"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "gerencia_rubro",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "en": {
+                  "column": "en"
+                },
+                "estado": {
+                  "column": "estado"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "id_centro_costo": {
+                  "column": "id_centro_costo"
+                },
+                "id_documento_origen": {
+                  "column": "id_documento_origen"
+                },
+                "id_linea_documento": {
+                  "column": "id_linea_documento"
+                },
+                "id_pago": {
+                  "column": "id_pago"
+                },
+                "id_ppto_paquete": {
+                  "column": "id_ppto_paquete"
+                },
+                "id_rubro": {
+                  "column": "id_rubro"
+                },
+                "mes": {
+                  "column": "mes"
+                },
+                "monto": {
+                  "column": "monto"
+                },
+                "motivo": {
+                  "column": "motivo"
+                },
+                "motivo_anulacion": {
+                  "column": "motivo_anulacion"
+                },
+                "numero": {
+                  "column": "numero"
+                },
+                "por": {
+                  "column": "por"
+                },
+                "tipo": {
+                  "column": "tipo"
+                }
+              },
+              "namespaceId": "public",
+              "table": "gerencia_ajuste"
+            }
+          },
+          "gerencia_asignacion": {
+            "fields": {
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_anexo": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_centro_costo": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_periodo": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_rubro": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "monto": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar"
+                }
+              },
+              "peso": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "periodo": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_periodo"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "gerencia_periodo",
+                  "namespace": "public"
+                }
+              },
+              "rubro": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_rubro"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "gerencia_rubro",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "id": {
+                  "column": "id"
+                },
+                "id_anexo": {
+                  "column": "id_anexo"
+                },
+                "id_centro_costo": {
+                  "column": "id_centro_costo"
+                },
+                "id_periodo": {
+                  "column": "id_periodo"
+                },
+                "id_rubro": {
+                  "column": "id_rubro"
+                },
+                "monto": {
+                  "column": "monto"
+                },
+                "peso": {
+                  "column": "peso"
+                }
+              },
+              "namespaceId": "public",
+              "table": "gerencia_asignacion"
+            }
+          },
+          "gerencia_cc_comun": {
+            "fields": {
+              "id_centro_costo": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "marcado_en": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "kind": "scalar"
+                }
+              },
+              "marcado_por": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 255
+                  }
+                }
+              }
+            },
+            "relations": {},
+            "storage": {
+              "fields": {
+                "id_centro_costo": {
+                  "column": "id_centro_costo"
+                },
+                "marcado_en": {
+                  "column": "marcado_en"
+                },
+                "marcado_por": {
+                  "column": "marcado_por"
+                }
+              },
+              "namespaceId": "public",
+              "table": "gerencia_cc_comun"
+            }
+          },
+          "gerencia_comercial": {
+            "fields": {
+              "en": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_centro_costo": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "monto": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar"
+                }
+              },
+              "motivo": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 300
+                  }
+                }
+              },
+              "por": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 255
+                  }
+                }
+              },
+              "referencia": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 120
+                  }
+                }
+              },
+              "vigente": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {},
+            "storage": {
+              "fields": {
+                "en": {
+                  "column": "en"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "id_centro_costo": {
+                  "column": "id_centro_costo"
+                },
+                "monto": {
+                  "column": "monto"
+                },
+                "motivo": {
+                  "column": "motivo"
+                },
+                "por": {
+                  "column": "por"
+                },
+                "referencia": {
+                  "column": "referencia"
+                },
+                "vigente": {
+                  "column": "vigente"
+                }
+              },
+              "namespaceId": "public",
+              "table": "gerencia_comercial"
+            }
+          },
+          "gerencia_foto_obra": {
+            "fields": {
+              "comercial": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar"
+                }
+              },
+              "costo_total": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar"
+                }
+              },
+              "datos": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/json@1",
+                  "kind": "scalar"
+                }
+              },
+              "en": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_centro_costo": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "por": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 255
+                  }
+                }
+              },
+              "utilidad": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {},
+            "storage": {
+              "fields": {
+                "comercial": {
+                  "column": "comercial"
+                },
+                "costo_total": {
+                  "column": "costo_total"
+                },
+                "datos": {
+                  "column": "datos"
+                },
+                "en": {
+                  "column": "en"
+                },
+                "id_centro_costo": {
+                  "column": "id_centro_costo"
+                },
+                "por": {
+                  "column": "por"
+                },
+                "utilidad": {
+                  "column": "utilidad"
+                }
+              },
+              "namespaceId": "public",
+              "table": "gerencia_foto_obra"
+            }
+          },
+          "gerencia_paquete_nota": {
+            "fields": {
+              "comentario": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "en": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_centro_costo": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_ppto_paquete": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "por": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 255
+                  }
+                }
+              }
+            },
+            "relations": {},
+            "storage": {
+              "fields": {
+                "comentario": {
+                  "column": "comentario"
+                },
+                "en": {
+                  "column": "en"
+                },
+                "id_centro_costo": {
+                  "column": "id_centro_costo"
+                },
+                "id_ppto_paquete": {
+                  "column": "id_ppto_paquete"
+                },
+                "por": {
+                  "column": "por"
+                }
+              },
+              "namespaceId": "public",
+              "table": "gerencia_paquete_nota"
+            }
+          },
+          "gerencia_parametro": {
+            "fields": {
+              "actualizado_en": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "kind": "scalar"
+                }
+              },
+              "actualizado_por": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 255
+                  }
+                }
+              },
+              "clave": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 60
+                  }
+                }
+              },
+              "valor": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 200
+                  }
+                }
+              }
+            },
+            "relations": {},
+            "storage": {
+              "fields": {
+                "actualizado_en": {
+                  "column": "actualizado_en"
+                },
+                "actualizado_por": {
+                  "column": "actualizado_por"
+                },
+                "clave": {
+                  "column": "clave"
+                },
+                "valor": {
+                  "column": "valor"
+                }
+              },
+              "namespaceId": "public",
+              "table": "gerencia_parametro"
+            }
+          },
+          "gerencia_periodo": {
+            "fields": {
+              "bolsa_total": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar"
+                }
+              },
+              "cerrado_en": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "kind": "scalar"
+                }
+              },
+              "cerrado_por": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 255
+                  }
+                }
+              },
+              "desde": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "estado": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "gerencia_estado_periodo",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "hasta": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "asignaciones": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_periodo"
+                  ]
+                },
+                "to": {
+                  "model": "gerencia_asignacion",
+                  "namespace": "public"
+                }
+              },
+              "reaperturas": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_periodo"
+                  ]
+                },
+                "to": {
+                  "model": "gerencia_reapertura",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "bolsa_total": {
+                  "column": "bolsa_total"
+                },
+                "cerrado_en": {
+                  "column": "cerrado_en"
+                },
+                "cerrado_por": {
+                  "column": "cerrado_por"
+                },
+                "desde": {
+                  "column": "desde"
+                },
+                "estado": {
+                  "column": "estado"
+                },
+                "hasta": {
+                  "column": "hasta"
+                },
+                "id": {
+                  "column": "id"
+                }
+              },
+              "namespaceId": "public",
+              "table": "gerencia_periodo"
+            }
+          },
+          "gerencia_reapertura": {
+            "fields": {
+              "en": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_periodo": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "motivo": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 300
+                  }
+                }
+              },
+              "por": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 255
+                  }
+                }
+              }
+            },
+            "relations": {
+              "periodo": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_periodo"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "gerencia_periodo",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "en": {
+                  "column": "en"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "id_periodo": {
+                  "column": "id_periodo"
+                },
+                "motivo": {
+                  "column": "motivo"
+                },
+                "por": {
+                  "column": "por"
+                }
+              },
+              "namespaceId": "public",
+              "table": "gerencia_reapertura"
+            }
+          },
+          "gerencia_regla": {
+            "fields": {
+              "activo": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "creado_en": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "kind": "scalar"
+                }
+              },
+              "creado_por": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 255
+                  }
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_rubro": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "tipo": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "gerencia_regla_tipo",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "valor": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 60
+                  }
+                }
+              }
+            },
+            "relations": {
+              "rubro": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_rubro"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "gerencia_rubro",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "activo": {
+                  "column": "activo"
+                },
+                "creado_en": {
+                  "column": "creado_en"
+                },
+                "creado_por": {
+                  "column": "creado_por"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "id_rubro": {
+                  "column": "id_rubro"
+                },
+                "tipo": {
+                  "column": "tipo"
+                },
+                "valor": {
+                  "column": "valor"
+                }
+              },
+              "namespaceId": "public",
+              "table": "gerencia_regla"
+            }
+          },
+          "gerencia_rubro": {
+            "fields": {
+              "activo": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "bloque": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "gerencia_bloque",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "codigo": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 30
+                  }
+                }
+              },
+              "forma": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "gerencia_forma",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "nombre": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 120
+                  }
+                }
+              },
+              "orden": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "ajustes": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_rubro"
+                  ]
+                },
+                "to": {
+                  "model": "gerencia_ajuste",
+                  "namespace": "public"
+                }
+              },
+              "asignaciones": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_rubro"
+                  ]
+                },
+                "to": {
+                  "model": "gerencia_asignacion",
+                  "namespace": "public"
+                }
+              },
+              "reglas": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_rubro"
+                  ]
+                },
+                "to": {
+                  "model": "gerencia_regla",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "activo": {
+                  "column": "activo"
+                },
+                "bloque": {
+                  "column": "bloque"
+                },
+                "codigo": {
+                  "column": "codigo"
+                },
+                "forma": {
+                  "column": "forma"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "nombre": {
+                  "column": "nombre"
+                },
+                "orden": {
+                  "column": "orden"
+                }
+              },
+              "namespaceId": "public",
+              "table": "gerencia_rubro"
             }
           },
           "local": {
@@ -20225,6 +21623,30 @@
                   "kind": "scalar"
                 }
               },
+              "orden_interna_en": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "kind": "scalar"
+                }
+              },
+              "orden_interna_monto": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar"
+                }
+              },
+              "orden_interna_por": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 255
+                  }
+                }
+              },
               "pago_simple": {
                 "nullable": false,
                 "type": {
@@ -20497,6 +21919,15 @@
                 },
                 "orden": {
                   "column": "orden"
+                },
+                "orden_interna_en": {
+                  "column": "orden_interna_en"
+                },
+                "orden_interna_monto": {
+                  "column": "orden_interna_monto"
+                },
+                "orden_interna_por": {
+                  "column": "orden_interna_por"
                 },
                 "pago_simple": {
                   "column": "pago_simple"
@@ -30717,6 +32148,101 @@
               },
               "uniques": []
             },
+            "documento_reparto_cc": {
+              "columns": {
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "id_centro_costo": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "id_documento_origen": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "monto": {
+                  "codecId": "pg/numeric@1",
+                  "nativeType": "numeric",
+                  "nullable": false
+                },
+                "registrado_en": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "registrado_por": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 255
+                  }
+                }
+              },
+              "foreignKeys": [
+                {
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "id_documento_origen"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "documento_reparto_cc"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "documentosOrigen"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "id_centro_costo"
+                  ],
+                  "name": "documento_reparto_cc_id_centro_costo_idx_8c84570b",
+                  "prefix": "documento_reparto_cc_id_centro_costo_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "id_documento_origen"
+                  ],
+                  "name": "documento_reparto_cc_id_documento_origen_idx_90e8b67c",
+                  "prefix": "documento_reparto_cc_id_documento_origen_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "id_documento_origen",
+                    "id_centro_costo"
+                  ]
+                }
+              ]
+            },
             "documentosOrigen": {
               "checks": [
                 {
@@ -30907,6 +32433,15 @@
                   "codecId": "pg/numeric@1",
                   "nativeType": "numeric",
                   "nullable": true
+                },
+                "interna": {
+                  "codecId": "pg/bool@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nativeType": "bool",
+                  "nullable": false
                 },
                 "mes": {
                   "codecId": "sql/varchar@1",
@@ -31685,6 +33220,931 @@
                 {
                   "columns": [
                     "prefijo"
+                  ]
+                }
+              ]
+            },
+            "gerencia_ajuste": {
+              "checks": [
+                {
+                  "expression": "\"estado\" IN ('VIGENTE', 'ANULADO')",
+                  "name": "gerencia_ajuste_estado_check_7c7f68a9",
+                  "prefix": "gerencia_ajuste_estado_check"
+                },
+                {
+                  "expression": "\"tipo\" IN ('CARGO', 'RECLASIFICACION')",
+                  "name": "gerencia_ajuste_tipo_check_1ae737d1",
+                  "prefix": "gerencia_ajuste_tipo_check"
+                }
+              ],
+              "columns": {
+                "en": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "estado": {
+                  "codecId": "pg/text@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": "VIGENTE"
+                  },
+                  "nativeType": "text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "gerencia_estado_ajuste",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "id_centro_costo": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                },
+                "id_documento_origen": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                },
+                "id_linea_documento": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                },
+                "id_pago": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                },
+                "id_ppto_paquete": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                },
+                "id_rubro": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                },
+                "mes": {
+                  "codecId": "pg/date-string@1",
+                  "nativeType": "date",
+                  "nullable": false
+                },
+                "monto": {
+                  "codecId": "pg/numeric@1",
+                  "nativeType": "numeric",
+                  "nullable": true
+                },
+                "motivo": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 300
+                  }
+                },
+                "motivo_anulacion": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 300
+                  }
+                },
+                "numero": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 20
+                  }
+                },
+                "por": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 255
+                  }
+                },
+                "tipo": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "gerencia_ajuste_tipo",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                }
+              },
+              "foreignKeys": [
+                {
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "id_rubro"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "gerencia_ajuste"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "gerencia_rubro"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "id_centro_costo"
+                  ],
+                  "name": "gerencia_ajuste_id_centro_costo_idx_8c84570b",
+                  "prefix": "gerencia_ajuste_id_centro_costo_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "id_rubro"
+                  ],
+                  "name": "gerencia_ajuste_id_rubro_idx_47c41aa1",
+                  "prefix": "gerencia_ajuste_id_rubro_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "mes"
+                  ],
+                  "name": "gerencia_ajuste_mes_idx_cd7d71fa",
+                  "prefix": "gerencia_ajuste_mes_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "numero"
+                  ]
+                }
+              ]
+            },
+            "gerencia_asignacion": {
+              "columns": {
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "id_anexo": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                },
+                "id_centro_costo": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "id_periodo": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "id_rubro": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "monto": {
+                  "codecId": "pg/numeric@1",
+                  "nativeType": "numeric",
+                  "nullable": false
+                },
+                "peso": {
+                  "codecId": "pg/numeric@1",
+                  "nativeType": "numeric",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "id_periodo"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "gerencia_asignacion"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "gerencia_periodo"
+                  }
+                },
+                {
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "id_rubro"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "gerencia_asignacion"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "gerencia_rubro"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "id_centro_costo"
+                  ],
+                  "name": "gerencia_asignacion_id_centro_costo_idx_8c84570b",
+                  "prefix": "gerencia_asignacion_id_centro_costo_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "id_periodo"
+                  ],
+                  "name": "gerencia_asignacion_id_periodo_idx_d2345895",
+                  "prefix": "gerencia_asignacion_id_periodo_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "id_rubro"
+                  ],
+                  "name": "gerencia_asignacion_id_rubro_idx_47c41aa1",
+                  "prefix": "gerencia_asignacion_id_rubro_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
+            "gerencia_cc_comun": {
+              "columns": {
+                "id_centro_costo": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "marcado_en": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "marcado_por": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 255
+                  }
+                }
+              },
+              "foreignKeys": [],
+              "indexes": [],
+              "primaryKey": {
+                "columns": [
+                  "id_centro_costo"
+                ]
+              },
+              "uniques": []
+            },
+            "gerencia_comercial": {
+              "columns": {
+                "en": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "id_centro_costo": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "monto": {
+                  "codecId": "pg/numeric@1",
+                  "nativeType": "numeric",
+                  "nullable": false
+                },
+                "motivo": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 300
+                  }
+                },
+                "por": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 255
+                  }
+                },
+                "referencia": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 120
+                  }
+                },
+                "vigente": {
+                  "codecId": "pg/bool@1",
+                  "nativeType": "bool",
+                  "nullable": true
+                }
+              },
+              "foreignKeys": [],
+              "indexes": [
+                {
+                  "columns": [
+                    "id_centro_costo"
+                  ],
+                  "name": "gerencia_comercial_id_centro_costo_idx_8c84570b",
+                  "prefix": "gerencia_comercial_id_centro_costo_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "id_centro_costo",
+                    "vigente"
+                  ]
+                }
+              ]
+            },
+            "gerencia_foto_obra": {
+              "columns": {
+                "comercial": {
+                  "codecId": "pg/numeric@1",
+                  "nativeType": "numeric",
+                  "nullable": true
+                },
+                "costo_total": {
+                  "codecId": "pg/numeric@1",
+                  "nativeType": "numeric",
+                  "nullable": false
+                },
+                "datos": {
+                  "codecId": "pg/json@1",
+                  "nativeType": "json",
+                  "nullable": false
+                },
+                "en": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "id_centro_costo": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "por": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 255
+                  }
+                },
+                "utilidad": {
+                  "codecId": "pg/numeric@1",
+                  "nativeType": "numeric",
+                  "nullable": true
+                }
+              },
+              "foreignKeys": [],
+              "indexes": [],
+              "primaryKey": {
+                "columns": [
+                  "id_centro_costo"
+                ]
+              },
+              "uniques": []
+            },
+            "gerencia_paquete_nota": {
+              "columns": {
+                "comentario": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "en": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "id_centro_costo": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "id_ppto_paquete": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "por": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 255
+                  }
+                }
+              },
+              "foreignKeys": [],
+              "indexes": [],
+              "primaryKey": {
+                "columns": [
+                  "id_centro_costo",
+                  "id_ppto_paquete"
+                ]
+              },
+              "uniques": []
+            },
+            "gerencia_parametro": {
+              "columns": {
+                "actualizado_en": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "actualizado_por": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 255
+                  }
+                },
+                "clave": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 60
+                  }
+                },
+                "valor": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 200
+                  }
+                }
+              },
+              "foreignKeys": [],
+              "indexes": [],
+              "primaryKey": {
+                "columns": [
+                  "clave"
+                ]
+              },
+              "uniques": []
+            },
+            "gerencia_periodo": {
+              "checks": [
+                {
+                  "expression": "\"estado\" IN ('ABIERTO', 'CERRADO')",
+                  "name": "gerencia_periodo_estado_check_f65d2af0",
+                  "prefix": "gerencia_periodo_estado_check"
+                }
+              ],
+              "columns": {
+                "bolsa_total": {
+                  "codecId": "pg/numeric@1",
+                  "nativeType": "numeric",
+                  "nullable": true
+                },
+                "cerrado_en": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "nativeType": "timestamptz",
+                  "nullable": true
+                },
+                "cerrado_por": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 255
+                  }
+                },
+                "desde": {
+                  "codecId": "pg/date-string@1",
+                  "nativeType": "date",
+                  "nullable": false
+                },
+                "estado": {
+                  "codecId": "pg/text@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": "ABIERTO"
+                  },
+                  "nativeType": "text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "gerencia_estado_periodo",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "hasta": {
+                  "codecId": "pg/date-string@1",
+                  "nativeType": "date",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [],
+              "indexes": [],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "desde"
+                  ]
+                }
+              ]
+            },
+            "gerencia_reapertura": {
+              "columns": {
+                "en": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "id_periodo": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "motivo": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 300
+                  }
+                },
+                "por": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 255
+                  }
+                }
+              },
+              "foreignKeys": [
+                {
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "id_periodo"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "gerencia_reapertura"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "gerencia_periodo"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "id_periodo"
+                  ],
+                  "name": "gerencia_reapertura_id_periodo_idx_d2345895",
+                  "prefix": "gerencia_reapertura_id_periodo_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
+            "gerencia_regla": {
+              "checks": [
+                {
+                  "expression": "\"tipo\" IN ('PRODUCTO', 'CATEGORIA', 'PROVEEDOR', 'CENTRO_COSTO', 'CLASE_DOCUMENTO')",
+                  "name": "gerencia_regla_tipo_check_2a40cf96",
+                  "prefix": "gerencia_regla_tipo_check"
+                }
+              ],
+              "columns": {
+                "activo": {
+                  "codecId": "pg/bool@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": true
+                  },
+                  "nativeType": "bool",
+                  "nullable": false
+                },
+                "creado_en": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "creado_por": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 255
+                  }
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "id_rubro": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "tipo": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "gerencia_regla_tipo",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "valor": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 60
+                  }
+                }
+              },
+              "foreignKeys": [
+                {
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "id_rubro"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "gerencia_regla"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "gerencia_rubro"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "id_rubro"
+                  ],
+                  "name": "gerencia_regla_id_rubro_idx_47c41aa1",
+                  "prefix": "gerencia_regla_id_rubro_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "tipo",
+                    "valor"
+                  ]
+                }
+              ]
+            },
+            "gerencia_rubro": {
+              "checks": [
+                {
+                  "expression": "\"bloque\" IN ('DIRECTO', 'INDIRECTO', 'GG_FIJO', 'GG_VARIABLE')",
+                  "name": "gerencia_rubro_bloque_check_76c5540c",
+                  "prefix": "gerencia_rubro_bloque_check"
+                },
+                {
+                  "expression": "\"forma\" IN ('OBRA', 'COMUN', 'PERSONA')",
+                  "name": "gerencia_rubro_forma_check_804cb4f4",
+                  "prefix": "gerencia_rubro_forma_check"
+                }
+              ],
+              "columns": {
+                "activo": {
+                  "codecId": "pg/bool@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": true
+                  },
+                  "nativeType": "bool",
+                  "nullable": false
+                },
+                "bloque": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "gerencia_bloque",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "codigo": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 30
+                  }
+                },
+                "forma": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "gerencia_forma",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "nombre": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 120
+                  }
+                },
+                "orden": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [],
+              "indexes": [],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "codigo"
                   ]
                 }
               ]
@@ -37989,6 +40449,24 @@
                   "nativeType": "int4",
                   "nullable": false
                 },
+                "orden_interna_en": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "nativeType": "timestamptz",
+                  "nullable": true
+                },
+                "orden_interna_monto": {
+                  "codecId": "pg/numeric@1",
+                  "nativeType": "numeric",
+                  "nullable": true
+                },
+                "orden_interna_por": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 255
+                  }
+                },
                 "pago_simple": {
                   "codecId": "pg/bool@1",
                   "default": {
@@ -42156,6 +44634,54 @@
                 "ANULADA"
               ]
             },
+            "gerencia_ajuste_tipo": {
+              "kind": "valueSet",
+              "values": [
+                "CARGO",
+                "RECLASIFICACION"
+              ]
+            },
+            "gerencia_bloque": {
+              "kind": "valueSet",
+              "values": [
+                "DIRECTO",
+                "INDIRECTO",
+                "GG_FIJO",
+                "GG_VARIABLE"
+              ]
+            },
+            "gerencia_estado_ajuste": {
+              "kind": "valueSet",
+              "values": [
+                "VIGENTE",
+                "ANULADO"
+              ]
+            },
+            "gerencia_estado_periodo": {
+              "kind": "valueSet",
+              "values": [
+                "ABIERTO",
+                "CERRADO"
+              ]
+            },
+            "gerencia_forma": {
+              "kind": "valueSet",
+              "values": [
+                "OBRA",
+                "COMUN",
+                "PERSONA"
+              ]
+            },
+            "gerencia_regla_tipo": {
+              "kind": "valueSet",
+              "values": [
+                "PRODUCTO",
+                "CATEGORIA",
+                "PROVEEDOR",
+                "CENTRO_COSTO",
+                "CLASE_DOCUMENTO"
+              ]
+            },
             "medio_pago": {
               "kind": "valueSet",
               "values": [
@@ -42308,7 +44834,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "d3cc1c5888dc8618b9fc0e710e5a7b621b938b45a446aae2b2a3a0c3643b6a28"
+    "storageHash": "9e312d3f0411b584305272eeee6a3aef3d55a4283c968e7008f63758613e939b"
   },
   "capabilities": {
     "postgres": {

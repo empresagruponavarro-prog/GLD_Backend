@@ -16,6 +16,8 @@ export interface PaqueteEntrada {
   observacion: string | null;
   idCategoria: number | null;
   idPropuesta: number | null;
+  /** Plan 18: tiene una orden interna propuesta. */
+  ordenInternaPendiente?: boolean;
   cotizaciones: readonly CotizacionEstado[];
 }
 
@@ -167,7 +169,7 @@ export function armarResumen(paquetes: readonly PaqueteEntrada[], items: readonl
       const m = montos(suyos);
       const ganados = suyos.filter((i) => i.cantidad > 0 && i.adjudicado !== null);
       const adjudicado = ganados.length === 0 ? null : sumar(suyos, (i) => i.adjudicado ?? i.totalMeta);
-      const estado = estadoPaquete({ modalidad: p.modalidad, items: suyos, cotizaciones: p.cotizaciones, idPropuesta: p.idPropuesta });
+      const estado = estadoPaquete({ modalidad: p.modalidad, items: suyos, cotizaciones: p.cotizaciones, idPropuesta: p.idPropuesta, ordenInternaPendiente: p.ordenInternaPendiente });
       return {
         ...m,
         id: p.id,

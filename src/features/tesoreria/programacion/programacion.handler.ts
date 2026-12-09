@@ -3,7 +3,7 @@ import { pageParams, toPaginated, type Paginated } from '../../../platform/db/pa
 import { DB, type Database } from '../../../prisma/prisma.module.js';
 import { AlmacenSql, B, I, IN, T, TN, sqlTag, type Tx } from '../../almacen/shared/almacen-sql.js';
 import { csv } from '../../almacen/shared/oc-saldos.js';
-import { bloquearYConsultar, consultarDocumentos, type DocumentoConsultado } from '../shared/documentos-consulta.js';
+import { bloquearYConsultar, exigirNoInterna, consultarDocumentos, type DocumentoConsultado } from '../shared/documentos-consulta.js';
 import { ConversorSoles } from '../shared/conversor-soles.js';
 import { cargarTopesAvance, type InfoTope } from '../shared/tope-avance-carga.js';
 import { esViernes, redondear } from '../shared/tributos.js';
@@ -90,7 +90,7 @@ export class ProgramacionHandler {
     const { page, pageSize, offset } = pageParams(query);
     const rows = await consultarDocumentos(
       this.sql,
-      { ...query, estado: 'REGISTRADO', con_saldo_por_programar: true },
+      { ...query, estado: 'REGISTRADO', con_saldo_por_programar: true, sin_internas: true },
       pageSize,
       offset,
     );
@@ -266,6 +266,7 @@ export class ProgramacionHandler {
     const doc = await bloquearYConsultar(this.sql, tx, id);
     if (!doc) throw new NotFoundException(`Documento de origen ${id} no encontrado`);
     if (doc.estado !== 'REGISTRADO') throw new ConflictException(`El documento ${doc.numero_documento ?? doc.id} está ${doc.estado}`);
+    exigirNoInterna(doc, 'programar ni pagar');
     return doc;
   }
 

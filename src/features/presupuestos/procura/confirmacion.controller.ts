@@ -3,7 +3,7 @@ import { ApiBadRequestResponse, ApiConflictResponse, ApiNotFoundResponse, ApiOkR
 import { CurrentUser } from '../../../platform/auth/decorators/current-user.decorator.js';
 import { Accion, Modulo } from '../../../platform/auth/decorators/permisos.decorator.js';
 import type { AuthUser } from '../../../platform/auth/jwt/auth-user.js';
-import { ConfirmacionResponseDto, ConfirmarGanadorDto, ObservarPropuestaDto, ProponerGanadorDto } from './confirmacion.dto.js';
+import { ConfirmacionResponseDto, ConfirmarGanadorDto, ObservarPropuestaDto, ProponerGanadorDto, ProponerOrdenInternaDto } from './confirmacion.dto.js';
 import { ConfirmacionHandler } from './confirmacion.handler.js';
 import { ResumenProcuraDto } from './paquetes.dto.js';
 
@@ -30,9 +30,24 @@ export class ConfirmacionController {
     return this.handler.proponer(id, idPq, dto, user);
   }
 
+  @Post('orden-interna')
+  @Accion('editar')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Procura propone la orden interna de un paquete de personal propio',
+    description:
+      'Deja el monto pendiente del jefe de procura (`…/confirmar`), que emite el FUR y una OS interna a nombre de la empresa del centro de costos. ' +
+      'La orden interna cuenta como costo de la obra; Tesorería no la programa ni la paga.',
+  })
+  @ApiOkResponse({ type: ResumenProcuraDto })
+  @ApiConflictResponse({ description: 'PRESUPUESTO_NO_APROBADO, PAQUETE_NO_ES_PERSONAL_PROPIO, PAQUETE_VACIO o PAQUETE_ADJUDICADO' })
+  ordenInterna(@Param('id', ParseIntPipe) id: number, @Param('idPq', ParseIntPipe) idPq: number, @Body() dto: ProponerOrdenInternaDto, @CurrentUser() user?: AuthUser) {
+    return this.handler.proponerOrdenInterna(id, idPq, dto, user);
+  }
+
   @Delete('propuesta')
   @Accion('editar')
-  @ApiOperation({ summary: 'Retira la propuesta pendiente' })
+  @ApiOperation({ summary: 'Retira la propuesta pendiente (o la orden interna propuesta)' })
   @ApiOkResponse({ type: ResumenProcuraDto })
   @ApiConflictResponse({ description: 'PRESUPUESTO_NO_APROBADO o SIN_PROPUESTA' })
   retirar(@Param('id', ParseIntPipe) id: number, @Param('idPq', ParseIntPipe) idPq: number) {

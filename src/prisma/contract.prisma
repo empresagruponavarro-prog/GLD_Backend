@@ -1236,6 +1236,9 @@ model OrdenCompra {
   almacenDocumentos     almacen_documento[]
   contratoValorizacion  contrato_valorizacion?
   deductivos            deductivo_proveedor[]
+  // Plan 18: orden interna (el taller propio). Cuenta como costo de la obra, pero Tesoreria no la lista ni se paga.
+  interna               Boolean @default(false)
+  repartoCc             documento_reparto_cc[]
   @@index([id_requerimiento])
   @@index([id_ppto_paquete])
   @@map("documentosOrigen")
@@ -2123,6 +2126,10 @@ model ppto_paquete {
   propuesto_por           VarChar(255)?
   propuesto_en            DateTime?
   comentario_propuesta    String?
+  // Plan 18 (RN-16): orden interna propuesta para un paquete de personal propio (monto sin IGV), pendiente del jefe de procura.
+  orden_interna_monto     Decimal?
+  orden_interna_por       VarChar(255)?
+  orden_interna_en        DateTime?
   // Ultima observacion del jefe de procura (se conserva hasta la siguiente propuesta).
   observado_por           VarChar(255)?
   observado_en            DateTime?
@@ -2750,4 +2757,210 @@ model valorizacion_deductivo {
   @@unique([id_valorizacion, id_deductivo])
   @@index([id_deductivo])
   @@map("valorizacion_deductivo")
+}
+
+// ---- Plan 18: Modulo Gerencial (liquidacion economica de la obra) ----
+// Las tablas `gerencia_*` son propias del modulo: sin llaves foraneas hacia tablas operativas (los centros de costos, paquetes, anexos y
+// documentos se guardan como enteros), igual que caja chica, para poder extraer el modulo sin tocar lo demas.
+enum gerencia_bloque {
+  DIRECTO
+  INDIRECTO
+  GG_FIJO
+  GG_VARIABLE
+}
+
+// OBRA = va a la obra cuyo centro de costos figura en el documento; COMUN = se reparte entre las obras en ejecucion del mes;
+// PERSONA = el sueldo se reparte entre las obras de esa persona.
+enum gerencia_forma {
+  OBRA
+  COMUN
+  PERSONA
+}
+
+enum gerencia_regla_tipo {
+  PRODUCTO
+  CATEGORIA
+  PROVEEDOR
+  CENTRO_COSTO
+  CLASE_DOCUMENTO
+}
+
+enum gerencia_ajuste_tipo {
+  CARGO
+  RECLASIFICACION
+}
+
+enum gerencia_estado_ajuste {
+  VIGENTE
+  ANULADO
+}
+
+enum gerencia_estado_periodo {
+  ABIERTO
+  CERRADO
+}
+
+model gerencia_rubro {
+  id            Int              @id @default(autoincrement())
+  codigo        VarChar(30)      @unique
+  nombre        VarChar(120)
+  bloque        gerencia_bloque
+  forma         gerencia_forma
+  activo        Boolean          @default(true)
+  orden         Int              @default(0)
+  reglas        gerencia_regla[]
+  ajustes       gerencia_ajuste[]
+  asignaciones  gerencia_asignacion[]
+  @@map("gerencia_rubro")
+}
+
+// Regla de clasificacion: «si el gasto es de esta categoria / clase de documento / CC / proveedor / producto, su rubro es R».
+// `valor` es el id (como texto) o, para CLASE_DOCUMENTO, la clase (PLANILLA_PERSONAL, GASTO_FINANCIERO…).
+model gerencia_regla {
+  id         Int                 @id @default(autoincrement())
+  tipo       gerencia_regla_tipo
+  valor      VarChar(60)
+  id_rubro   Int
+  activo     Boolean             @default(true)
+  creado_por VarChar(255)?
+  creado_en  DateTime            @default(now())
+  rubro      gerencia_rubro      @relation(fields: [id_rubro], references: [id], onDelete: Restrict)
+  @@unique([tipo, valor])
+  @@index([id_rubro])
+  @@map("gerencia_regla")
+}
+
+// Centros de costos que no son obras (p. ej. OFICINA PRINCIPAL): lo que se paga con cargo a ellos forma la bolsa del reparto mensual.
+model gerencia_cc_comun {
+  id_centro_costo Int      @id
+  marcado_por     VarChar(255)?
+  marcado_en      DateTime @default(now())
+  @@map("gerencia_cc_comun")
+}
+
+// Comercial de la obra (lo pactado con el cliente, sin IGV). Historial: `vigente` true en una sola fila por centro de costos, NULL en las demas.
+model gerencia_comercial {
+  id              Int         @id @default(autoincrement())
+  id_centro_costo Int
+  monto           Decimal
+  referencia      VarChar(120)?
+  motivo          VarChar(300)?
+  por             VarChar(255)?
+  en              DateTime    @default(now())
+  vigente         Boolean?
+  @@unique([id_centro_costo, vigente])
+  @@index([id_centro_costo])
+  @@map("gerencia_comercial")
+}
+
+model gerencia_parametro {
+  clave          VarChar(60) @id
+  valor          VarChar(200)
+  actualizado_por VarChar(255)?
+  actualizado_en DateTime    @default(now())
+  @@map("gerencia_parametro")
+}
+
+// Ajuste gerencial: corrige o completa el analisis sin tocar ningun documento (cargo sin documento o reclasificacion de un gasto).
+model gerencia_ajuste {
+  id                  Int                    @id @default(autoincrement())
+  numero              VarChar(20)            @unique
+  tipo                gerencia_ajuste_tipo
+  mes                 DateString
+  id_centro_costo     Int?
+  id_ppto_paquete     Int?
+  id_rubro            Int?
+  monto               Decimal?
+  id_documento_origen Int?
+  id_linea_documento  Int?
+  id_pago             Int?
+  motivo              VarChar(300)
+  estado              gerencia_estado_ajuste @default(VIGENTE)
+  motivo_anulacion    VarChar(300)?
+  por                 VarChar(255)?
+  en                  DateTime               @default(now())
+  rubro               gerencia_rubro?        @relation(fields: [id_rubro], references: [id], onDelete: Restrict)
+  @@index([mes])
+  @@index([id_centro_costo])
+  @@index([id_rubro])
+  @@map("gerencia_ajuste")
+}
+
+// Periodo de costos (un mes calendario): ABIERTO = vista previa calculada al leer; CERRADO = reparto guardado en `gerencia_asignacion`.
+model gerencia_periodo {
+  id           Int                     @id @default(autoincrement())
+  desde        DateString              @unique
+  hasta        DateString
+  estado       gerencia_estado_periodo @default(ABIERTO)
+  bolsa_total  Decimal?
+  cerrado_por  VarChar(255)?
+  cerrado_en   DateTime?
+  asignaciones gerencia_asignacion[]
+  reaperturas  gerencia_reapertura[]
+  @@map("gerencia_periodo")
+}
+
+model gerencia_asignacion {
+  id              Int              @id @default(autoincrement())
+  id_periodo      Int
+  id_centro_costo Int
+  id_rubro        Int
+  id_anexo        Int?
+  peso            Decimal
+  monto           Decimal
+  periodo         gerencia_periodo @relation(fields: [id_periodo], references: [id], onDelete: Cascade)
+  rubro           gerencia_rubro   @relation(fields: [id_rubro], references: [id], onDelete: Restrict)
+  @@index([id_periodo])
+  @@index([id_centro_costo])
+  @@index([id_rubro])
+  @@map("gerencia_asignacion")
+}
+
+model gerencia_reapertura {
+  id         Int              @id @default(autoincrement())
+  id_periodo Int
+  motivo     VarChar(300)
+  por        VarChar(255)?
+  en         DateTime         @default(now())
+  periodo    gerencia_periodo @relation(fields: [id_periodo], references: [id], onDelete: Cascade)
+  @@index([id_periodo])
+  @@map("gerencia_reapertura")
+}
+
+// Comentario por paquete del resultado operativo (D 4); entra en la foto al liquidar.
+model gerencia_paquete_nota {
+  id_centro_costo Int
+  id_ppto_paquete Int
+  comentario      String
+  por             VarChar(255)?
+  en              DateTime @default(now())
+  @@id([id_centro_costo, id_ppto_paquete])
+  @@map("gerencia_paquete_nota")
+}
+
+// Foto del resultado economico de una obra, congelada al liquidarla.
+model gerencia_foto_obra {
+  id_centro_costo Int      @id
+  datos           Json
+  comercial       Decimal?
+  costo_total     Decimal
+  utilidad        Decimal?
+  por             VarChar(255)?
+  en              DateTime @default(now())
+  @@map("gerencia_foto_obra")
+}
+
+// Reparto de una OC/OS entre varios centros de costos (botón «Repartir entre centros de costos»). Solo cambia a que obras va el costo en
+// Gerencia: el documento conserva su centro de costos principal para Tesoreria y la recepcion. Suma de `monto` = documentosOrigen.monto (sin IGV).
+model documento_reparto_cc {
+  id                  Int         @id @default(autoincrement())
+  id_documento_origen Int
+  id_centro_costo     Int
+  monto               Decimal
+  registrado_por      VarChar(255)?
+  registrado_en       DateTime    @default(now())
+  documentoOrigen     OrdenCompra @relation(fields: [id_documento_origen], references: [id], onDelete: Cascade)
+  @@unique([id_documento_origen, id_centro_costo])
+  @@index([id_centro_costo])
+  @@map("documento_reparto_cc")
 }

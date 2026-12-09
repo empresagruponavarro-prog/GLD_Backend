@@ -5,6 +5,7 @@ import {
   MODULOS_ADMINISTRACION,
   MODULOS_ADMITEN_ANULAR,
   MODULOS_ADMITEN_APROBAR,
+  MODULOS_ESTRICTOS_GERENCIA,
   MODULOS_ESTRICTOS_PROCURA,
   MODULOS_ESTRICTOS_VALORIZACIONES,
   SIN_PERMISOS,
@@ -38,6 +39,7 @@ const OPS_JSON_MODULOS_NUEVOS = [
   new URL('../../../../migrations/app/20261124T0534_valorizaciones/ops.json', import.meta.url),
   new URL('../../../../migrations/app/20261124T1500_modulo_categorias/ops.json', import.meta.url),
   new URL('../../../../migrations/app/20261128T1534_procura_paquetes/ops.json', import.meta.url),
+  new URL('../../../../migrations/app/20261209T1726_gerencia_liquidacion_economica/ops.json', import.meta.url),
 ];
 
 interface Operacion {
@@ -67,6 +69,7 @@ function semillaModulos() {
     sqlDe('data.modulo.valorizaciones', OPS_JSON_MODULOS_NUEVOS[6]),
     sqlDe('data.modulo.proyectos_categorias', OPS_JSON_MODULOS_NUEVOS[7]),
     sqlDe('data.modulo.procura', OPS_JSON_MODULOS_NUEVOS[8]),
+    sqlDe('data.modulo.gerencia', OPS_JSON_MODULOS_NUEVOS[9]),
   ];
   return sqls.flatMap((sql) => [...sql.matchAll(patron)]).map((m) => ({
     clave: m[1],
@@ -89,12 +92,12 @@ function aprobarHabilitadoPorGrp(): string[] {
 describe('CLAVES_MODULO vs semilla de la tabla modulo', () => {
   const semilla = semillaModulos();
 
-  it('las semillas traen los 45 módulos de CLAVES_MODULO, en el mismo orden', () => {
-    expect(CLAVES_MODULO).toHaveLength(45);
+  it('las semillas traen los 46 módulos de CLAVES_MODULO, en el mismo orden', () => {
+    expect(CLAVES_MODULO).toHaveLength(46);
     expect(semilla.map((m) => m.clave)).toEqual([...CLAVES_MODULO]);
     // Los primeros 43 van 1..43; `proyectos.categorias` (rama paralela a valorizaciones) también nació con orden 42 en el grupo
-    // Proyectos, y `procura` nació con orden 44.
-    expect(semilla.map((m) => m.orden)).toEqual([...CLAVES_MODULO.slice(0, 43).map((_c, i) => i + 1), 42, 44]);
+    // Proyectos, y `procura` nació con orden 44 y `gerencia` con 45.
+    expect(semilla.map((m) => m.orden)).toEqual([...CLAVES_MODULO.slice(0, 43).map((_c, i) => i + 1), 42, 44, 45]);
     expect(new Set(CLAVES_MODULO).size).toBe(CLAVES_MODULO.length);
   });
 
@@ -106,7 +109,7 @@ describe('CLAVES_MODULO vs semilla de la tabla modulo', () => {
   it('aprobar/anular según el plan §5', () => {
     const conAprobar = semilla.filter((m) => m.aprobar).map((m) => m.clave);
     const conAnular = semilla.filter((m) => m.anular).map((m) => m.clave);
-    expect(conAprobar).toEqual(['documentos.administracion', 'requerimientos.aprobacion', 'valorizaciones', 'valorizaciones.administracion', 'procura']);
+    expect(conAprobar).toEqual(['documentos.administracion', 'requerimientos.aprobacion', 'valorizaciones', 'valorizaciones.administracion', 'procura', 'gerencia']);
     expect(conAnular).toEqual([
       'documentos.administracion',
       'documentos.origen',
@@ -134,6 +137,7 @@ describe('CLAVES_MODULO vs semilla de la tabla modulo', () => {
       'Administración',
       'Inv. Tecnología',
       'RR.HH.',
+      'Gerencia',
     ]);
     expect(semilla.filter((m) => m.grupo === 'Administración').map((m) => m.clave)).toEqual([
       'admin.empresas',
@@ -168,6 +172,16 @@ describe('CLAVES_MODULO vs semilla de la tabla modulo', () => {
     expect(sql).toContain(`m."clave" = 'presupuestos'`);
     expect(sql).toContain('true, false, false, false, false, false');
     expect(sql).toContain('AND rp."ver"');
+  });
+
+  it('Gerencia se aplica siempre en estricto, admite aprobar (cerrar el mes) y no da permisos a ningún rol por defecto', () => {
+    expect([...MODULOS_ESTRICTOS_GERENCIA]).toEqual(['gerencia']);
+    expect(esModuloEstricto('gerencia')).toBe(true);
+    expect(moduloAdmiteAccion('gerencia', 'aprobar')).toBe(true);
+    expect(moduloAdmiteAccion('gerencia', 'anular')).toBe(false);
+    const sql = sqlDe('data.modulo.gerencia', OPS_JSON_MODULOS_NUEVOS[9]);
+    expect(sql).toContain(`('gerencia', 'Gerencia', 'Gerencia', '/gerencia', 45, true, false)`);
+    expect(sql).not.toContain('rol_permiso');
   });
 
   it('D5: los roles que no son de sistema reciben todo salvo Administración', () => {
