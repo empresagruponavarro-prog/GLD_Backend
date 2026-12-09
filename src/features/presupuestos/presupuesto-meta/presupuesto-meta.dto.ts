@@ -110,7 +110,8 @@ export class AdjudicadoItemDto {
   @ApiProperty({ example: '12.50' }) cantidad: string;
   @ApiProperty({ example: '315.00' }) pu_meta: string;
   @ApiProperty({ example: '3937.50' }) total_meta: string;
-  @ApiProperty({ description: 'El ítem ya tiene proveedor ganador' }) adjudicado: boolean;
+  @ApiProperty({ description: 'El ítem ya tiene proveedor ganador y su precio en soles' }) adjudicado: boolean;
+  @ApiProperty({ description: 'Tiene ganador en otra moneda y no hay tipo de cambio: cuenta como pendiente' }) sin_tipo_cambio: boolean;
   @ApiPropertyOptional({ nullable: true, type: String, description: 'Precio unitario adjudicado sin IGV' }) pu_adjudicado: string | null;
   @ApiPropertyOptional({ nullable: true, type: String }) total_adjudicado: string | null;
   @ApiPropertyOptional({ nullable: true, type: String, description: 'Adjudicado − Meta (negativa = se adjudicó por debajo del Meta)' }) diferencia: string | null;
@@ -154,5 +155,6 @@ export class PresupuestoMetaAdjudicadoResponseDto {
   @ApiPropertyOptional({ nullable: true, type: String, example: 'PPTO-2026-014' }) id_presupuesto: string | null;
   @ApiProperty({ example: 'APROBADO' }) estado_ppto: string;
   @ApiProperty({ type: () => AdjudicadoTotalesDto }) totales: AdjudicadoTotalesDto;
+  @ApiProperty({ description: 'Ítems con ganador en otra moneda que no se pudieron convertir' }) items_sin_tipo_cambio: number;
   @ApiProperty({ type: () => [AdjudicadoFaseDto] }) fases: AdjudicadoFaseDto[];
 }

@@ -44,8 +44,10 @@ export class CompromisoPanelDto {
   @ApiProperty() id_requerimiento: number;
   @ApiProperty({ example: 'FUR-000031' }) numero: string;
   @ApiProperty() estado_requerimiento: string;
-  @ApiProperty({ enum: ['PROVISIONAL', 'REGISTRADO', 'ANULADO'], description: 'PROVISIONAL mientras el presupuesto no se aprueba' }) estado: string;
-  @ApiPropertyOptional({ nullable: true, type: String }) fase: string | null;
+  @ApiProperty({ enum: ['PROVISIONAL', 'REGISTRADO', 'ANULADO'], description: 'PROVISIONAL solo en compromisos anteriores a Procura' }) estado: string;
+  @ApiPropertyOptional({ nullable: true, type: String, description: 'Vacía si el paquete cruza varias fases' }) fase: string | null;
+  @ApiPropertyOptional({ nullable: true, type: Number }) id_paquete: number | null;
+  @ApiPropertyOptional({ nullable: true, type: String, description: 'Paquete de procura que lo emitió' }) paquete: string | null;
   @ApiPropertyOptional({ nullable: true, type: Number }) id_proveedor: number | null;
   @ApiPropertyOptional({ nullable: true, type: String }) proveedor: string | null;
   @ApiProperty() lineas: number;
@@ -71,7 +73,7 @@ export class CompromisosPresupuestoDto {
   @ApiProperty() estado: string;
   @ApiProperty({ description: 'Ítems con cantidad' }) items_total: number;
   @ApiProperty() items_adjudicados: number;
-  @ApiProperty({ type: [ItemSinAdjudicarDto], description: 'Mientras haya alguno, el presupuesto no se puede aprobar' }) items_sin_adjudicar: ItemSinAdjudicarDto[];
+  @ApiProperty({ type: [ItemSinAdjudicarDto], description: 'Ítems con cantidad sin proveedor confirmado' }) items_sin_adjudicar: ItemSinAdjudicarDto[];
   @ApiProperty({ type: [ConflictoVersionDto], description: 'Ítems adjudicados a un proveedor distinto del de una orden registrada de una versión anterior: bloquean la aprobación' }) conflictos: ConflictoVersionDto[];
   @ApiProperty({ type: [CompromisoPanelDto] }) compromisos: CompromisoPanelDto[];
 }

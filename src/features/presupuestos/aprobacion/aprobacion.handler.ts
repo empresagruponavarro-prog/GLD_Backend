@@ -5,7 +5,7 @@ import { toDecimalString, toVarchar } from '../../../platform/db/varchar-helpers
 import type { AuthUser } from '../../../platform/auth/jwt/auth-user.js';
 import { InventarioLedger } from '../../almacen/shared/inventario-ledger.js';
 import { DB, type Database } from '../../../prisma/prisma.module.js';
-import { AlmacenSql, B, I, IN, T, TN, sqlTag } from '../../almacen/shared/almacen-sql.js';
+import { AlmacenSql, B, I, IN, T, TN, sqlTag, type Tx } from '../../almacen/shared/almacen-sql.js';
 import { csv } from '../../almacen/shared/oc-saldos.js';
 import { preciosOferta, totalesCotizacion } from '../../requerimientos/shared/precios-oferta.js';
 import { claveMoneda, tcVigente } from '../../tesoreria/shared/tipo-cambio.js';
@@ -14,7 +14,6 @@ import { subpartidasConAvance } from '../../operaciones-obra/partidas/partidas.h
 import { capturarEstructura } from '../../operaciones-obra/shared/capturar-estructura.js';
 import { registrarEvento } from '../../operaciones-obra/shared/control-avance/registrar-evento.js';
 import { hoyLima, readDateOnly } from '../../operaciones-obra/shared/obra-shared.js';
-import { calculateAmounts } from '../presupuesto-principal/presupuesto-principal.handler.js';
 import type {
   AprobarPresupuestoResponseDto,
   BloqueoAprobacionDto,
@@ -27,12 +26,15 @@ import type {
 import { armarComercial, type ItemComercialEntrada, type FaseMeta, type OfertaGanadora } from './comercial.js';
 import { conflictosPorOrigen } from '../compromisos/cobertura-origen.js';
 import { ConciliarCompromisosService } from '../compromisos/conciliar-compromisos.service.js';
-import { bloquearPresupuesto, itemsSinAdjudicar } from '../cotizaciones-ppto/contexto-ppto.js';
+import { bloquearPresupuesto } from '../cotizaciones-ppto/contexto-ppto.js';
+import { copiarPaquetes, copiarPropuestas, generarPaquetes } from '../procura/generar-paquetes.js';
+import { recalcularLiquidacion } from '../shared/recalcular-liquidacion.js';
 import { recalcularMeta } from '../shared/recalcular-meta.js';
 import { ESTADOS_EDITABLES, esAdicional, esAprobado, textoLegado, type EstadoPpto } from './estados.js';
 import { sincronizarPresupuestoCc } from './sincronizar-cc.js';
 import {
   itemVacio,
+  type ItemPresupuesto,
   planificarLimpieza,
   validarPresupuesto,
   type FasePresupuesto,
@@ -207,10 +209,10 @@ export class AprobacionPresupuestoHandler {
 
       const ppto = await this.cargar(orm, previo.id);
       const { tipo, bloqueos, predecesor } = await this.evaluar(orm, ppto, tx);
-      // Primero lo de estado (409), luego que el presupuesto esté completo (400) y por último que todo ítem tenga proveedor (409):
-      // así quien arma el presupuesto ve primero qué le falta y recién después se le pide adjudicar.
-      const porAdjudicar = ['ITEMS_SIN_ADJUDICAR', 'COMPROMISO_EN_CONFLICTO'];
-      const duros = bloqueos.filter((b) => !porAdjudicar.includes(b.codigo));
+      // Primero lo de estado (409), luego que el presupuesto esté completo (400) y por último los compromisos de versiones
+      // anteriores (409). No exige proveedores: se cotiza después de aprobar (plan 13, D-14).
+      const deCompromisos = ['COMPROMISO_EN_CONFLICTO'];
+      const duros = bloqueos.filter((b) => !deCompromisos.includes(b.codigo));
       if (duros.length > 0) throw new ConflictException({ message: duros[0].mensaje, bloqueos: duros });
       const arbol = await this.arbol(orm, ppto);
       const problemas = validarPresupuesto(arbol);
@@ -220,7 +222,7 @@ export class AprobacionPresupuestoHandler {
           problemas,
         });
       }
-      const pendientes = bloqueos.filter((b) => porAdjudicar.includes(b.codigo));
+      const pendientes = bloqueos.filter((b) => deCompromisos.includes(b.codigo));
       if (pendientes.length > 0) throw new ConflictException({ message: pendientes[0].mensaje, bloqueos: pendientes });
 
       const cc = await orm.CentroCostos.first({ id: idCc });
@@ -247,9 +249,9 @@ export class AprobacionPresupuestoHandler {
       // Plan 11: el Meta también se deja al día antes de capturar la estructura de la obra.
       await recalcularMeta(this.sql, tx, codigo);
 
-      // Plan 09: las órdenes provisionales generadas al grabar se cierran: pasan a REGISTRADO y entran a programación y pago.
+      // Plan 13: aprobar no emite órdenes (las emite la confirmación del jefe de procura). Si quedara alguna provisional de antes,
+      // se cierra: pasa a REGISTRADO y entra a programación y pago.
       const bloqueado = await bloquearPresupuesto(this.sql, tx, ppto.id);
-      await this.conciliacion.conciliar(tx, bloqueado, user);
       const documentosCerrados = await this.conciliacion.cerrar(tx, bloqueado);
 
       await orm.ppto_Principal.where({ id: ppto.id }).update({
@@ -273,6 +275,9 @@ export class AprobacionPresupuestoHandler {
           `Reemplazado por la versión ${codigo}`,
         );
       }
+
+      // Plan 13: el presupuesto aprobado queda con sus paquetes, así ningún ítem queda sin dueño entre aprobar y entrar a Procura.
+      const paquetes = await generarPaquetes(this.sql, tx, { id: ppto.id, codigo }, quien);
 
       let estructura: EstructuraCapturadaDto;
       if (!inicio || !fin) {
@@ -313,7 +318,7 @@ export class AprobacionPresupuestoHandler {
       }
 
       await sincronizarPresupuestoCc(orm, idCc);
-      return { id: ppto.id, codigo, tipo, estructura, reemplaza, documentosCerrados };
+      return { id: ppto.id, codigo, tipo, estructura, reemplaza, documentosCerrados, paquetesGenerados: paquetes.creados };
     });
 
     // La respuesta se arma después del commit.
@@ -325,6 +330,7 @@ export class AprobacionPresupuestoHandler {
       estructura: r.estructura,
       ...(r.reemplaza ? { reemplaza: r.reemplaza } : {}),
       documentos_cerrados: r.documentosCerrados,
+      paquetes_generados: r.paquetesGenerados,
     };
   }
 
@@ -352,6 +358,7 @@ export class AprobacionPresupuestoHandler {
 
       return {
         items_eliminados: plan.itemsABorrar.length,
+        items_conservados: plan.itemsConservados.length,
         categorias_eliminadas: plan.categoriasABorrar.length,
         fases_sin_categorias: plan.fasesSinCategorias,
         costo_directo: costoPresupuesto.toFixed(2),
@@ -415,6 +422,8 @@ export class AprobacionPresupuestoHandler {
           UtiliPorcentaje: origen.UtiliPorcentaje,
           Utilidad: origen.Utilidad,
           Viaticos: origen.Viaticos,
+          CajaChica: origen.CajaChica,
+          IncluyeIgv: origen.IncluyeIgv,
           DsctoComercial: origen.DsctoComercial,
           SubTotalSinIGV: origen.SubTotalSinIGV,
           IGV: origen.IGV,
@@ -464,6 +473,8 @@ export class AprobacionPresupuestoHandler {
           });
           faseNuevaPorId.set(f.id, faseCreada.id);
         }
+        // Plan 13: el agrupamiento de Procura viaja con la versión (los ítems y las cotizaciones se apuntan a las copias).
+        const paqueteNuevo = await copiarPaquetes(this.sql, tx, origen.id, nuevo.id, usuario ?? 'SISTEMA');
         const nuevaCat = new Map<number, number>();
         for (const [j, c] of [...cates].sort((a, b) => a.id - b.id).entries()) {
           const creada = await orm.ppto_DetalleFasesCate.create({
@@ -505,12 +516,17 @@ export class AprobacionPresupuestoHandler {
             Orden: it.Orden,
             // Plan 09 (§3.7): de qué ítem viene (para saber lo que las versiones anteriores ya pidieron).
             id_item_origen: it.id,
+            id_paquete: it.id_paquete === null ? null : (paqueteNuevo.get(it.id_paquete) ?? null),
           });
           itemNuevoPorId.set(it.id, itemCreado.id);
         }
 
         // Las cotizaciones y los proveedores ganadores viajan a la versión nueva (con las líneas mapeadas a los ítems nuevos).
-        const copiado = await this.copiarCotizaciones(tx, origen.id, String(previo.IdPresupuesto), nuevo.id, faseNuevaPorId, nuevaCat, itemNuevoPorId, usuario ?? 'SISTEMA');
+        const copiado = await this.copiarCotizaciones(tx, origen.id, String(previo.IdPresupuesto), nuevo.id, faseNuevaPorId, nuevaCat, itemNuevoPorId, paqueteNuevo, usuario ?? 'SISTEMA');
+        await copiarPropuestas(this.sql, tx, paqueteNuevo, copiado.cotizacionNueva);
+
+        // Plan 14: la versión nueva es editable, así que su liquidación va sobre el Meta (la copiada pudo calcularse sobre el Base).
+        await recalcularLiquidacion(this.sql, tx, codigo);
 
         await sincronizarPresupuestoCc(orm, idCc);
         return {
@@ -521,6 +537,7 @@ export class AprobacionPresupuestoHandler {
           fases: fases.length,
           categorias: cates.length,
           items: totalItems,
+          paquetes: paqueteNuevo.size,
           cotizaciones: copiado.cotizaciones,
           adjudicaciones: copiado.adjudicaciones,
         };
@@ -543,33 +560,41 @@ export class AprobacionPresupuestoHandler {
     fases: Map<number, number>,
     subpartidas: Map<number, number>,
     items: Map<number, number>,
+    paquetes: Map<number, number>,
     usuario: string,
-  ): Promise<{ cotizaciones: number; adjudicaciones: number }> {
+  ): Promise<{ cotizaciones: number; adjudicaciones: number; cotizacionNueva: Map<number, number> }> {
     const q = sqlTag(this.sql);
-    const cots = await q.rows<{ id: number; id_detalle_fase: number; id_detalle_categoria: number | null }>(
-      { id: I, id_detalle_fase: I, id_detalle_categoria: IN },
+    const cots = await q.rows<{ id: number; id_detalle_fase: number | null; id_detalle_categoria: number | null; id_paquete: number | null }>(
+      { id: I, id_detalle_fase: IN, id_detalle_categoria: IN, id_paquete: IN },
       tx,
     )`
-      SELECT id, id_detalle_fase, id_detalle_categoria FROM ppto_cotizacion WHERE id_presupuesto = ${idOrigen}::int ORDER BY id`;
+      SELECT id, id_detalle_fase, id_detalle_categoria, id_paquete FROM ppto_cotizacion WHERE id_presupuesto = ${idOrigen}::int ORDER BY id`;
+    const cotizacionNueva = new Map<number, number>();
     const lineaNueva = new Map<number, number>();
     let cotizaciones = 0;
     for (const c of cots) {
-      const faseNueva = fases.get(c.id_detalle_fase);
-      if (faseNueva === undefined) continue;
+      // Las cotizaciones por paquete (plan 13) no tienen fase ni subpartida: viajan con la copia de su paquete.
+      const faseNueva = c.id_detalle_fase === null ? null : (fases.get(c.id_detalle_fase) ?? null);
+      const paqueteCopia = c.id_paquete === null ? null : (paquetes.get(c.id_paquete) ?? null);
+      if ((c.id_detalle_fase !== null && faseNueva === null) || (c.id_paquete !== null && paqueteCopia === null)) continue;
       // La subpartida viaja a la suya en la versión nueva; las cotizaciones antiguas por ítem no tienen (nula).
       const subpartidaNueva = c.id_detalle_categoria === null ? null : (subpartidas.get(c.id_detalle_categoria) ?? null);
       if (c.id_detalle_categoria !== null && subpartidaNueva === null) continue;
-      const numero = await this.ledger.siguienteNumero(tx, 'COT');
+      const numero = await this.ledger.siguienteNumeroAnual(tx, 'COT');
       const [nueva] = await q.rows<{ id: number }>({ id: I }, tx)`
-        INSERT INTO ppto_cotizacion (numero, id_presupuesto, id_detalle_fase, id_detalle_categoria, total_global, prorrateada, id_proveedor, fecha,
+        INSERT INTO ppto_cotizacion (numero, id_presupuesto, id_detalle_fase, id_detalle_categoria, id_paquete, total_global, prorrateada, id_proveedor, fecha,
                                      referencia, moneda_id, moneda_simbolo, incluye_igv, afecto_igv, forma_pago, dias_credito, adelanto_porcentaje,
-                                     medio_pago, plazo_entrega_dias, validez_dias, garantia, condiciones, archivo_url, registrado_por)
-        SELECT ${numero}::text, ${idNuevo}::int, ${faseNueva}::int, ${subpartidaNueva}::int, total_global, prorrateada, id_proveedor, fecha,
+                                     medio_pago, plazo_entrega_dias, validez_dias, garantia, condiciones, archivo_url, registrado_por,
+                                     garantia_porcentaje, numero_valorizaciones, meses_garantia)
+        SELECT ${numero}::text, ${idNuevo}::int, NULLIF(${faseNueva ?? 0}::int, 0), NULLIF(${subpartidaNueva ?? 0}::int, 0),
+               NULLIF(${paqueteCopia ?? 0}::int, 0), total_global, prorrateada, id_proveedor, fecha,
                referencia, moneda_id, moneda_simbolo, incluye_igv, afecto_igv, forma_pago, dias_credito, adelanto_porcentaje, medio_pago,
-               plazo_entrega_dias, validez_dias, garantia, condiciones, archivo_url, ${usuario}::text
+               plazo_entrega_dias, validez_dias, garantia, condiciones, archivo_url, ${usuario}::text,
+               garantia_porcentaje, numero_valorizaciones, meses_garantia
           FROM ppto_cotizacion WHERE id = ${c.id}::int
         RETURNING id`;
       cotizaciones += 1;
+      cotizacionNueva.set(c.id, nueva.id);
       const lineas = await q.rows<{ id: number; id_ppto_item: number }>({ id: I, id_ppto_item: I }, tx)`
         SELECT id, id_ppto_item FROM ppto_cotizacion_detalle WHERE id_cotizacion = ${c.id}::int ORDER BY id`;
       for (const l of lineas) {
@@ -600,13 +625,12 @@ export class AprobacionPresupuestoHandler {
          WHERE n.id = ${itemNuevo}::int AND o.id = ${g.id}::int`;
       adjudicaciones += 1;
     }
-    return { cotizaciones, adjudicaciones };
+    return { cotizaciones, adjudicaciones, cotizacionNueva };
   }
 
   /**
-   * Deja los costos de acuerdo con los ítems: la categoría es la suma de sus ítems, la fase la suma de sus categorías y
-   * la cabecera la suma de sus fases. Los gastos generales y la utilidad se recalculan desde su porcentaje; sin
-   * porcentaje queda el monto fijo. Una fase sin categorías conserva su monto (la validación no la deja aprobar).
+   * Deja los costos Base de acuerdo con los ítems: la categoría es la suma de sus ítems, la fase la suma de sus categorías
+   * y la cabecera la suma de sus fases. Una fase sin categorías conserva su monto (la validación no la deja aprobar).
    * Devuelve el costo directo del presupuesto.
    */
   private async recalcularCostos(
@@ -634,25 +658,8 @@ export class AprobacionPresupuestoHandler {
     }
     costoPresupuesto = redondear2(costoPresupuesto);
 
-    const ggPct = Number(ppto.GGPorcentaje ?? 0);
-    const utPct = Number(ppto.UtiliPorcentaje ?? 0);
-    const montos = calculateAmounts({
-      CostoDirecto: costoPresupuesto,
-      GGPorcentaje: ggPct,
-      GastosGenerales: ggPct > 0 ? undefined : Number(ppto.GastosGenerales ?? 0),
-      UtiliPorcentaje: utPct,
-      Utilidad: utPct > 0 ? undefined : Number(ppto.Utilidad ?? 0),
-      Viaticos: Number(ppto.Viaticos ?? 0),
-      DsctoComercial: Number(ppto.DsctoComercial ?? 0),
-    });
-    await orm.ppto_Principal.where({ id: ppto.id }).update({
-      CostoDirecto: toDecimalString(costoPresupuesto),
-      GastosGenerales: toDecimalString(montos.gastosGenerales),
-      Utilidad: toDecimalString(montos.utilidad),
-      SubTotalSinIGV: toDecimalString(montos.subTotal),
-      IGV: toDecimalString(montos.igv),
-      Total: toDecimalString(montos.total),
-    });
+    // La liquidación (GG, utilidad, IGV, total) la rehace `recalcularMeta`, que va justo después: se calcula sobre el Meta (plan 14).
+    await orm.ppto_Principal.where({ id: ppto.id }).update({ CostoDirecto: toDecimalString(costoPresupuesto) });
     return costoPresupuesto;
   }
 
@@ -681,10 +688,15 @@ export class AprobacionPresupuestoHandler {
     ]);
     const nombreFase = new Map(maestroFases.map((f) => [f.IdpptoFase, f.FaseProyecto]));
     const nombreCat = new Map(maestroCats.map((c) => [c.IdpptoFaseCategoria, c.Descripcion]));
-    const itemsPorCat = new Map<number, { id: number; cantidad: number; costoUnitario: number }[]>();
+    const itemsPorCat = new Map<number, ItemPresupuesto[]>();
     for (const it of items) {
       const lista = itemsPorCat.get(it.id_detalle_categoria) ?? [];
-      lista.push({ id: it.id, cantidad: Number(it.Cantidad), costoUnitario: Number(it.CostoUnitario) });
+      lista.push({
+        id: it.id,
+        cantidad: Number(it.Cantidad),
+        costoUnitario: Number(it.CostoUnitario),
+        costoUnitarioMeta: it.CostoUnitarioMeta === null ? null : Number(it.CostoUnitarioMeta),
+      });
       itemsPorCat.set(it.id_detalle_categoria, lista);
     }
     return [...fases]
@@ -705,7 +717,7 @@ export class AprobacionPresupuestoHandler {
   }
 
   /** Reglas de negocio que impiden aprobar (aparte de lo que falta completar en el presupuesto). */
-  private async evaluar(orm: Orm, ppto: Ppto, tx?: Parameters<typeof itemsSinAdjudicar>[2]): Promise<Evaluacion> {
+  private async evaluar(orm: Orm, ppto: Ppto, tx?: Tx): Promise<Evaluacion> {
     const tipo = esAdicional(ppto.TipoPpto, ppto.Concepto) ? 'Adicional' : 'Principal';
     const bloqueos: BloqueoAprobacionDto[] = [];
     if (esAprobado(ppto.estado_ppto)) bloqueos.push({ codigo: 'YA_APROBADO', mensaje: 'El presupuesto ya está aprobado' });
@@ -730,16 +742,7 @@ export class AprobacionPresupuestoHandler {
     } else if (!aprobados.some((p) => !esAdicional(p.TipoPpto, p.Concepto))) {
       bloqueos.push({ codigo: 'SIN_PRINCIPAL', mensaje: 'Apruebe primero el presupuesto Principal del centro de costo' });
     }
-    // Plan 09 (D-11): todo ítem tiene que tener un proveedor ganador antes de aprobar.
     if (ppto.IdPresupuesto && !esAprobado(ppto.estado_ppto) && ppto.estado_ppto !== 'ANULADO') {
-      const sin = await itemsSinAdjudicar(this.sql, String(ppto.IdPresupuesto), tx);
-      if (sin.length > 0) {
-        const lista = sin.slice(0, 5).map((i) => i.codigo).join(', ');
-        bloqueos.push({
-          codigo: 'ITEMS_SIN_ADJUDICAR',
-          mensaje: `Faltan ${sin.length} ítem(s) por adjudicar a un proveedor (${lista}${sin.length > 5 ? '…' : ''}): registre sus cotizaciones y elija al ganador`,
-        });
-      }
       // Plan 09 (§3.7): un ítem que una versión anterior ya pidió con una orden registrada a otro proveedor no se puede pedir de nuevo.
       const conflictos = await conflictosPorOrigen(this.sql, String(ppto.IdPresupuesto), tx);
       if (conflictos.length > 0) {

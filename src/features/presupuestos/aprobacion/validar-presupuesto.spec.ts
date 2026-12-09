@@ -77,9 +77,26 @@ describe('planificarLimpieza', () => {
     ];
     expect(planificarLimpieza(fases)).toEqual({
       itemsABorrar: [200, 221],
+      itemsConservados: [],
       categoriasABorrar: [20, 21],
       fasesSinCategorias: [],
     });
+  });
+
+  it('no borra un ítem sin precio Base que tiene precio Meta, ni su categoría, y lo explica al validar', () => {
+    const conMeta = { ...item(300, 2, 0), costoUnitarioMeta: 150 };
+    const sinCantidad = { ...item(301, 0, 0), costoUnitarioMeta: 150 };
+    const sinNada = { ...item(302, 2, 0), costoUnitarioMeta: null };
+    const fases: FasePresupuesto[] = [
+      { id: 3, nombre: 'ESTRUCTURAS', costoDirecto: 0, categorias: [{ id: 30, nombre: 'VIGAS', items: [conMeta, sinCantidad, sinNada] }] },
+    ];
+    expect(planificarLimpieza(fases)).toEqual({
+      itemsABorrar: [301, 302],
+      itemsConservados: [300],
+      categoriasABorrar: [],
+      fasesSinCategorias: [],
+    });
+    expect(validarPresupuesto(fases).find((p) => p.idItem === 300)?.mensaje).toContain('tiene precio Meta pero no precio Base');
   });
 
   it('una fase que se queda sin categorías se reporta pero no se borra', () => {
@@ -96,6 +113,6 @@ describe('planificarLimpieza', () => {
   });
 
   it('un presupuesto completo no pierde nada', () => {
-    expect(planificarLimpieza([implementacion])).toEqual({ itemsABorrar: [], categoriasABorrar: [], fasesSinCategorias: [] });
+    expect(planificarLimpieza([implementacion])).toEqual({ itemsABorrar: [], itemsConservados: [], categoriasABorrar: [], fasesSinCategorias: [] });
   });
 });

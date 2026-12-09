@@ -6,7 +6,6 @@ import { AprobacionPresupuestoHandler } from './aprobacion/aprobacion.handler.js
 import { ConciliarCompromisosService } from './compromisos/conciliar-compromisos.service.js';
 import { CompromisosPresupuestoController } from './compromisos/compromisos.controller.js';
 import { CompromisosHandler } from './compromisos/compromisos.handler.js';
-import { AdjudicacionHandler } from './cotizaciones-ppto/adjudicacion.handler.js';
 import { CotizacionPptoController } from './cotizaciones-ppto/cotizacion-ppto.controller.js';
 import { CotizacionPptoHandler } from './cotizaciones-ppto/cotizacion-ppto.handler.js';
 import { PptoDetalleFasesCateController } from './detalle-fases-cate/detalle-fases-cate.controller.js';
@@ -19,6 +18,8 @@ import { PptoFasesController } from './fases/fases.controller.js';
 import { PptoFasesHandler } from './fases/fases.handler.js';
 import { PresupuestoHistorialController } from './presupuesto-historial/presupuesto-historial.controller.js';
 import { PresupuestoHistorialHandler } from './presupuesto-historial/presupuesto-historial.handler.js';
+import { PaquetesCcController } from './paquetes-cc/paquetes-cc.controller.js';
+import { PaquetesCcHandler } from './paquetes-cc/paquetes-cc.handler.js';
 import { SubfasesController } from './subfases/subfases.controller.js';
 import { SubfasesHandler } from './subfases/subfases.handler.js';
 import { PresupuestoPrincipalController } from './presupuesto-principal/presupuesto-principal.controller.js';
@@ -36,6 +37,13 @@ import { PresupuestoMetaController } from './presupuesto-meta/presupuesto-meta.c
 import { PresupuestoMetaHandler } from './presupuesto-meta/presupuesto-meta.handler.js';
 import { AdjudicadoController } from './adjudicado/adjudicado.controller.js';
 import { AdjudicadoHandler } from './adjudicado/adjudicado.handler.js';
+import { BandejaProcuraController } from './procura/bandeja.controller.js';
+import { PaquetesController } from './procura/paquetes.controller.js';
+import { PaquetesHandler } from './procura/paquetes.handler.js';
+import { ConfirmacionController } from './procura/confirmacion.controller.js';
+import { ConfirmacionHandler } from './procura/confirmacion.handler.js';
+import { ReversionController } from './procura/reversion.controller.js';
+import { ReversionHandler } from './procura/reversion.handler.js';
 
 @Module({
   imports: [PrismaModule, AlmacenModule],
@@ -48,6 +56,7 @@ import { AdjudicadoHandler } from './adjudicado/adjudicado.handler.js';
     PresupuestoPrincipalController,
     AprobacionPresupuestoController,
     SubfasesController,
+    PaquetesCcController,
     PlantillasController,
     AplicarPlantillaController,
     PlantillasItemsController,
@@ -56,11 +65,16 @@ import { AdjudicadoHandler } from './adjudicado/adjudicado.handler.js';
     CompromisosPresupuestoController,
     PresupuestoMetaController,
     AdjudicadoController,
+    PaquetesController,
+    BandejaProcuraController,
+    ConfirmacionController,
+    ReversionController,
   ],
   providers: [
     PresupuestoPrincipalHandler,
     AprobacionPresupuestoHandler,
     SubfasesHandler,
+    PaquetesCcHandler,
     PptoFasesHandler,
     PptoFasesCategoriasHandler,
     PptoDetalleFasesHandler,
@@ -70,12 +84,14 @@ import { AdjudicadoHandler } from './adjudicado/adjudicado.handler.js';
     PlantillasItemsHandler,
     PptoDetalleItemsHandler,
     CotizacionPptoHandler,
-    AdjudicacionHandler,
     ConciliarCompromisosService,
     CompromisosHandler,
     ReprorrateoService,
     PresupuestoMetaHandler,
     AdjudicadoHandler,
+    PaquetesHandler,
+    ConfirmacionHandler,
+    ReversionHandler,
   ],
   exports: [
     PresupuestoPrincipalHandler,

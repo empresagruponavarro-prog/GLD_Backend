@@ -1,5 +1,5 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { and } from '@prisma/orm-postgres/orm-client';
+import { and, or } from '@prisma/orm-postgres/orm-client';
 import type { Varchar } from '@prisma/orm-postgres/target/codec-types';
 import { pageParams, toPaginated, type Paginated } from '../../../platform/db/pagination.js';
 import { DB, type Database } from '../../../prisma/prisma.module.js';
@@ -61,8 +61,9 @@ export class AnexoHandler {
       ? base.where((t) =>
           and(
             ...(query.tipoAnexo ? [t.tipoAnexo.eq(query.tipoAnexo)] : []),
-            ...(!query.tipoAnexo && query.sinTrabajadores
-              ? [t.tipoAnexo.in([TipoAnexo.Proveedor, TipoAnexo.Cliente])]
+            ...(!query.tipoAnexo && query.sinTipo ? [t.tipoAnexo.isNull()] : []),
+            ...(!query.tipoAnexo && !query.sinTipo && query.sinTrabajadores
+              ? [or(t.tipoAnexo.in([TipoAnexo.Proveedor, TipoAnexo.Cliente]), t.tipoAnexo.isNull())]
               : []),
             ...(query.AnexoEspecialidadId !== undefined
               ? [t.AnexoEspecialidadId.eq(query.AnexoEspecialidadId)]
@@ -70,7 +71,9 @@ export class AnexoHandler {
             ...(query.AnexoTipoDocIdeId !== undefined
               ? [t.AnexoTipoDocIdeId.eq(query.AnexoTipoDocIdeId)]
               : []),
-            ...(query.Anexo ? [t.Anexo.ilike(`%${query.Anexo}%`)] : []),
+            ...(query.Anexo
+              ? [or(t.Anexo.ilike(`%${query.Anexo}%`), t.NumeroDocIde.ilike(`%${query.Anexo}%`))]
+              : []),
             ...(query.NombreComercial
               ? [t.NombreComercial.ilike(`%${query.NombreComercial}%`)]
               : []),
@@ -183,6 +186,7 @@ function hasFilters(query: ListAnexoQueryDto): boolean {
     query.Anexo !== undefined ||
     query.NombreComercial !== undefined ||
     query.estado !== undefined ||
-    query.sinTrabajadores === true
+    query.sinTrabajadores === true ||
+    query.sinTipo === true
   );
 }

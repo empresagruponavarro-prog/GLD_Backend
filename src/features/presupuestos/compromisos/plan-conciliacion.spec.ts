@@ -22,6 +22,9 @@ const cabecera = (over: Partial<CabeceraFirma> = {}): CabeceraFirma => ({
   formaPago: 'CONTADO',
   diasCredito: 0,
   adelantoPorcentaje: null,
+  garantiaPorcentaje: null,
+  numeroValorizaciones: null,
+  mesesGarantia: null,
   medioPago: null,
   plazoEntregaDias: null,
   validezDias: null,
@@ -33,6 +36,7 @@ const cabecera = (over: Partial<CabeceraFirma> = {}): CabeceraFirma => ({
 
 const item = (idItem: number, over: Partial<ItemDeseado> = {}): ItemDeseado => ({
   idItem,
+  idPaquete: null,
   idDetalleFase: 10,
   idFaseMaestra: 100,
   idProveedor: 1,
@@ -67,8 +71,23 @@ describe('compromisos / plan de conciliación', () => {
   });
 
   it('una fase fuera del catálogo se identifica por su fase del presupuesto', () => {
-    expect(claveGrupo(null, 1, 10)).toBe('d10|1');
-    expect(claveGrupo(100, 1, 10)).toBe('100|1');
+    expect(claveGrupo(null, null, 1, 10)).toBe('d10|1');
+    expect(claveGrupo(null, 100, 1, 10)).toBe('100|1');
+  });
+
+  it('un paquete que cruza fases es un solo grupo por proveedor, sin fase (plan 13, CF-05)', () => {
+    const g = grupos([item(1, { idPaquete: 9 }), item(2, { idPaquete: 9, idFaseMaestra: 200, idDetalleFase: 20 }), item(3, { idPaquete: 8 })]);
+    expect(g.map((x) => [x.base, x.idPaquete, x.idFaseMaestra, x.items.length])).toEqual([
+      ['pq9|1', 9, null, 2],
+      ['pq8|1', 8, 100, 1],
+    ]);
+  });
+
+  it('en un mismo paquete, condiciones distintas van en órdenes distintas', () => {
+    const items = [item(1, { idPaquete: 9 }), item(2, { idPaquete: 9, idCotizacion: 501 })];
+    const g = agruparDeseados(items, (id) => cabecera(id === 501 ? { diasCredito: 30 } : {}));
+    expect(g).toHaveLength(2);
+    expect(new Set(g.map((x) => x.base))).toEqual(new Set(['pq9|1']));
   });
 
   it('sin nada existente: se crea todo', () => {
@@ -103,7 +122,7 @@ describe('compromisos / plan de conciliación', () => {
 
   it('actualiza si cambian las condiciones de la cotización (forma de pago, crédito, adelanto, IGV…)', () => {
     const antes = grupos([item(1)]);
-    for (const over of [{ formaPago: 'CREDITO 30' }, { diasCredito: 30 }, { adelantoPorcentaje: '30' }, { incluyeIgv: true }, { garantia: '1 AÑO' }, { monedaId: 'USD' }]) {
+    for (const over of [{ formaPago: 'CREDITO 30' }, { diasCredito: 30 }, { adelantoPorcentaje: '30' }, { garantiaPorcentaje: '5' }, { numeroValorizaciones: 4 }, { mesesGarantia: 6 }, { incluyeIgv: true }, { garantia: '1 AÑO' }, { monedaId: 'USD' }]) {
       const plan = planConciliacion(grupos([item(1)], cabecera(over)), [existente(antes[0], 77)]);
       expect(plan.actualizar).toHaveLength(1);
     }
@@ -159,7 +178,7 @@ describe('compromisos / plan de conciliación', () => {
     it('la forma de pago no distingue mayúsculas y «incluye IGV» no separa grupos', () => {
       expect(claveCondiciones(cabecera({ formaPago: 'Contado' }))).toBe(claveCondiciones(cabecera({ formaPago: ' CONTADO ' })));
       expect(claveCondiciones(cabecera({ incluyeIgv: true }))).toBe(claveCondiciones(cabecera({ incluyeIgv: false })));
-      for (const over of [{ monedaId: 'USD' }, { afectoIgv: false }, { diasCredito: 30 }, { adelantoPorcentaje: '10' }, { formaPago: 'Credito' }]) {
+      for (const over of [{ monedaId: 'USD' }, { afectoIgv: false }, { diasCredito: 30 }, { adelantoPorcentaje: '10' }, { garantiaPorcentaje: '0' }, { numeroValorizaciones: 4 }, { mesesGarantia: 0 }, { formaPago: 'Credito' }]) {
         expect(claveCondiciones(cabecera(over))).not.toBe(claveCondiciones(cabecera()));
       }
     });

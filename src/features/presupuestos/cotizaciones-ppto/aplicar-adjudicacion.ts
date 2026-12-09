@@ -33,16 +33,14 @@ export async function aplicarAdjudicacion(
   const idsItem = p.cambios.map((c) => c.idItem);
   if (new Set(idsItem).size !== idsItem.length) throw new BadRequestException('Hay ítems repetidos en la adjudicación');
 
-  const items = await q.rows<{ id: number; id_fase: number; cantidad: string; codigo: string; ganadora: number | null }>(
-    { id: I, id_fase: I, cantidad: T, codigo: T, ganadora: IN },
+  const items = await q.rows<{ id: number; id_paquete: number | null; cantidad: string; codigo: string; ganadora: number | null }>(
+    { id: I, id_paquete: IN, cantidad: T, codigo: T, ganadora: IN },
     tx,
   )`
-    SELECT i.id, f.id AS id_fase, i."Cantidad"::text AS cantidad, p.codigo::text AS codigo, i.id_ppto_cot_detalle_ganadora AS ganadora
+    SELECT i.id, i.id_paquete, i."Cantidad"::text AS cantidad, p.codigo::text AS codigo, i.id_ppto_cot_detalle_ganadora AS ganadora
       FROM "ppto_DetalleItems" i
-      JOIN "ppto_DetalleFasesCate" c ON c.id = i.id_detalle_categoria
-      JOIN "ppto_DetalleFases" f ON f."IdPresupuestoDetalle" = c."IdPresupuestoDetalle"
       JOIN producto p ON p.id = i.id_producto
-     WHERE i."IdPresupuesto" = ${p.presupuesto.codigo}::text AND f."IdPresupuesto" = ${p.presupuesto.codigo}::text
+     WHERE i."IdPresupuesto" = ${p.presupuesto.codigo}::text
        AND i.id = ANY(string_to_array(${csv(idsItem)}::text, ',')::int[])`;
   const porItem = new Map(items.map((i) => [i.id, i]));
   for (const id of idsItem) {
@@ -52,13 +50,13 @@ export async function aplicarAdjudicacion(
   const compromisos = await compromisosDeItems(sql, idsItem, tx);
 
   const idsCot = p.cambios.map((c) => c.idCotDetalle).filter((c): c is number => c !== null);
-  const lineas = new Map<number, { id_ppto_item: number; cotiza: boolean; cantidad: string; id_presupuesto: number; id_detalle_fase: number }>();
+  const lineas = new Map<number, { id_ppto_item: number; cotiza: boolean; cantidad: string; id_presupuesto: number; id_paquete: number | null }>();
   if (idsCot.length > 0) {
-    const filas = await q.rows<{ id: number; id_ppto_item: number; cotiza: boolean; cantidad: string; id_presupuesto: number; id_detalle_fase: number }>(
-      { id: I, id_ppto_item: I, cotiza: B, cantidad: T, id_presupuesto: I, id_detalle_fase: I },
+    const filas = await q.rows<{ id: number; id_ppto_item: number; cotiza: boolean; cantidad: string; id_presupuesto: number; id_paquete: number | null }>(
+      { id: I, id_ppto_item: I, cotiza: B, cantidad: T, id_presupuesto: I, id_paquete: IN },
       tx,
     )`
-      SELECT d.id, d.id_ppto_item, d.cotiza, d.cantidad::text AS cantidad, c.id_presupuesto, c.id_detalle_fase
+      SELECT d.id, d.id_ppto_item, d.cotiza, d.cantidad::text AS cantidad, c.id_presupuesto, c.id_paquete
         FROM ppto_cotizacion_detalle d JOIN ppto_cotizacion c ON c.id = d.id_cotizacion
        WHERE d.id = ANY(string_to_array(${csv(idsCot)}::text, ',')::int[])`;
     for (const f of filas) lineas.set(f.id, f);
@@ -97,8 +95,8 @@ export async function aplicarAdjudicacion(
     if (linea.id_presupuesto !== p.presupuesto.id) {
       throw new BadRequestException(`La oferta ${cambio.idCotDetalle} es de otro presupuesto`);
     }
-    if (linea.id_detalle_fase !== item.id_fase) {
-      throw new BadRequestException(`La oferta ${cambio.idCotDetalle} es de otra fase`);
+    if (linea.id_paquete === null || linea.id_paquete !== item.id_paquete) {
+      throw new BadRequestException(`La oferta ${cambio.idCotDetalle} es de otro paquete`);
     }
     if (item.ganadora === cambio.idCotDetalle) {
       resultado.sinCambio += 1;

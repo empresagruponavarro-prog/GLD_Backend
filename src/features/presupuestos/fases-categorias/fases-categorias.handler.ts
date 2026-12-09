@@ -56,6 +56,7 @@ export class PptoFasesCategoriasHandler {
       return created as PptoFaseCategoriaResponseDto;
     } catch (error) {
       throwIfUniqueViolation(error, `El IdpptoFaseCategoria "${dto.IdpptoFaseCategoria}" ya existe`);
+      throwIfForeignKeyViolation(error, 'La partida seleccionada no existe');
       throw error;
     }
   }
@@ -82,6 +83,7 @@ export class PptoFasesCategoriasHandler {
       return row as PptoFaseCategoriaResponseDto;
     } catch (error) {
       throwIfUniqueViolation(error, `El IdpptoFaseCategoria ya existe`);
+      throwIfForeignKeyViolation(error, 'La partida seleccionada no existe');
       throw error;
     }
   }
@@ -94,11 +96,11 @@ export class PptoFasesCategoriasHandler {
     if (!current) throw new NotFoundException(`Categoría "${idOrCode}" no encontrada`);
     try {
       await this.db.orm.public.ppto_FasesCategorias.where({ id: current.id }).delete();
+      return { deleted: true, id: current.id, code: current.IdpptoFaseCategoria };
     } catch (error) {
-      throwIfForeignKeyViolation(error, 'No se puede eliminar porque está en uso en presupuestos, plantillas u órdenes.');
+      throwIfForeignKeyViolation(error, 'No se puede eliminar la subpartida porque está en uso');
       throw error;
     }
-    return { deleted: true, id: current.id, code: current.IdpptoFaseCategoria };
   }
 }
 

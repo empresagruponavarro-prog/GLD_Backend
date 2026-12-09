@@ -51,7 +51,7 @@ export function compararLineas(guardadas: readonly LineaGuardada[], nuevas: read
 }
 
 /** Por qué una cotización no se volvió a repartir. */
-export type MotivoOmitida = 'ORDEN_REGISTRADA' | 'SIN_BASE_PARA_REPARTIR';
+export type MotivoOmitida = 'ORDEN_REGISTRADA' | 'ALCANCE_CAMBIADO' | 'SIN_BASE_PARA_REPARTIR';
 
 export interface CotizacionOmitida {
   id_cotizacion: number;

@@ -90,8 +90,8 @@ describe('Control de almacén (e2e)', () => {
   it('asigna códigos automáticos correlativos por familia', async () => {
     const fam = await api().post('/maestros/familia-almacen').send({ prefijo: 'ZZT', nombre: 'FAMILIA DE PRUEBA' }).expect(201);
     familiaId = fam.body.id;
-    const a = await api().post('/maestros/producto').send({ descripcion: 'T1', id_categoria: 1, id_unidad_medida: 1, id_familia: familiaId }).expect(201);
-    const b = await api().post('/maestros/producto').send({ descripcion: 'T2', id_categoria: 1, id_unidad_medida: 1, id_familia: familiaId }).expect(201);
+    const a = await api().post('/maestros/producto').send({ descripcion: 'T1', id_categoria: categoriaId, id_unidad_medida: 1, id_familia: familiaId }).expect(201);
+    const b = await api().post('/maestros/producto').send({ descripcion: 'T2', id_categoria: categoriaId, id_unidad_medida: 1, id_familia: familiaId }).expect(201);
     productoIds.push(a.body.id, b.body.id);
     expect(a.body.codigo).toBe('ZZT-0001');
     expect(b.body.codigo).toBe('ZZT-0002');

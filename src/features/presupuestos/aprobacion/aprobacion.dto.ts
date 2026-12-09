@@ -11,7 +11,7 @@ export class ProblemaPresupuestoDto {
 }
 
 export class BloqueoAprobacionDto {
-  @ApiProperty({ enum: ['YA_APROBADO', 'ANULADO', 'SIN_CENTRO_COSTO', 'OTRO_PRINCIPAL', 'SIN_PRINCIPAL', 'ITEMS_SIN_ADJUDICAR', 'COMPROMISO_EN_CONFLICTO'] }) codigo: string;
+  @ApiProperty({ enum: ['YA_APROBADO', 'ANULADO', 'SIN_CENTRO_COSTO', 'OTRO_PRINCIPAL', 'SIN_PRINCIPAL', 'COMPROMISO_EN_CONFLICTO'] }) codigo: string;
   @ApiProperty() mensaje: string;
 }
 
@@ -53,6 +53,8 @@ export class AprobarPresupuestoResponseDto {
   reemplaza?: { id: number; id_presupuesto: string | null };
   @ApiProperty({ description: 'Órdenes de compra y de servicio que pasaron de provisionales a registradas y ya están en programación y pago' })
   documentos_cerrados: number;
+  @ApiProperty({ description: 'Paquetes de Procura que se crearon desde las categorías al aprobar (plan 13)' })
+  paquetes_generados: number;
 }
 
 export class FaseSinCategoriasDto {
@@ -62,6 +64,7 @@ export class FaseSinCategoriasDto {
 
 export class LimpiarVaciosResponseDto {
   @ApiProperty() items_eliminados: number;
+  @ApiProperty({ description: 'Ítems sin precio Base que no se borraron porque tienen precio Meta' }) items_conservados: number;
   @ApiProperty() categorias_eliminadas: number;
   @ApiProperty({ type: FaseSinCategoriasDto, isArray: true, description: 'Fases que quedaron sin categorías: el usuario decide' })
   fases_sin_categorias: FaseSinCategoriasDto[];
@@ -76,6 +79,7 @@ export class NuevaVersionResponseDto {
   @ApiProperty() fases: number;
   @ApiProperty() categorias: number;
   @ApiProperty() items: number;
+  @ApiProperty({ description: 'Paquetes de Procura copiados' }) paquetes: number;
   @ApiProperty({ description: 'Cotizaciones de proveedores que se copiaron a la versión nueva (con sus líneas)' }) cotizaciones: number;
   @ApiProperty({ description: 'Ítems que conservaron su proveedor ganador' }) adjudicaciones: number;
 }

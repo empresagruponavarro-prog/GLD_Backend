@@ -28,7 +28,7 @@ describe('Compras: FUR, OC y recepción (e2e)', () => {
   async function crearItem(tipo: 'PRODUCTO' | 'SERVICIO'): Promise<number> {
     const r = await db.query(
       `insert into producto (codigo, descripcion, id_categoria, id_unidad_medida, tipo_producto)
-       values ($1, $2, 1, 1, $3) returning id`,
+       values ($1, $2, (select id from categoria order by id limit 1), 1, $3) returning id`,
       [`ZZ-FUR-${Math.random().toString(36).slice(2, 8)}`, `${tipo} DE PRUEBA FUR`, tipo],
     );
     return r.rows[0].id;
@@ -417,6 +417,66 @@ describe('Compras: FUR, OC y recepción (e2e)', () => {
     expect(await stockProducto(productoId)).toBe(antes + 2);
     const final = (await api().get(`/documentos/origen/${oc.body.id}`).expect(200)).body;
     expect(num(final.detalles[0].saldo_por_recibir)).toBe(1);
+  });
+
+  it('el requerimiento se imputa a un paquete del presupuesto aprobado de su obra y la orden lo hereda (plan 15)', async () => {
+    const crearCc = async (nombre: string) =>
+      (await db.query(`insert into "CentroCostos" (centro_costo, estado, periodo) values ($1, 'ABIERTO', 2026) returning id`, [nombre])).rows[0].id as number;
+    /** Presupuesto con un paquete, directo en la BD: aquí solo importan su centro de costo y su estado. */
+    const crearPaquete = async (codigo: string, idCc: number, estado: string) => {
+      const ppto = (
+        await db.query(`insert into "ppto_Principal" ("IdPresupuesto", id_centro_costo, "TipoPpto", estado_ppto) values ($1, $2, 'Principal', $3) returning id`, [codigo, idCc, estado])
+      ).rows[0].id as number;
+      return (await db.query(`insert into ppto_paquete (id_presupuesto, codigo, nombre) values ($1, 'PQ-01', $2) returning id`, [ppto, `${codigo} PAQUETE`])).rows[0].id as number;
+    };
+    const obra = await crearCc('E2E-FUR-PQ-1');
+    const otra = await crearCc('E2E-FUR-PQ-2');
+    try {
+      const bueno = await crearPaquete('E2E-FUR-PQ-A', obra, 'APROBADO');
+      const ajeno = await crearPaquete('E2E-FUR-PQ-B', otra, 'APROBADO');
+      const borrador = await crearPaquete('E2E-FUR-PQ-C', obra, 'EN_DESARROLLO');
+
+      const lista = (await api().get('/paquetes').query({ id_centro_costo: obra }).expect(200)).body;
+      expect(lista).toEqual([{ id: bueno, codigo: 'PQ-01', nombre: 'E2E-FUR-PQ-A PAQUETE', presupuesto: 'E2E-FUR-PQ-A' }]);
+      await api().get('/paquetes').expect(400);
+
+      const base = { fecha: '2026-10-10', id_centro_costo: obra, id_solicitante: trabajadorId, justificacion: 'x', lineas: [{ id_producto: productoId, cantidad: '2' }] };
+      for (const id_ppto_paquete of [ajeno, borrador, 999999999]) {
+        expect((await api().post('/requerimientos').send({ ...base, id_ppto_paquete }).expect(400)).body.codigo).toBe('PAQUETE_INVALIDO');
+      }
+
+      // La fase se acepta e ignora.
+      const fur = await crearFur([{ id_producto: productoId, cantidad: '2' }], { id_centro_costo: obra, id_ppto_paquete: bueno, id_fase: 999999999 });
+      expect(fur).toMatchObject({ origen: 'MANUAL', id_ppto_paquete: bueno, paquete_codigo: 'PQ-01', paquete: 'E2E-FUR-PQ-A PAQUETE', id_fase: null, id_ppto_principal: null });
+      expect((await api().get('/requerimientos').query({ id_ppto_paquete: bueno }).expect(200)).body.data.map((r: { id: number }) => r.id)).toEqual([fur.id]);
+
+      // Editar: se quita con null, no se pone uno ajeno, y al cambiar de obra el que tenía deja de valer.
+      await api().patch(`/requerimientos/${fur.id}`).send({ id_ppto_paquete: ajeno }).expect(400);
+      expect((await api().patch(`/requerimientos/${fur.id}`).send({ id_centro_costo: otra }).expect(400)).body.codigo).toBe('PAQUETE_INVALIDO');
+      expect((await api().patch(`/requerimientos/${fur.id}`).send({ justificacion: 'otra' }).expect(200)).body.id_ppto_paquete).toBe(bueno);
+      expect((await api().patch(`/requerimientos/${fur.id}`).send({ id_ppto_paquete: null }).expect(200)).body.id_ppto_paquete).toBeNull();
+      await api().patch(`/requerimientos/${fur.id}`).send({ id_ppto_paquete: bueno }).expect(200);
+
+      // La orden que genera la aprobación y la creada a mano desde el FUR toman su paquete.
+      const paquetesDe = async () => (await db.query(`select id_ppto_paquete as p, estado::text as estado from "documentosOrigen" where id_requerimiento = $1 order by id`, [fur.id])).rows;
+      expect((await aprobarFur(fur.id)).status).toBe(200);
+      const linea = (await api().get(`/requerimientos/${fur.id}`).expect(200)).body.lineas[0];
+      expect((await crearOc({ id_requerimiento: fur.id, detalles: [detalleOc(productoId, 1, 10, linea.id)] })).status).toBe(201);
+      expect(await paquetesDe()).toEqual([
+        { p: bueno, estado: 'ANULADO' },
+        { p: bueno, estado: 'REGISTRADO' },
+      ]);
+    } finally {
+      // Primero lo que cuelga de las obras de la prueba (el resto lo limpia el `afterAll`).
+      const ccs = [obra, otra];
+      await db.query(`delete from "ordenCompraDetalle" where id_orden_compra in (select id from "documentosOrigen" where id_centro_costo = any($1))`, [ccs]);
+      await db.query(`delete from "documentosOrigen" where id_centro_costo = any($1)`, [ccs]);
+      await db.query(`update requerimiento set id_cotizacion_ganadora = null where id_centro_costo = any($1)`, [ccs]);
+      await db.query(`delete from cotizacion where id_requerimiento in (select id from requerimiento where id_centro_costo = any($1))`, [ccs]);
+      await db.query(`delete from requerimiento where id_centro_costo = any($1)`, [ccs]);
+      await db.query(`delete from "ppto_Principal" where id_centro_costo = any($1)`, [ccs]);
+      await db.query(`delete from "CentroCostos" where id = any($1)`, [ccs]);
+    }
   });
 
   it('rechazar, anular y eliminar requerimientos', async () => {

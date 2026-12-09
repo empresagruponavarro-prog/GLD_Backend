@@ -1,6 +1,6 @@
 import { armarCuentaCorriente } from './cuenta-corriente.js';
 import { imputarPagos } from './imputar-pagos.js';
-import { avancePonderado, valorizarLineas } from './lineas.js';
+import { avancePonderado, valorizarLineas, elegirAvance } from './lineas.js';
 
 describe('valorizarLineas', () => {
   const lineas = [
@@ -102,5 +102,25 @@ describe('armarCuentaCorriente', () => {
 
   it('sin movimientos todo es cero', () => {
     expect(armarCuentaCorriente([])).toMatchObject({ filas: [], devengado: 0, pagado: 0, saldo: 0, garantiaRetenida: 0 });
+  });
+});
+
+describe('elegirAvance (plan 15, RN-14)', () => {
+  it('manda el paquete sobre la partida de la obra', () => {
+    expect(elegirAvance({ paquete: 40, obra: 70 })).toEqual({ avance: 40, automatico: 40, origen: 'PAQUETE' });
+  });
+
+  it('un paquete registrado en 0 también manda', () => {
+    expect(elegirAvance({ paquete: 0, obra: 70 })).toEqual({ avance: 0, automatico: 0, origen: 'PAQUETE' });
+  });
+
+  it('sin avance del paquete usa la partida, y sin ninguno no hay dato', () => {
+    expect(elegirAvance({ paquete: null, obra: 70 })).toEqual({ avance: 70, automatico: 70, origen: 'OBRA' });
+    expect(elegirAvance({ paquete: null, obra: null })).toEqual({ avance: null, automatico: null, origen: null });
+  });
+
+  it('lo escrito a mano se usa como hasta ahora y conserva a la vista lo que informa Operaciones', () => {
+    expect(elegirAvance({ manual: 55, paquete: 40, obra: 70 })).toEqual({ avance: 55, automatico: 40, origen: 'MANUAL' });
+    expect(elegirAvance({ manual: 0, paquete: null, obra: null })).toEqual({ avance: 0, automatico: null, origen: 'MANUAL' });
   });
 });

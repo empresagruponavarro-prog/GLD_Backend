@@ -129,7 +129,7 @@ describe('RR.HH. › Trabajadores (e2e)', () => {
       idArea: areaId,
       area: 'E2E AREA RRHH',
       correoInstitucional: 'uno@empresa.pe',
-      telefonoInstitucional: 'Anexo 214',
+      telefonoInstitucional: 'ANEXO 214',
       direccionInstitucional: null,
     });
     const fila = (await db.query('select "tipoAnexo" from anexos where id = $1', [nuevo.id])).rows[0];

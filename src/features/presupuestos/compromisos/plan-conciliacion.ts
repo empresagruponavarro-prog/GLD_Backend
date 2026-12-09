@@ -21,6 +21,8 @@ export function claseDe(tipo: TipoProducto): ClaseOrden {
 /** Un ítem adjudicado que debe estar pedido. */
 export interface ItemDeseado {
   idItem: number;
+  /** Paquete de procura del ítem (plan 13); `null` en datos anteriores sin paquete (se agrupan por fase). */
+  idPaquete: number | null;
   idDetalleFase: number;
   /** `ppto_Fases.id` (lo que guarda `requerimiento.id_fase`); `null` si la fase del presupuesto no es del catálogo. */
   idFaseMaestra: number | null;
@@ -43,13 +45,15 @@ export interface ItemDeseado {
   observaciones: string | null;
 }
 
-/** Lo que se pide a un proveedor en una fase **con unas mismas condiciones**: un FUR con su(s) orden(es). */
+/** Lo que se pide a un proveedor en un paquete **con unas mismas condiciones**: un FUR con su(s) orden(es). */
 export interface GrupoDeseado<C extends CabeceraFirma = CabeceraFirma> {
   /** Identidad completa: la base (fase y proveedor) más las condiciones. */
   clave: string;
-  /** Fase y proveedor, sin las condiciones. */
+  /** Paquete (o fase) y proveedor, sin las condiciones. */
   base: string;
+  idPaquete: number | null;
   idDetalleFase: number;
+  /** La fase de sus ítems si es una sola; `null` si el paquete cruza fases. */
   idFaseMaestra: number | null;
   idProveedor: number;
   /** Cotización de la que sale la cabecera (la primera del grupo). */
@@ -79,20 +83,28 @@ export interface PlanConciliacion<C extends CabeceraFirma = CabeceraFirma> {
   sinCambio: number;
 }
 
-/** Fase del catálogo + proveedor: la base de la identidad de un FUR de adjudicación. */
-export function claveGrupo(idFaseMaestra: number | null, idProveedor: number, idDetalleFase: number): string {
-  return `${idFaseMaestra ?? `d${idDetalleFase}`}|${idProveedor}`;
+/**
+ * La base de la identidad de un FUR de adjudicación: paquete + proveedor (plan 13, D-7). Sin paquete (datos anteriores), fase del
+ * catálogo + proveedor.
+ */
+export function claveGrupo(idPaquete: number | null, idFaseMaestra: number | null, idProveedor: number, idDetalleFase: number): string {
+  const origen = idPaquete !== null ? `pq${idPaquete}` : (idFaseMaestra ?? `d${idDetalleFase}`);
+  return `${origen}|${idProveedor}`;
 }
 
 const n4 = (v: string | number | null | undefined): string => Number(v ?? 0).toFixed(4);
 const txt = (v: string | null | undefined): string => (v ?? '').trim();
+/** Un porcentaje opcional: vacío (sin dato) no es lo mismo que 0. */
+const opcional = (v: string | null): string => (v === null ? '' : n4(v));
+/** Garantía %, número de valorizaciones y meses de garantía: definen el contrato de la orden de servicio. */
+const contratista = (c: CabeceraFirma): Array<string | number> => [opcional(c.garantiaPorcentaje), c.numeroValorizaciones ?? '', c.mesesGarantia ?? ''];
 
 /**
- * Lo que **no** puede mezclarse en una orden: moneda, afecto al IGV, adelanto, forma y días de pago. `incluyeIgv` no entra: es propio de cada
+ * Lo que **no** puede mezclarse en una orden: moneda, afecto al IGV, adelanto, condiciones del contratista (plan 15), forma y días de pago. `incluyeIgv` no entra: es propio de cada
  * ítem y se normaliza en el grupo. Los textos (garantía, condiciones, referencia) y los plazos se funden.
  */
 export function claveCondiciones(c: CabeceraFirma): string {
-  return [c.monedaId, c.afectoIgv ? 1 : 0, c.adelantoPorcentaje === null ? '' : n4(c.adelantoPorcentaje), txt(c.formaPago).toUpperCase(), c.diasCredito].join('~');
+  return [c.monedaId, c.afectoIgv ? 1 : 0, opcional(c.adelantoPorcentaje), ...contratista(c), txt(c.formaPago).toUpperCase(), c.diasCredito].join('~');
 }
 
 /** Identidad completa de un grupo: base + condiciones. */
@@ -166,6 +178,9 @@ export interface CabeceraFirma {
   formaPago: string;
   diasCredito: number;
   adelantoPorcentaje: string | null;
+  garantiaPorcentaje: string | null;
+  numeroValorizaciones: number | null;
+  mesesGarantia: number | null;
   medioPago: string | null;
   plazoEntregaDias: number | null;
   validezDias: number | null;
@@ -186,7 +201,8 @@ export function firmaGrupo(cabecera: CabeceraFirma, lineas: readonly LineaFirma[
     c.afectoIgv ? 1 : 0,
     txt(c.formaPago),
     c.diasCredito,
-    c.adelantoPorcentaje === null ? '' : n4(c.adelantoPorcentaje),
+    opcional(c.adelantoPorcentaje),
+    ...contratista(c),
     txt(c.medioPago),
     c.plazoEntregaDias ?? '',
     c.validezDias ?? '',
@@ -203,13 +219,13 @@ export function firmaGrupo(cabecera: CabeceraFirma, lineas: readonly LineaFirma[
 }
 
 /**
- * Agrupa los ítems adjudicados por (fase, proveedor, condiciones de su cotización). `cabeceraDe` entrega la cabecera de cada cotización; las
+ * Agrupa los ítems adjudicados por (paquete, proveedor, condiciones de su cotización). `cabeceraDe` entrega la cabecera de cada cotización; las
  * cotizaciones de un mismo grupo se funden en una (`fusionarCabeceras`) y la huella se arma con ella y con los ítems ya normalizados.
  */
 export function agruparDeseados<C extends CabeceraFirma>(items: readonly ItemDeseado[], cabeceraDe: (idCotizacion: number) => C): GrupoDeseado<C>[] {
   const parciales = new Map<string, { base: string; items: ItemDeseado[]; cotizaciones: number[] }>();
   for (const it of items) {
-    const base = claveGrupo(it.idFaseMaestra, it.idProveedor, it.idDetalleFase);
+    const base = claveGrupo(it.idPaquete, it.idFaseMaestra, it.idProveedor, it.idDetalleFase);
     const clave = claveCompleta(base, cabeceraDe(it.idCotizacion));
     const p = parciales.get(clave) ?? { base, items: [], cotizaciones: [] };
     p.items.push(it);
@@ -223,8 +239,9 @@ export function agruparDeseados<C extends CabeceraFirma>(items: readonly ItemDes
     return {
       clave,
       base: p.base,
+      idPaquete: primero.idPaquete,
       idDetalleFase: primero.idDetalleFase,
-      idFaseMaestra: primero.idFaseMaestra,
+      idFaseMaestra: p.items.every((i) => i.idFaseMaestra === primero.idFaseMaestra) ? primero.idFaseMaestra : null,
       idProveedor: primero.idProveedor,
       idCotizacion: primero.idCotizacion,
       idsCotizacion: p.cotizaciones,

@@ -1,0 +1,2066 @@
+[
+ {
+  "ruc": "20609272725",
+  "razon": "GRUPO IPARRAGUIRRE CASTAÑEDA S.A.C.",
+  "comprobantes": 4,
+  "importe": 22201.22
+ },
+ {
+  "ruc": "20602624014",
+  "razon": "COSMOPLAS PERU S.A.C.",
+  "comprobantes": 1,
+  "importe": 14765.89
+ },
+ {
+  "ruc": "20100041953",
+  "razon": "RIMAC SEGUROS Y REASEGUROS",
+  "comprobantes": 10,
+  "importe": 13891.16
+ },
+ {
+  "ruc": "20612332356",
+  "razon": "CRISPANEL SOCIEDAD POR ACCIONES CERRADA SIMPLIFICADA",
+  "comprobantes": 1,
+  "importe": 12927.29
+ },
+ {
+  "ruc": "20600433572",
+  "razon": "UDIMA PRINT E.I.R.L.",
+  "comprobantes": 3,
+  "importe": 11757.1
+ },
+ {
+  "ruc": "20607423980",
+  "razon": "MAVISA DIGITAL E.I.R.L.",
+  "comprobantes": 1,
+  "importe": 10750
+ },
+ {
+  "ruc": "10757169415",
+  "razon": "INFANTE MARMOLEJO EDWARD ANTHONY",
+  "comprobantes": 2,
+  "importe": 9783.59
+ },
+ {
+  "ruc": "20610017054",
+  "razon": "CHEROSCORP EDIFICACIONES S.A.C.",
+  "comprobantes": 2,
+  "importe": 9558
+ },
+ {
+  "ruc": "20616740319",
+  "razon": "GRUPO R.V.M. SOLUCIONES Y PROYECTOS INTEGRALES S.A.C.",
+  "comprobantes": 1,
+  "importe": 9500
+ },
+ {
+  "ruc": "20601489130",
+  "razon": "DINART INGENIERIA & CONSTRUCCION E.I.R.L.",
+  "comprobantes": 2,
+  "importe": 7300
+ },
+ {
+  "ruc": "20600362977",
+  "razon": "IDEA 2 GROUP S.A.C.",
+  "comprobantes": 2,
+  "importe": 5488.57
+ },
+ {
+  "ruc": "10760856164",
+  "razon": "HUALLPA BARRERA BRAYAN PERCY",
+  "comprobantes": 2,
+  "importe": 5219.99
+ },
+ {
+  "ruc": "20615032272",
+  "razon": "CONSORCIO CONCRETOS MIX S.A.C.",
+  "comprobantes": 1,
+  "importe": 4130
+ },
+ {
+  "ruc": "20609104831",
+  "razon": "STUDIO CREATIVE DISEÑO Y CONSTRUCCION E.I.R.L.",
+  "comprobantes": 2,
+  "importe": 4076.75
+ },
+ {
+  "ruc": "20606203366",
+  "razon": "SANWOLF S.A.C.",
+  "comprobantes": 3,
+  "importe": 3871.11
+ },
+ {
+  "ruc": "20548427917",
+  "razon": "LESCANO SOLUTION SERVICES E.I.R.L.",
+  "comprobantes": 1,
+  "importe": 3823.2
+ },
+ {
+  "ruc": "20545190444",
+  "razon": "DJJ SOLUCIONES INTEGRALES S.A.C.",
+  "comprobantes": 1,
+  "importe": 3773
+ },
+ {
+  "ruc": "20615947149",
+  "razon": "CORPORACION EBENEZER GYA S.A.C.",
+  "comprobantes": 11,
+  "importe": 3260
+ },
+ {
+  "ruc": "20605240705",
+  "razon": "CONSARC E.I.R.L.",
+  "comprobantes": 1,
+  "importe": 3044.4
+ },
+ {
+  "ruc": "20613140841",
+  "razon": "CORPORACION RILA S.A.C.",
+  "comprobantes": 6,
+  "importe": 3044.4
+ },
+ {
+  "ruc": "20616645081",
+  "razon": "GCG PROYECTOS, OBRAS E INGENIERIA INTEGRAL S.A.C.",
+  "comprobantes": 1,
+  "importe": 3000
+ },
+ {
+  "ruc": "20608058860",
+  "razon": "BIG POINT E.I.R.L.",
+  "comprobantes": 1,
+  "importe": 2550
+ },
+ {
+  "ruc": "10090810567",
+  "razon": "ZUÑIGA RODRIGUEZ DE GIRON MARIA",
+  "comprobantes": 3,
+  "importe": 2510
+ },
+ {
+  "ruc": "20615418138",
+  "razon": "CLEANTRUCK E.I.R.L.",
+  "comprobantes": 3,
+  "importe": 2301
+ },
+ {
+  "ruc": "20600991281",
+  "razon": "C&G PROJECTS PERU S.A.C.",
+  "comprobantes": 1,
+  "importe": 2200
+ },
+ {
+  "ruc": "10430902381",
+  "razon": "MORALES SILVESTRE ZENAIDA AIDA",
+  "comprobantes": 5,
+  "importe": 2006
+ },
+ {
+  "ruc": "20434327611",
+  "razon": "SUPERTEC S.A.C.",
+  "comprobantes": 3,
+  "importe": 1995
+ },
+ {
+  "ruc": "10725770842",
+  "razon": "POICON SANCHEZ ORLANDO JUNIOR",
+  "comprobantes": 1,
+  "importe": 1950
+ },
+ {
+  "ruc": "10464900450",
+  "razon": "QUIÑONES CONTRERAS ALDO OSCAR",
+  "comprobantes": 1,
+  "importe": 1770
+ },
+ {
+  "ruc": "20522228347",
+  "razon": "ISEG PERU S.A.C.",
+  "comprobantes": 1,
+  "importe": 1652
+ },
+ {
+  "ruc": "20203412038",
+  "razon": "LUVOG S.A.C.",
+  "comprobantes": 1,
+  "importe": 1600
+ },
+ {
+  "ruc": "20397742831",
+  "razon": "HUANCHACO HOSTAL S.R.L.",
+  "comprobantes": 3,
+  "importe": 1560
+ },
+ {
+  "ruc": "20604385700",
+  "razon": "COMERCIAL LEDD'S E.I.R.L.",
+  "comprobantes": 1,
+  "importe": 1427.9
+ },
+ {
+  "ruc": "10757993312",
+  "razon": "BANCES SIESQUEN EDY JUNIOR",
+  "comprobantes": 2,
+  "importe": 1341
+ },
+ {
+  "ruc": "20602717489",
+  "razon": "C & T VENTAS Y SERVICIOS GENERALES E.I.R.L.",
+  "comprobantes": 3,
+  "importe": 1321.6
+ },
+ {
+  "ruc": "10445437480",
+  "razon": "TAPIA CALLATA OLGA BEATRIZ",
+  "comprobantes": 1,
+  "importe": 1250
+ },
+ {
+  "ruc": "10802522709",
+  "razon": "MERCADO BOCANEGRA CARLOS ALBERTO",
+  "comprobantes": 1,
+  "importe": 1240
+ },
+ {
+  "ruc": "20614467674",
+  "razon": "CORPORACION EDUMEL S.A.C.",
+  "comprobantes": 1,
+  "importe": 1232.5
+ },
+ {
+  "ruc": "10716607564",
+  "razon": "CANALES JANAMPA BETZABE ANDREA",
+  "comprobantes": 2,
+  "importe": 1200
+ },
+ {
+  "ruc": "10293036352",
+  "razon": "SALCEDO TEJADA NELIDA JOSEFA",
+  "comprobantes": 2,
+  "importe": 1200
+ },
+ {
+  "ruc": "20611411279",
+  "razon": "PROYECTOS ARQUITECTONICOS MI ESTILO WTYT E.I.R.L.",
+  "comprobantes": 1,
+  "importe": 1180
+ },
+ {
+  "ruc": "10459918235",
+  "razon": "HUAMAN CONTRERAS MARIO",
+  "comprobantes": 1,
+  "importe": 1180
+ },
+ {
+  "ruc": "10188693780",
+  "razon": "RODRIGUEZ MARREROS DORIS CRISTINA",
+  "comprobantes": 2,
+  "importe": 1150
+ },
+ {
+  "ruc": "20615261913",
+  "razon": "INVERSIONES MATIZADOS CHIPY S.A.C",
+  "comprobantes": 5,
+  "importe": 1140
+ },
+ {
+  "ruc": "20608212150",
+  "razon": "CORPORACION E INVERSIONES JOSUE S.A.C.",
+  "comprobantes": 3,
+  "importe": 1126
+ },
+ {
+  "ruc": "20557906801",
+  "razon": "CREACIONES JLYR S.A.C.",
+  "comprobantes": 1,
+  "importe": 1106.37
+ },
+ {
+  "ruc": "20601978572",
+  "razon": "LA POSITIVA S.A. ENTIDAD PRESTADORA DE SALUD",
+  "comprobantes": 8,
+  "importe": 997.9
+ },
+ {
+  "ruc": "20615799425",
+  "razon": "INVERSIONES HOTELERAS BALTAZAR EIRL",
+  "comprobantes": 4,
+  "importe": 987.5
+ },
+ {
+  "ruc": "10722284262",
+  "razon": "REQUEJO BODERO DARIO ARTURO",
+  "comprobantes": 1,
+  "importe": 900
+ },
+ {
+  "ruc": "20477353194",
+  "razon": "WANKKO E.I.R.L.",
+  "comprobantes": 2,
+  "importe": 900
+ },
+ {
+  "ruc": "10801833646",
+  "razon": "FIGUEROA DIAZ HILDA",
+  "comprobantes": 1,
+  "importe": 850
+ },
+ {
+  "ruc": "20454073143",
+  "razon": "LA POSITIVA VIDA SEGUROS Y REASEGUROS",
+  "comprobantes": 8,
+  "importe": 823.74
+ },
+ {
+  "ruc": "10257329777",
+  "razon": "CASTILLO SALDAMANDO ANTONIO ALBERTO",
+  "comprobantes": 2,
+  "importe": 755
+ },
+ {
+  "ruc": "10451218676",
+  "razon": "SOLIS ESPINOZA JOYSE FELIPE",
+  "comprobantes": 3,
+  "importe": 727
+ },
+ {
+  "ruc": "20615172023",
+  "razon": "METAMIRS ACEROS PERU E.I.R.L",
+  "comprobantes": 3,
+  "importe": 702.1
+ },
+ {
+  "ruc": "10175414148",
+  "razon": "SALHUANA GRANADOS ROSA EDITH",
+  "comprobantes": 2,
+  "importe": 680
+ },
+ {
+  "ruc": "10429528777",
+  "razon": "GUEVARA BARZOLA EVELIN VERONICA",
+  "comprobantes": 2,
+  "importe": 649
+ },
+ {
+  "ruc": "20611501243",
+  "razon": "MARINERO ACEROS Y SERVICIOS S.A.C.",
+  "comprobantes": 2,
+  "importe": 617.5
+ },
+ {
+  "ruc": "10257323035",
+  "razon": "BALLON QUISPE RICARDO AURELIO",
+  "comprobantes": 2,
+  "importe": 593.39
+ },
+ {
+  "ruc": "20600813201",
+  "razon": "L RUT DISTRIBUIDORA E.I.R.L.",
+  "comprobantes": 1,
+  "importe": 590
+ },
+ {
+  "ruc": "10410046208",
+  "razon": "CERNA LULICHAC NANCY VIVIANA",
+  "comprobantes": 1,
+  "importe": 590
+ },
+ {
+  "ruc": "20612828858",
+  "razon": "DOÑA HILDA & RV S.A.C.",
+  "comprobantes": 2,
+  "importe": 585.99
+ },
+ {
+  "ruc": "10454938211",
+  "razon": "ROMAN SANTOS JANDRI",
+  "comprobantes": 2,
+  "importe": 533.05
+ },
+ {
+  "ruc": "20519461545",
+  "razon": "NEW TRADE PERÚ S.A.C.",
+  "comprobantes": 1,
+  "importe": 532
+ },
+ {
+  "ruc": "10431031219",
+  "razon": "SANDOVAL SANDOVAL GIOVANNA",
+  "comprobantes": 1,
+  "importe": 457
+ },
+ {
+  "ruc": "10746558045",
+  "razon": "EL HUANUQUEÑO",
+  "comprobantes": 1,
+  "importe": 455
+ },
+ {
+  "ruc": "20609184435",
+  "razon": "CORAL & ASOCIADOS ABOGADOS",
+  "comprobantes": 1,
+  "importe": 400
+ },
+ {
+  "ruc": "20601389321",
+  "razon": "REPRESENTACIONES MEJIA S.A.C.",
+  "comprobantes": 2,
+  "importe": 396
+ },
+ {
+  "ruc": "10468900853",
+  "razon": "RODRIGUEZ RODRIGUEZ PIERRE JEFERSON",
+  "comprobantes": 1,
+  "importe": 378
+ },
+ {
+  "ruc": "10804292468",
+  "razon": "ALARCON CHANAME VICTOR IVAN",
+  "comprobantes": 2,
+  "importe": 370
+ },
+ {
+  "ruc": "20418896915",
+  "razon": "MAPFRE PERU COMPAÑIA DE SEGUROS Y REASEGUROS",
+  "comprobantes": 1,
+  "importe": 364.63
+ },
+ {
+  "ruc": "20615587541",
+  "razon": "GRUPO HOTELERO AUGUSTO EIRL",
+  "comprobantes": 2,
+  "importe": 358.4
+ },
+ {
+  "ruc": "20507884823",
+  "razon": "CENTRO COMERCIAL MALL DEL SUR S.A.C.",
+  "comprobantes": 1,
+  "importe": 357.51
+ },
+ {
+  "ruc": "20540072303",
+  "razon": "DISTRIBUIDORA FERRETERA YULI E.I.R.L.",
+  "comprobantes": 2,
+  "importe": 355
+ },
+ {
+  "ruc": "20612647713",
+  "razon": "INDUSTRIAS DYLAMAR E.I.R.L.",
+  "comprobantes": 1,
+  "importe": 352
+ },
+ {
+  "ruc": "20613344510",
+  "razon": "DJ PERU GREEN S.A.C.",
+  "comprobantes": 1,
+  "importe": 350
+ },
+ {
+  "ruc": "20512734198",
+  "razon": "ELECTRICOS INDUSTRIAL ATLANTIC SAC",
+  "comprobantes": 1,
+  "importe": 336.7
+ },
+ {
+  "ruc": "20531774508",
+  "razon": "BRAKOS PERU E.I.R.L.",
+  "comprobantes": 5,
+  "importe": 333
+ },
+ {
+  "ruc": "20604567361",
+  "razon": "MULTISERVICIOS GENERALES ALONDRA SOCIEDAD ANONIMA CERRADA - MG ALONDRA S.A.C.",
+  "comprobantes": 1,
+  "importe": 320
+ },
+ {
+  "ruc": "20611343966",
+  "razon": "INVERSIONES Y MULTISERVICIOS KEISY'S E HIJOS E.I.R.L.",
+  "comprobantes": 4,
+  "importe": 316.5
+ },
+ {
+  "ruc": "10419550413",
+  "razon": "GÜERE MALPARTIDA ADI BOOZ",
+  "comprobantes": 2,
+  "importe": 306.09
+ },
+ {
+  "ruc": "20607931349",
+  "razon": "HOME MASTER FERRETEROS S.A.C.",
+  "comprobantes": 2,
+  "importe": 300
+ },
+ {
+  "ruc": "20610250964",
+  "razon": "FERRETERIA EL SERRUCHO JOSIAS E.I.R.L.",
+  "comprobantes": 8,
+  "importe": 294
+ },
+ {
+  "ruc": "20615647676",
+  "razon": "INVERSIONES GENSAR E.I.R.L.",
+  "comprobantes": 1,
+  "importe": 290
+ },
+ {
+  "ruc": "20614858801",
+  "razon": "INGENIERIA Y SERVICIOS INTEGRALES IMECIXT S.A.C.",
+  "comprobantes": 2,
+  "importe": 280
+ },
+ {
+  "ruc": "20613600834",
+  "razon": "MUNAY CAPITAL S.A.C.",
+  "comprobantes": 1,
+  "importe": 280
+ },
+ {
+  "ruc": "20109284948",
+  "razon": "AUTOSERVICIOS SAN ISIDRO S.R.LTDA.",
+  "comprobantes": 1,
+  "importe": 269.08
+ },
+ {
+  "ruc": "20608554999",
+  "razon": "GRUPO DELMOX S.A.C.",
+  "comprobantes": 2,
+  "importe": 268
+ },
+ {
+  "ruc": "20612989819",
+  "razon": "FERRETERIA ROMAC S.A.C.",
+  "comprobantes": 1,
+  "importe": 264
+ },
+ {
+  "ruc": "10189068650",
+  "razon": "CHIRINOS DELFIN CARLOS ALBERTO",
+  "comprobantes": 2,
+  "importe": 263.73
+ },
+ {
+  "ruc": "10617490973",
+  "razon": "MURILLO VILLEGAS BRYAN ALEXIS",
+  "comprobantes": 1,
+  "importe": 260
+ },
+ {
+  "ruc": "20610314415",
+  "razon": "DCURO'S CONSTRUCTORA E INMOBILIARIA S.A.C.",
+  "comprobantes": 1,
+  "importe": 251.9
+ },
+ {
+  "ruc": "20613834665",
+  "razon": "ELECTROFERRETERIA ILUMILED S.A.C.",
+  "comprobantes": 1,
+  "importe": 245
+ },
+ {
+  "ruc": "10485547911",
+  "razon": "HILARIO HUALPA ROSMERY KELY",
+  "comprobantes": 7,
+  "importe": 234.8
+ },
+ {
+  "ruc": "20613689258",
+  "razon": "INVERSIONES ABRUZZO S.A.C.",
+  "comprobantes": 4,
+  "importe": 234.5
+ },
+ {
+  "ruc": "20611706899",
+  "razon": "INTI 360 S.A.C.",
+  "comprobantes": 1,
+  "importe": 231
+ },
+ {
+  "ruc": "20610364749",
+  "razon": "CORPORATION MELANIO B & G S.A.C.",
+  "comprobantes": 1,
+  "importe": 230
+ },
+ {
+  "ruc": "10722181617",
+  "razon": "RUJEL YAURI ROBERT ANDERSON",
+  "comprobantes": 1,
+  "importe": 226
+ },
+ {
+  "ruc": "20613081331",
+  "razon": "CONSORCIO DE COMIDAS SANTA CLARA E.I.R.L.",
+  "comprobantes": 1,
+  "importe": 221
+ },
+ {
+  "ruc": "10083213936",
+  "razon": "DE LA CRUZ PALOMINO ANA MARIA",
+  "comprobantes": 2,
+  "importe": 214
+ },
+ {
+  "ruc": "10106336950",
+  "razon": "TREBEJO HERRERA DIOMAR ELIZA",
+  "comprobantes": 1,
+  "importe": 210
+ },
+ {
+  "ruc": "10257647035",
+  "razon": "DAMIAN SARAVIA JUANA FRANCISCA",
+  "comprobantes": 2,
+  "importe": 204.97
+ },
+ {
+  "ruc": "20611184132",
+  "razon": "INVERSIONES YOHABI S.A.C.S.",
+  "comprobantes": 4,
+  "importe": 197
+ },
+ {
+  "ruc": "20544852559",
+  "razon": "INVERSIONES MARBEA S.A.C.",
+  "comprobantes": 3,
+  "importe": 192
+ },
+ {
+  "ruc": "20609907437",
+  "razon": "GRUPO RUYARF E.I.R.L",
+  "comprobantes": 1,
+  "importe": 191
+ },
+ {
+  "ruc": "20600309341",
+  "razon": "MERECO INVERSIONES S.A.C.",
+  "comprobantes": 1,
+  "importe": 191
+ },
+ {
+  "ruc": "20608880756",
+  "razon": "IMPORTACIONES PERSA PERU S.A.C.",
+  "comprobantes": 1,
+  "importe": 190
+ },
+ {
+  "ruc": "20612118851",
+  "razon": "NEGOCIOS MEDINA VELASQUEZ E.I.R.L.",
+  "comprobantes": 1,
+  "importe": 189
+ },
+ {
+  "ruc": "20612573116",
+  "razon": "FERRETERÍA LA CONSTRUCTORA S.A.C.",
+  "comprobantes": 1,
+  "importe": 188.5
+ },
+ {
+  "ruc": "20611449616",
+  "razon": "FERRETERIA & CONSTRUCCION JHON ITZEL S.A.C.",
+  "comprobantes": 1,
+  "importe": 186
+ },
+ {
+  "ruc": "20177941591",
+  "razon": "ORGANIZACION FUTURO S.A.C.",
+  "comprobantes": 11,
+  "importe": 184.79
+ },
+ {
+  "ruc": "20477715100",
+  "razon": "GCR COMUNICACIONES S.A.C.",
+  "comprobantes": 1,
+  "importe": 179
+ },
+ {
+  "ruc": "10206570283",
+  "razon": "CAPCHA BARZOLA OVIEDO HERACLIDES",
+  "comprobantes": 1,
+  "importe": 175
+ },
+ {
+  "ruc": "20609702444",
+  "razon": "LAMPARAS & ILUMINACION KIARA S.A.C.",
+  "comprobantes": 1,
+  "importe": 174
+ },
+ {
+  "ruc": "20613332279",
+  "razon": "MULTISERVICIOS CONTRERAS EXPERTS E.I.R.L.",
+  "comprobantes": 1,
+  "importe": 170
+ },
+ {
+  "ruc": "20471195881",
+  "razon": "TECNOVALVULA INDUSTRIAL S.A.",
+  "comprobantes": 4,
+  "importe": 170
+ },
+ {
+  "ruc": "20550229928",
+  "razon": "GRUPO PERLA DEL SUR S.A.C.",
+  "comprobantes": 1,
+  "importe": 170
+ },
+ {
+  "ruc": "20608692569",
+  "razon": "FERRETERIA ABANT'S S.A.C.",
+  "comprobantes": 3,
+  "importe": 168.5
+ },
+ {
+  "ruc": "10329213621",
+  "razon": "CACHAY CERNA LORENZO",
+  "comprobantes": 3,
+  "importe": 160
+ },
+ {
+  "ruc": "20607561657",
+  "razon": "PANADERIA & PASTELERIA ANYLI S.A.C.",
+  "comprobantes": 4,
+  "importe": 152.4
+ },
+ {
+  "ruc": "20610534920",
+  "razon": "PYABEACH CORPORACION E.I.R.L.",
+  "comprobantes": 1,
+  "importe": 150
+ },
+ {
+  "ruc": "10457276295",
+  "razon": "GUERRA POLO LELIS JUDI",
+  "comprobantes": 1,
+  "importe": 150
+ },
+ {
+  "ruc": "10178613613",
+  "razon": "RODRIGUEZ LYNCH LUIS ALBERTO",
+  "comprobantes": 5,
+  "importe": 143.36
+ },
+ {
+  "ruc": "20521589150",
+  "razon": "BO ESTUDIO S.A.C.",
+  "comprobantes": 1,
+  "importe": 135.7
+ },
+ {
+  "ruc": "10430923078",
+  "razon": "FERRETERÍA DONA",
+  "comprobantes": 1,
+  "importe": 132
+ },
+ {
+  "ruc": "20555683830",
+  "razon": "LUCKY CENTRAL DE MATERIALES S.R.L.",
+  "comprobantes": 1,
+  "importe": 131.5
+ },
+ {
+  "ruc": "20613357824",
+  "razon": "ACCIONE MAX S.A.C.S.",
+  "comprobantes": 4,
+  "importe": 128
+ },
+ {
+  "ruc": "10254768206",
+  "razon": "FLORES TRUJILLO ALBINA",
+  "comprobantes": 1,
+  "importe": 125
+ },
+ {
+  "ruc": "20608506099",
+  "razon": "CONSORCIO FERRETERO JHOANIR EIRL",
+  "comprobantes": 2,
+  "importe": 123
+ },
+ {
+  "ruc": "20482241213",
+  "razon": "INVERSIONES TURISTICAS LA S.A.C.",
+  "comprobantes": 1,
+  "importe": 120
+ },
+ {
+  "ruc": "20608602888",
+  "razon": "INDUSTRIA DE MANGUERA PERUANAS TUBERIAS Y ACCESORIOS S.A.C.",
+  "comprobantes": 1,
+  "importe": 120
+ },
+ {
+  "ruc": "10424106165",
+  "razon": "RISCO VILLEGAS ELMER",
+  "comprobantes": 1,
+  "importe": 118
+ },
+ {
+  "ruc": "20562855476",
+  "razon": "INVERSIONES SHYFER S.A.C",
+  "comprobantes": 1,
+  "importe": 117.6
+ },
+ {
+  "ruc": "20614505487",
+  "razon": "INVERSIONES ARIELA E.I.R.L.",
+  "comprobantes": 3,
+  "importe": 115
+ },
+ {
+  "ruc": "20615405362",
+  "razon": "FERRECOM FIORELLA PERU S.A.C.",
+  "comprobantes": 1,
+  "importe": 112
+ },
+ {
+  "ruc": "20611242469",
+  "razon": "NEGOCIOS X & L S.A.C.",
+  "comprobantes": 2,
+  "importe": 111
+ },
+ {
+  "ruc": "10403523700",
+  "razon": "CASANOVA VIERA ERIKA YESENIA",
+  "comprobantes": 1,
+  "importe": 110.4
+ },
+ {
+  "ruc": "20121662737",
+  "razon": "TRANSPORTES TRANSZELA S.R.L.T.D.A.",
+  "comprobantes": 1,
+  "importe": 110
+ },
+ {
+  "ruc": "20539239172",
+  "razon": "![CDATA[IMAN GRUPO S.R.L]]",
+  "comprobantes": 2,
+  "importe": 104.1
+ },
+ {
+  "ruc": "20609333171",
+  "razon": "CORPORACION DLUCHOS S.A.C.",
+  "comprobantes": 1,
+  "importe": 103.8
+ },
+ {
+  "ruc": "20550885515",
+  "razon": "INVERSIONES BRUFAK SRL",
+  "comprobantes": 4,
+  "importe": 103
+ },
+ {
+  "ruc": "20563655080",
+  "razon": "OPUS GRAFIC'S E.I.R.L.",
+  "comprobantes": 1,
+  "importe": 100
+ },
+ {
+  "ruc": "20613974351",
+  "razon": "INVERSIONES MARY & AINARA S.A.C.",
+  "comprobantes": 1,
+  "importe": 100
+ },
+ {
+  "ruc": "20531687362",
+  "razon": "PC DISTRIBUIDORA Y SERVICIOS GENERALES VECOR E.I.R.L.",
+  "comprobantes": 4,
+  "importe": 95.6
+ },
+ {
+  "ruc": "20603859431",
+  "razon": "REPRESENTACIONES FERRETERAS & CONSTRUCCION EMPRESA INDIVIDUAL DE RESPONSABILIDAD LIMITADA",
+  "comprobantes": 1,
+  "importe": 95
+ },
+ {
+  "ruc": "20608959778",
+  "razon": "MEGA FERRETERO E.I.R.L.",
+  "comprobantes": 1,
+  "importe": 94
+ },
+ {
+  "ruc": "10605827883",
+  "razon": "BAUTISTA CCORIMANYA ISAC MISHAEL ARON",
+  "comprobantes": 1,
+  "importe": 93
+ },
+ {
+  "ruc": "10449836265",
+  "razon": "MENDEZ ASCARRUZ EUGENIA LUCIA",
+  "comprobantes": 2,
+  "importe": 92
+ },
+ {
+  "ruc": "20173173181",
+  "razon": "COLEGIO DE INGENIEROS DEL PERU-CONSEJO DEPARTAMENTAL DE LIMA",
+  "comprobantes": 2,
+  "importe": 92
+ },
+ {
+  "ruc": "20523075200",
+  "razon": "VIA LUCE S.A.C.",
+  "comprobantes": 1,
+  "importe": 92
+ },
+ {
+  "ruc": "20342494740",
+  "razon": "INDUSTRIAS Q-2000 S.A.C.",
+  "comprobantes": 1,
+  "importe": 91.5
+ },
+ {
+  "ruc": "20397795871",
+  "razon": "THE ROAD SIGNAL S.R.L.",
+  "comprobantes": 2,
+  "importe": 89.68
+ },
+ {
+  "ruc": "20614708493",
+  "razon": "SERVITABLEROS Y DISEÑOS E.I.R.L.",
+  "comprobantes": 1,
+  "importe": 89.6
+ },
+ {
+  "ruc": "20144215649",
+  "razon": "NUTRA S.A.C",
+  "comprobantes": 1,
+  "importe": 88
+ },
+ {
+  "ruc": "10090401870",
+  "razon": "ALBORNOZ CAMPOS ANA MARIA",
+  "comprobantes": 1,
+  "importe": 82.51
+ },
+ {
+  "ruc": "20495104118",
+  "razon": "MULTISERVICIOS Y CONSTRUCCIONES J.YULIO E.I.R.L",
+  "comprobantes": 7,
+  "importe": 81.4
+ },
+ {
+  "ruc": "10423523897",
+  "razon": "RAMOS AGUILAR ALFREDO JONATHAN",
+  "comprobantes": 1,
+  "importe": 80
+ },
+ {
+  "ruc": "10279879461",
+  "razon": "SANCHEZ SOLANO WILMER WALTER",
+  "comprobantes": 2,
+  "importe": 80
+ },
+ {
+  "ruc": "20483807601",
+  "razon": "NEGOCIOS PELIKANO E.I.R.L.",
+  "comprobantes": 3,
+  "importe": 80
+ },
+ {
+  "ruc": "10064306346",
+  "razon": "CISNEROS FERREYROS JOSE LUIS",
+  "comprobantes": 1,
+  "importe": 79
+ },
+ {
+  "ruc": "10748397421",
+  "razon": "SANCHEZ UGAZ NATHALI XIOMARA",
+  "comprobantes": 1,
+  "importe": 78
+ },
+ {
+  "ruc": "20220809898",
+  "razon": "TRANSPORTES ANDINO E I R L",
+  "comprobantes": 1,
+  "importe": 77
+ },
+ {
+  "ruc": "20602138021",
+  "razon": "LOACSA S.A.C.",
+  "comprobantes": 1,
+  "importe": 76
+ },
+ {
+  "ruc": "20604453331",
+  "razon": "BIENES Y SERVICIOS JALMI E.I.R.L.",
+  "comprobantes": 1,
+  "importe": 75
+ },
+ {
+  "ruc": "10454010693",
+  "razon": "MENDOZA RODRIGUEZ MARGOT BERTILDE",
+  "comprobantes": 1,
+  "importe": 73.5
+ },
+ {
+  "ruc": "20291772286",
+  "razon": "C.M.V. SERVICIO EJECUTIVO S.A",
+  "comprobantes": 1,
+  "importe": 72
+ },
+ {
+  "ruc": "20601001412",
+  "razon": "INVERSIONES COLCHADO CHANCAFE E.I.R.L.",
+  "comprobantes": 1,
+  "importe": 72
+ },
+ {
+  "ruc": "20108730294",
+  "razon": "MAYORSA S.A.",
+  "comprobantes": 1,
+  "importe": 71.9
+ },
+ {
+  "ruc": "10461204711",
+  "razon": "FLORES CCAHUANA VIVIANA",
+  "comprobantes": 1,
+  "importe": 71
+ },
+ {
+  "ruc": "10181686443",
+  "razon": "MOYA LINARES MILAGRITOS ORIANA",
+  "comprobantes": 2,
+  "importe": 70.5
+ },
+ {
+  "ruc": "10098929881",
+  "razon": "DELGADO TAPIA YOHANY AZUCENA",
+  "comprobantes": 1,
+  "importe": 70
+ },
+ {
+  "ruc": "20609499151",
+  "razon": "SERVICIOS TURISTICOS MAHO E.I.R.L.",
+  "comprobantes": 1,
+  "importe": 70
+ },
+ {
+  "ruc": "10189061311",
+  "razon": "MUÑOZ VIGO NOEMI",
+  "comprobantes": 2,
+  "importe": 69
+ },
+ {
+  "ruc": "20616180682",
+  "razon": "FERRETERIA JULIO EMPRESA INDIVIDUAL DE RESPONSABILIDAD LIMITADA",
+  "comprobantes": 1,
+  "importe": 69
+ },
+ {
+  "ruc": "20607284645",
+  "razon": "AVP INDUSTRIA ELECTRIC E.I.R.L.",
+  "comprobantes": 1,
+  "importe": 67.5
+ },
+ {
+  "ruc": "20132176290",
+  "razon": "SAN REMO S.A.",
+  "comprobantes": 1,
+  "importe": 67
+ },
+ {
+  "ruc": "20609847965",
+  "razon": "PRODUCTOS EL PRINCIPE S.A.C.",
+  "comprobantes": 2,
+  "importe": 66.5
+ },
+ {
+  "ruc": "10748846978",
+  "razon": "GANOZA ALVA NARAYAN ALI",
+  "comprobantes": 2,
+  "importe": 66.02
+ },
+ {
+  "ruc": "10166628097",
+  "razon": "GALVEZ ARBILDO ANA BETTY",
+  "comprobantes": 3,
+  "importe": 66
+ },
+ {
+  "ruc": "10329879963",
+  "razon": "SHALOM DISTRIBUIDORA SERVICIOS",
+  "comprobantes": 1,
+  "importe": 65
+ },
+ {
+  "ruc": "20612554995",
+  "razon": "SERVI GLASS CARRASCO E.I.R.L.",
+  "comprobantes": 1,
+  "importe": 65
+ },
+ {
+  "ruc": "10804038537",
+  "razon": "ZURITA GALARRETA HERNAN MARTIN",
+  "comprobantes": 1,
+  "importe": 65
+ },
+ {
+  "ruc": "10415963331",
+  "razon": "DOMINGUEZ DAVALOS YUDITH DIANA",
+  "comprobantes": 1,
+  "importe": 61.4
+ },
+ {
+  "ruc": "10434131061",
+  "razon": "LUNA HINOSTROZA WILBER",
+  "comprobantes": 2,
+  "importe": 61
+ },
+ {
+  "ruc": "10167163233",
+  "razon": "CONDOR PIÑIN RUTH ELIZABETH",
+  "comprobantes": 2,
+  "importe": 61
+ },
+ {
+  "ruc": "20487524973",
+  "razon": "EMPRESA DE TAXIS FENIX TOURS S. R. L.",
+  "comprobantes": 1,
+  "importe": 60
+ },
+ {
+  "ruc": "10066268603",
+  "razon": "CIEZA BAZAN CESAR ARMANDO",
+  "comprobantes": 1,
+  "importe": 60
+ },
+ {
+  "ruc": "15605824151",
+  "razon": "GARCIA FELIX JUNIOR",
+  "comprobantes": 1,
+  "importe": 60
+ },
+ {
+  "ruc": "10082246679",
+  "razon": "LUIS DANNON BRENDER",
+  "comprobantes": 1,
+  "importe": 60
+ },
+ {
+  "ruc": "20605996893",
+  "razon": "PERUVIAN FAST COOK E.I.R.L.",
+  "comprobantes": 1,
+  "importe": 60
+ },
+ {
+  "ruc": "20267269565",
+  "razon": "TURISMO JAKSA",
+  "comprobantes": 1,
+  "importe": 60
+ },
+ {
+  "ruc": "20601144922",
+  "razon": "EL BUEN GUSTO ANCKY E.I.R.L",
+  "comprobantes": 1,
+  "importe": 58
+ },
+ {
+  "ruc": "20600593685",
+  "razon": "LUCHA PARTNERS S.A.C",
+  "comprobantes": 1,
+  "importe": 55.8
+ },
+ {
+  "ruc": "20602743960",
+  "razon": "CADENA DE COMERCIO PERÚ S.A.C. - OXXO",
+  "comprobantes": 1,
+  "importe": 53.69
+ },
+ {
+  "ruc": "10215451009",
+  "razon": "CHOQUECAHUA YLLANES OLGA MIRIAM",
+  "comprobantes": 3,
+  "importe": 53.4
+ },
+ {
+  "ruc": "20509233471",
+  "razon": "FERRETERIA AMESAT E.I.R.L",
+  "comprobantes": 3,
+  "importe": 53.2
+ },
+ {
+  "ruc": "10465329951",
+  "razon": "ENCISO VELASQUE RAYDA",
+  "comprobantes": 1,
+  "importe": 53
+ },
+ {
+  "ruc": "10479007590",
+  "razon": "COLMENARES DOMINGUEZ ROSITA AURELIA",
+  "comprobantes": 1,
+  "importe": 52.01
+ },
+ {
+  "ruc": "20487972534",
+  "razon": "NEGOCIOS ALAMA E.I.R.L.",
+  "comprobantes": 1,
+  "importe": 50
+ },
+ {
+  "ruc": "10329831022",
+  "razon": "MILLONES CHAFLOQUE ANA MELBA",
+  "comprobantes": 1,
+  "importe": 50
+ },
+ {
+  "ruc": "10449479977",
+  "razon": "TAMAYO VALDIVIEZO ROSA YILIS",
+  "comprobantes": 1,
+  "importe": 50
+ },
+ {
+  "ruc": "20224279893",
+  "razon": "AERO SERVICIOS S.A.C.",
+  "comprobantes": 1,
+  "importe": 50
+ },
+ {
+  "ruc": "10414903750",
+  "razon": "LEQUERNAQUE MUÑOZ ADRIANA YAJAIRA",
+  "comprobantes": 2,
+  "importe": 49
+ },
+ {
+  "ruc": "10415628647",
+  "razon": "DE LA CRUZ MERCADO SAUL RICHARD",
+  "comprobantes": 1,
+  "importe": 49
+ },
+ {
+  "ruc": "10062228763",
+  "razon": "CARRILLO SANCHEZ GUZMAN DOMINGO",
+  "comprobantes": 1,
+  "importe": 49
+ },
+ {
+  "ruc": "20611525100",
+  "razon": "INNOVACOLOR CHICLAYO E.I.R.L.",
+  "comprobantes": 2,
+  "importe": 49
+ },
+ {
+  "ruc": "10460553861",
+  "razon": "CHAVEZ CAUTIVO YAHAIRA BEATRIZ",
+  "comprobantes": 1,
+  "importe": 48
+ },
+ {
+  "ruc": "10257406747",
+  "razon": "SANCHEZ VALDEZ MELANIO LUIS",
+  "comprobantes": 1,
+  "importe": 48
+ },
+ {
+  "ruc": "20164169759",
+  "razon": "EMPRESA DE TRANSPORTES SEÑOR DE LA MISERICORDIA S.A.",
+  "comprobantes": 3,
+  "importe": 47.5
+ },
+ {
+  "ruc": "20614463652",
+  "razon": "GRUPO BUENDIA PHARMA S.A.C.",
+  "comprobantes": 1,
+  "importe": 47.1
+ },
+ {
+  "ruc": "20606210788",
+  "razon": "INDUSTRIAS CHABAR S.A.C.",
+  "comprobantes": 1,
+  "importe": 47
+ },
+ {
+  "ruc": "20615136779",
+  "razon": "CJ ELECTRIC INDUSTRIAL E.I.R.L.",
+  "comprobantes": 1,
+  "importe": 45
+ },
+ {
+  "ruc": "10180089964",
+  "razon": "ALFARO DIAZ RICHARD CESAR",
+  "comprobantes": 3,
+  "importe": 45
+ },
+ {
+  "ruc": "10454088561",
+  "razon": "TORRES CANCHARI MARIA ANTONIETA",
+  "comprobantes": 1,
+  "importe": 45
+ },
+ {
+  "ruc": "20601325561",
+  "razon": "DISTRIBUIDORA Y MATIZADOS CANDIOTTI S.A.C.",
+  "comprobantes": 2,
+  "importe": 45
+ },
+ {
+  "ruc": "10073742892",
+  "razon": "CRISTINA QUINTO LIMACO",
+  "comprobantes": 2,
+  "importe": 43
+ },
+ {
+  "ruc": "10103274546",
+  "razon": "SALCEDO CAMARGO PATRICIA ELIANA",
+  "comprobantes": 1,
+  "importe": 40.6
+ },
+ {
+  "ruc": "10446724831",
+  "razon": "ASTETE BETETA NOEMI GLORIA",
+  "comprobantes": 1,
+  "importe": 40.5
+ },
+ {
+  "ruc": "10459096847",
+  "razon": "RODRIGUEZ SAONA KATHERIN LISSETH",
+  "comprobantes": 1,
+  "importe": 40
+ },
+ {
+  "ruc": "10715550143",
+  "razon": "WISA GRANADOS CAMILA SOFIA",
+  "comprobantes": 2,
+  "importe": 40
+ },
+ {
+  "ruc": "20550392080",
+  "razon": "GAS POINT S.A.C.",
+  "comprobantes": 1,
+  "importe": 40
+ },
+ {
+  "ruc": "20481828792",
+  "razon": "EMPRESA DE TRANSPORTES TURISMO AEROPUERTO SA",
+  "comprobantes": 1,
+  "importe": 40
+ },
+ {
+  "ruc": "20602314945",
+  "razon": "CORPORACION JEANPIERO E.I.R.L.",
+  "comprobantes": 1,
+  "importe": 40
+ },
+ {
+  "ruc": "20132001902",
+  "razon": "CHECAPET S.R.L.",
+  "comprobantes": 1,
+  "importe": 40
+ },
+ {
+  "ruc": "10433258938",
+  "razon": "TICLIAHUANCA JULCAHUANGA ROSA",
+  "comprobantes": 1,
+  "importe": 40
+ },
+ {
+  "ruc": "10100295305",
+  "razon": "CAYO PEÑA ALFREDO ALCIDES",
+  "comprobantes": 1,
+  "importe": 38
+ },
+ {
+  "ruc": "10420506576",
+  "razon": "RAMIREZ ARIAS ALEX MANUEL",
+  "comprobantes": 1,
+  "importe": 38
+ },
+ {
+  "ruc": "20609695375",
+  "razon": "YEPEZ TOOLS E.I.R.L.",
+  "comprobantes": 1,
+  "importe": 37
+ },
+ {
+  "ruc": "10085332509",
+  "razon": "TORRES HERRERA UBALDO",
+  "comprobantes": 1,
+  "importe": 36
+ },
+ {
+  "ruc": "15604473761",
+  "razon": "RONALD ANTONIO GUERRERO NAVA",
+  "comprobantes": 1,
+  "importe": 36
+ },
+ {
+  "ruc": "20613316010",
+  "razon": "COMERCIAL TATIANA & LUCAS E.I.R.L.",
+  "comprobantes": 1,
+  "importe": 36
+ },
+ {
+  "ruc": "20615123278",
+  "razon": "INVERSIONES CASTRO INDUSTRIAL & CLEANING E.I.R.L.",
+  "comprobantes": 1,
+  "importe": 36
+ },
+ {
+  "ruc": "20502738659",
+  "razon": "FERRE MUNDO E.I.R.L.",
+  "comprobantes": 1,
+  "importe": 36
+ },
+ {
+  "ruc": "20549631810",
+  "razon": "GUMER S.A.C.",
+  "comprobantes": 1,
+  "importe": 35
+ },
+ {
+  "ruc": "20608809750",
+  "razon": "INVERSIONES NICOL & J.P EMPRESA INDIVIDUAL DE RESPONSABILIDAD LIMITADA",
+  "comprobantes": 1,
+  "importe": 35
+ },
+ {
+  "ruc": "20483765682",
+  "razon": "UNIVERSAL SOCIEDAD ANONIMA CERRADA",
+  "comprobantes": 1,
+  "importe": 35
+ },
+ {
+  "ruc": "10094160851",
+  "razon": "VILLEGAS BASURTO YOLANDA MARIA",
+  "comprobantes": 1,
+  "importe": 34.5
+ },
+ {
+  "ruc": "20101609015",
+  "razon": "FERRETERIA INDUSTRIAL EL ARTESANO S.R.L.",
+  "comprobantes": 1,
+  "importe": 34.2
+ },
+ {
+  "ruc": "10004037621",
+  "razon": "SALMON LAURA LOURDES",
+  "comprobantes": 2,
+  "importe": 34
+ },
+ {
+  "ruc": "20603399511",
+  "razon": "FERRETERIA PROQUIM E.I.R.L.",
+  "comprobantes": 1,
+  "importe": 33
+ },
+ {
+  "ruc": "10718498568",
+  "razon": "GASTAÑADUI CASTILLO JOSSEY ANAPAULA",
+  "comprobantes": 1,
+  "importe": 33
+ },
+ {
+  "ruc": "20557647270",
+  "razon": "L.F. FERRETERIA EN GENERAL E.I.R.L.",
+  "comprobantes": 1,
+  "importe": 32
+ },
+ {
+  "ruc": "20605254315",
+  "razon": "SAIDEL S.A.C.",
+  "comprobantes": 1,
+  "importe": 30.9
+ },
+ {
+  "ruc": "10763747633",
+  "razon": "SOPORTE Y SUJECION J.E",
+  "comprobantes": 1,
+  "importe": 30
+ },
+ {
+  "ruc": "10708128975",
+  "razon": "SUCARI TURPO MARY GOVELIA",
+  "comprobantes": 1,
+  "importe": 30
+ },
+ {
+  "ruc": "20615120651",
+  "razon": "MULTISERVICIOS INGENIEROS C & C S.A.C.",
+  "comprobantes": 1,
+  "importe": 29
+ },
+ {
+  "ruc": "20602753990",
+  "razon": "GLOBAL AUSTRAL SERVICIOS Y TRANSPORTES S.A.C.",
+  "comprobantes": 1,
+  "importe": 28
+ },
+ {
+  "ruc": "20604013781",
+  "razon": "GRUPO ENZOS SAC",
+  "comprobantes": 1,
+  "importe": 28
+ },
+ {
+  "ruc": "20525598986",
+  "razon": "TRANSPORTES MONTERO S.A.C.",
+  "comprobantes": 1,
+  "importe": 28
+ },
+ {
+  "ruc": "20551791409",
+  "razon": "GRUPO ALEN SOCIEDAD ANONIMA CERRADA - GRUPO ALEN S.A.C.",
+  "comprobantes": 2,
+  "importe": 27.79
+ },
+ {
+  "ruc": "20547535511",
+  "razon": "ALATA COLORS S.A.C.",
+  "comprobantes": 1,
+  "importe": 27
+ },
+ {
+  "ruc": "20609599538",
+  "razon": "FEI FEI YANG TECHNOLOGY S.A.C.",
+  "comprobantes": 2,
+  "importe": 26.5
+ },
+ {
+  "ruc": "10449362948",
+  "razon": "MACHUCA GARCIA SANTOS BEDER",
+  "comprobantes": 1,
+  "importe": 25.5
+ },
+ {
+  "ruc": "20603890061",
+  "razon": "CORPORACION INDUSTRIAL PSG E.I.R.L.",
+  "comprobantes": 1,
+  "importe": 25
+ },
+ {
+  "ruc": "20616527941",
+  "razon": "INVERSION Y DISTRIBUCION FERRETODO S.A.C.",
+  "comprobantes": 1,
+  "importe": 25
+ },
+ {
+  "ruc": "20492827291",
+  "razon": "MATIZADOS Y FERRETERIA JACKY COLOR'S E.I.R.L.",
+  "comprobantes": 1,
+  "importe": 25
+ },
+ {
+  "ruc": "10734585438",
+  "razon": "AGUIRRE CELIS MARLI JIMENA",
+  "comprobantes": 1,
+  "importe": 25
+ },
+ {
+  "ruc": "10174033833",
+  "razon": "CUSTODIO CHANAME DE HUAMAN MARIA ELENA",
+  "comprobantes": 2,
+  "importe": 24.8
+ },
+ {
+  "ruc": "10410067701",
+  "razon": "ESPINOZA IPARRAGUIRRE JOE ABAD",
+  "comprobantes": 1,
+  "importe": 24
+ },
+ {
+  "ruc": "20613153005",
+  "razon": "INVERSIONES & MULTINEGOCIOS GENERALES URIOL E.I.R.L.",
+  "comprobantes": 1,
+  "importe": 24
+ },
+ {
+  "ruc": "10076426797",
+  "razon": "CRISPIN DE SALAZAR MERCEDES ROSARIO",
+  "comprobantes": 2,
+  "importe": 24
+ },
+ {
+  "ruc": "10087623489",
+  "razon": "HUAPAYA CUYA AURELIA TERESA",
+  "comprobantes": 1,
+  "importe": 24
+ },
+ {
+  "ruc": "20613639498",
+  "razon": "SANGUCHON CAMPESINO",
+  "comprobantes": 1,
+  "importe": 24
+ },
+ {
+  "ruc": "20602259383",
+  "razon": "INVERSIONES Y SERVICIOS FERRELI E.I.R.L.",
+  "comprobantes": 2,
+  "importe": 24
+ },
+ {
+  "ruc": "20615468097",
+  "razon": "AS CENTER CORP S.A.C.",
+  "comprobantes": 1,
+  "importe": 23.5
+ },
+ {
+  "ruc": "10407344982",
+  "razon": "EFFIO RAMON TANIA MAGALY",
+  "comprobantes": 1,
+  "importe": 23
+ },
+ {
+  "ruc": "20616058429",
+  "razon": "INVERSIONES ANIRMA S.A.C.",
+  "comprobantes": 5,
+  "importe": 22.7
+ },
+ {
+  "ruc": "20605908951",
+  "razon": "CORPORACION JB SHINE E.I.R.L.",
+  "comprobantes": 1,
+  "importe": 22.42
+ },
+ {
+  "ruc": "20608000845",
+  "razon": "FERRETEROS CAPLINA G & J SOCIEDAD COMERCIAL DE RESPONSABILIDAD LIMITADA",
+  "comprobantes": 1,
+  "importe": 22
+ },
+ {
+  "ruc": "10106816757",
+  "razon": "AGUILAR MONTESINOS EDWIN",
+  "comprobantes": 1,
+  "importe": 22
+ },
+ {
+  "ruc": "20614764571",
+  "razon": "TIENDAS CAFTRI SOCIEDAD ANONIMA CERRADA",
+  "comprobantes": 2,
+  "importe": 22
+ },
+ {
+  "ruc": "20480082321",
+  "razon": "ESTACION DE SERVICIOS EL CARIBE S.A.C",
+  "comprobantes": 1,
+  "importe": 21.98
+ },
+ {
+  "ruc": "20609457148",
+  "razon": "COMBUSTIBLES SAN ANDRES E.I.R.L.",
+  "comprobantes": 1,
+  "importe": 21.6
+ },
+ {
+  "ruc": "20616211201",
+  "razon": "NEGOCIOS ALEFA E.I.R.L.",
+  "comprobantes": 2,
+  "importe": 21
+ },
+ {
+  "ruc": "20541648233",
+  "razon": "CORPORACION AS & J S.A.C.",
+  "comprobantes": 1,
+  "importe": 21
+ },
+ {
+  "ruc": "20551348041",
+  "razon": "DELIVERY HERO PERU S.A.C.",
+  "comprobantes": 4,
+  "importe": 20.4
+ },
+ {
+  "ruc": "10765356569",
+  "razon": "PORTILLA MILLA JHONATAN ERICK",
+  "comprobantes": 1,
+  "importe": 20.06
+ },
+ {
+  "ruc": "20615022820",
+  "razon": "UNISCORP E.I.R.L.",
+  "comprobantes": 1,
+  "importe": 20
+ },
+ {
+  "ruc": "20612371637",
+  "razon": "COMERCIAL CENTRO FERRETERO REMIGIO S.A.C.",
+  "comprobantes": 1,
+  "importe": 20
+ },
+ {
+  "ruc": "20612226246",
+  "razon": "SOLUCIONES ELECPRO E.I.R.L.",
+  "comprobantes": 1,
+  "importe": 20
+ },
+ {
+  "ruc": "20611857013",
+  "razon": "GRUPO OCHO REGIONES S.A.C.",
+  "comprobantes": 1,
+  "importe": 19
+ },
+ {
+  "ruc": "20547011954",
+  "razon": "CENTROGAS IQUITOS S.A.C.",
+  "comprobantes": 1,
+  "importe": 18.61
+ },
+ {
+  "ruc": "20600464141",
+  "razon": "INVERSIONES MASTER GROUP DEL PERU S.A.C.",
+  "comprobantes": 1,
+  "importe": 18.5
+ },
+ {
+  "ruc": "20605189289",
+  "razon": "DON CATALINO CONSTRUCTORES E.I.R.L.",
+  "comprobantes": 1,
+  "importe": 18.3
+ },
+ {
+  "ruc": "20615702821",
+  "razon": "AUTOMOTRIZ KING GLASS S.A.C.",
+  "comprobantes": 1,
+  "importe": 18
+ },
+ {
+  "ruc": "20614421437",
+  "razon": "J & M FERREIMPORT E.I.R.L.",
+  "comprobantes": 1,
+  "importe": 18
+ },
+ {
+  "ruc": "10180078121",
+  "razon": "DE: DANIEL R VILLANUEVA ALFARO",
+  "comprobantes": 1,
+  "importe": 18
+ },
+ {
+  "ruc": "20611953403",
+  "razon": "CAELI SAFETY IMPORT S.A.C.",
+  "comprobantes": 1,
+  "importe": 18
+ },
+ {
+  "ruc": "10465954332",
+  "razon": "CALDOS MI REY",
+  "comprobantes": 1,
+  "importe": 18
+ },
+ {
+  "ruc": "10069013169",
+  "razon": "OSCANOA TINOCO WILMER JULIAN",
+  "comprobantes": 1,
+  "importe": 18
+ },
+ {
+  "ruc": "10327364982",
+  "razon": "SILVA ALAVA JANETH",
+  "comprobantes": 1,
+  "importe": 17.7
+ },
+ {
+  "ruc": "10787203111",
+  "razon": "ORE ROMANI LUCERO DARA",
+  "comprobantes": 1,
+  "importe": 17.7
+ },
+ {
+  "ruc": "10421614348",
+  "razon": "PEÑA ESPINOZA DE CARMONA ESTELA MARITZA",
+  "comprobantes": 2,
+  "importe": 17.4
+ },
+ {
+  "ruc": "10479138627",
+  "razon": "VEGA CHAUCA DELICIA",
+  "comprobantes": 1,
+  "importe": 17
+ },
+ {
+  "ruc": "20611410256",
+  "razon": "ESTACION DE SERVICIOS SANTO TOMAS DE LIMA S.A.C.",
+  "comprobantes": 1,
+  "importe": 17
+ },
+ {
+  "ruc": "20614162059",
+  "razon": "FERRETERIA NEIVER L.A.K E.I.R.L.",
+  "comprobantes": 1,
+  "importe": 17
+ },
+ {
+  "ruc": "10166616803",
+  "razon": "FERNANDEZ FLORES MARIA CLOTILDE",
+  "comprobantes": 1,
+  "importe": 16.5
+ },
+ {
+  "ruc": "10190377917",
+  "razon": "VALDIVIESO SALINAS GILMER ERNESTO",
+  "comprobantes": 1,
+  "importe": 16
+ },
+ {
+  "ruc": "10176338984",
+  "razon": "SANDOVAL INOÑAN JOSE SANTOS",
+  "comprobantes": 1,
+  "importe": 16
+ },
+ {
+  "ruc": "20616195396",
+  "razon": "CORPORACION UNOCC S.A.C.",
+  "comprobantes": 1,
+  "importe": 16
+ },
+ {
+  "ruc": "20611100532",
+  "razon": "FERREMEDIO S.R.L",
+  "comprobantes": 1,
+  "importe": 16
+ },
+ {
+  "ruc": "10033532348",
+  "razon": "VILELA CHAVEZ MERCEDES BENITA",
+  "comprobantes": 1,
+  "importe": 15.6
+ },
+ {
+  "ruc": "20492078329",
+  "razon": "ELECTROFRAN S.A.C.",
+  "comprobantes": 1,
+  "importe": 15.5
+ },
+ {
+  "ruc": "10012796337",
+  "razon": "ALLCCA BLAS LUCINDA",
+  "comprobantes": 1,
+  "importe": 15
+ },
+ {
+  "ruc": "20614130475",
+  "razon": "PLOTTER & PLANOS S.A.C.S.",
+  "comprobantes": 1,
+  "importe": 15
+ },
+ {
+  "ruc": "10064306176",
+  "razon": "CHAUCA SOTO LUIS FIDEL",
+  "comprobantes": 1,
+  "importe": 15
+ },
+ {
+  "ruc": "20602172725",
+  "razon": "BOTICA CABELFARMA E.I.R.L.",
+  "comprobantes": 1,
+  "importe": 15
+ },
+ {
+  "ruc": "20610639110",
+  "razon": "INVERSIONES CORPORATIVAS SANTA CRUZ S.A.C.",
+  "comprobantes": 1,
+  "importe": 15
+ },
+ {
+  "ruc": "20613879537",
+  "razon": "CORPORACION PERUSOL SAC",
+  "comprobantes": 1,
+  "importe": 15
+ },
+ {
+  "ruc": "20603790911",
+  "razon": "FERRETERIA MI SR CAUTIVO DE AYABACA S.A.C.",
+  "comprobantes": 1,
+  "importe": 14.1
+ },
+ {
+  "ruc": "10742001844",
+  "razon": "ALVAREZ REYES MELVIN RAMIRO",
+  "comprobantes": 1,
+  "importe": 14
+ },
+ {
+  "ruc": "20615448509",
+  "razon": "COMFEVI S.A.C.S",
+  "comprobantes": 1,
+  "importe": 13.5
+ },
+ {
+  "ruc": "20602581374",
+  "razon": "RIOJA INVERSIONES FERRETERAS EIRL",
+  "comprobantes": 1,
+  "importe": 13
+ },
+ {
+  "ruc": "20550711011",
+  "razon": "SERVICIOS MULTIPLES Y TRANSPORTES W.W.C. S.R.L",
+  "comprobantes": 1,
+  "importe": 12.02
+ },
+ {
+  "ruc": "20615726878",
+  "razon": "DISTRIBUIDORA E IMPORTADORA BOMTECH E.I.R.L.",
+  "comprobantes": 1,
+  "importe": 12
+ },
+ {
+  "ruc": "10096493539",
+  "razon": "GOMEZ ALVARO MARISOL",
+  "comprobantes": 1,
+  "importe": 12
+ },
+ {
+  "ruc": "20613438310",
+  "razon": "FERRETERIA Y MATIZADOS DON PEDRITO E.I.R.L.",
+  "comprobantes": 2,
+  "importe": 12
+ },
+ {
+  "ruc": "10097586883",
+  "razon": "VILLAORDUÑA VILLADEZA ELI",
+  "comprobantes": 1,
+  "importe": 12
+ },
+ {
+  "ruc": "20601973392",
+  "razon": "CIDMONPER S.A.C.",
+  "comprobantes": 1,
+  "importe": 11.5
+ },
+ {
+  "ruc": "10446300623",
+  "razon": "ESQUIVEL VASQUEZ LORENA",
+  "comprobantes": 1,
+  "importe": 11
+ },
+ {
+  "ruc": "20615283011",
+  "razon": "PETRONEX PERU SAC",
+  "comprobantes": 1,
+  "importe": 10.34
+ },
+ {
+  "ruc": "10429475436",
+  "razon": "OLIVERA LLATAS MIGUEL",
+  "comprobantes": 1,
+  "importe": 10
+ },
+ {
+  "ruc": "10095449099",
+  "razon": "ESPINOZA ESPINOZA FERNANDO",
+  "comprobantes": 1,
+  "importe": 10
+ },
+ {
+  "ruc": "20507559752",
+  "razon": "INVERSIONES ASUNCION S.A.C.",
+  "comprobantes": 1,
+  "importe": 10
+ },
+ {
+  "ruc": "20251205311",
+  "razon": "GRIFOS TERESA DE CALCUTA S.A",
+  "comprobantes": 1,
+  "importe": 10
+ },
+ {
+  "ruc": "20557693468",
+  "razon": "INVERSIONES SIH & QQ E.I.R.L.",
+  "comprobantes": 1,
+  "importe": 10
+ },
+ {
+  "ruc": "20613162977",
+  "razon": "AGE CORP E.I.R.L.",
+  "comprobantes": 1,
+  "importe": 10
+ },
+ {
+  "ruc": "20508972068",
+  "razon": "F D AMORETTI LOGISTIC S.A.C.",
+  "comprobantes": 1,
+  "importe": 9.5
+ },
+ {
+  "ruc": "10464814642",
+  "razon": "CADENILLAS MENDOZA ROBERTH ROGER",
+  "comprobantes": 1,
+  "importe": 8.99
+ },
+ {
+  "ruc": "20611383062",
+  "razon": "EDE IMPORT E.I.R.L",
+  "comprobantes": 1,
+  "importe": 8.7
+ },
+ {
+  "ruc": "20557845403",
+  "razon": "MULTISERVICIOS KEKATEC E.I.R.L.",
+  "comprobantes": 2,
+  "importe": 8.66
+ },
+ {
+  "ruc": "20506550328",
+  "razon": "EMPRESA DE TRANSPORTES Y SERVICIOS EL KAZMEÑO E.I.R.L.",
+  "comprobantes": 1,
+  "importe": 8.5
+ },
+ {
+  "ruc": "10412266655",
+  "razon": "IRRAZABAL CHINGUEL ANTONIA",
+  "comprobantes": 1,
+  "importe": 7.55
+ },
+ {
+  "ruc": "20515774182",
+  "razon": "CORPORATION INTHERPHARMA S.A.C.",
+  "comprobantes": 1,
+  "importe": 7.5
+ },
+ {
+  "ruc": "20399497257",
+  "razon": "NORTFARMA S.A.C.",
+  "comprobantes": 1,
+  "importe": 7.5
+ },
+ {
+  "ruc": "10195733240",
+  "razon": "QUIROZ TORREALVA EVER",
+  "comprobantes": 1,
+  "importe": 6.3
+ },
+ {
+  "ruc": "20614571480",
+  "razon": "EL GRAN OFERTON MAÑANERO S.A.C.",
+  "comprobantes": 1,
+  "importe": 6.1
+ },
+ {
+  "ruc": "20615821471",
+  "razon": "IMPORTACIONES AYRA DU & KHN S.A.C.",
+  "comprobantes": 1,
+  "importe": 5.1
+ },
+ {
+  "ruc": "10421577779",
+  "razon": "FLORES LUCERO LUIS ALBERTO",
+  "comprobantes": 1,
+  "importe": 4
+ },
+ {
+  "ruc": "20536149229",
+  "razon": "CONSORCIO SAN JOSE S.A.C.",
+  "comprobantes": 1,
+  "importe": 4
+ },
+ {
+  "ruc": "10762707441",
+  "razon": "HUARANGA CONDOR NOEMI SOLEDAD",
+  "comprobantes": 1,
+  "importe": 4
+ },
+ {
+  "ruc": "20613462008",
+  "razon": "MORE BEAUTY S.A.C.",
+  "comprobantes": 1,
+  "importe": 4
+ },
+ {
+  "ruc": "20614627540",
+  "razon": "DECOR LAMP E.I.R.L.",
+  "comprobantes": 1,
+  "importe": 3
+ },
+ {
+  "ruc": "20547996322",
+  "razon": "LA CASA DEL CARPINTEC E.I.R.L.",
+  "comprobantes": 1,
+  "importe": 2
+ }
+]

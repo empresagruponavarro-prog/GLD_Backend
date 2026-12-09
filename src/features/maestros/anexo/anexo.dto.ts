@@ -109,7 +109,7 @@ export class ListAnexoQueryDto extends PaginationQueryDto {
   @IsInt()
   AnexoTipoDocIdeId?: number;
 
-  @ApiPropertyOptional({ description: 'Filtro parcial por anexo' })
+  @ApiPropertyOptional({ description: 'Filtro parcial por anexo o por número de documento' })
   @IsOptional()
   @IsString()
   @MaxLength(255)
@@ -132,6 +132,12 @@ export class ListAnexoQueryDto extends PaginationQueryDto {
   @toBoolean()
   @IsBoolean()
   sinTrabajadores?: boolean;
+
+  @ApiPropertyOptional({ description: 'Solo los anexos sin tipo (por clasificar como proveedor o cliente); se ignora si se indica tipoAnexo' })
+  @IsOptional()
+  @toBoolean()
+  @IsBoolean()
+  sinTipo?: boolean;
 }
 
 export class AnexoSelectQueryDto {

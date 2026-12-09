@@ -1,5 +1,6 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { AlmacenSql, I, T, sqlTag, type Tx } from './almacen-sql.js';
+import { anioLima, numeroAnual, serieAnual } from './numero-anual.js';
 
 export type MotivoMovimiento =
   | 'INVENTARIO_INICIAL'
@@ -64,6 +65,27 @@ export class InventarioLedger {
       UPDATE almacen_correlativo SET ultimo = ultimo + 1 WHERE serie = ${serie} RETURNING ultimo`;
     if (!row) throw new NotFoundException(`Serie de correlativo "${serie}" no configurada`);
     return `${serie}-${String(row.ultimo).padStart(6, '0')}`;
+  }
+
+  /**
+   * Número de una serie que vuelve a empezar cada año (`COT-2026-000001`, plan 16). La fila del año se crea al primer uso y queda
+   * bloqueada hasta el commit, así que dos registros simultáneos nunca reciben el mismo número.
+   */
+  async siguienteNumeroAnual(tx: Tx, serie: string, anio: number = anioLima()): Promise<string> {
+    const q = sqlTag(this.sql);
+    const [row] = await q.rows<{ ultimo: number }>({ ultimo: I }, tx)`
+      INSERT INTO almacen_correlativo (serie, ultimo) VALUES (${serieAnual(serie, anio)}::text, 1)
+      ON CONFLICT (serie) DO UPDATE SET ultimo = almacen_correlativo.ultimo + 1
+      RETURNING ultimo`;
+    return numeroAnual(serie, anio, row.ultimo);
+  }
+
+  /** El número que tocaría ahora, solo como referencia: no lo reserva. */
+  async proximoNumeroAnual(serie: string, anio: number = anioLima()): Promise<string> {
+    const q = sqlTag(this.sql);
+    const [row] = await q.rows<{ ultimo: number }>({ ultimo: I })`
+      SELECT ultimo FROM almacen_correlativo WHERE serie = ${serieAnual(serie, anio)}::text`;
+    return numeroAnual(serie, anio, (row?.ultimo ?? 0) + 1);
   }
 
   async bloquearProducto(tx: Tx, idProducto: number): Promise<ProductoBloqueado> {

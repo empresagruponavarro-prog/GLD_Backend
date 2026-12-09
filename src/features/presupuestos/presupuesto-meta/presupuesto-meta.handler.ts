@@ -1,10 +1,8 @@
 import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
-import type { AuthUser } from '../../../platform/auth/jwt/auth-user.js';
 import { toDecimalString, toVarchar } from '../../../platform/db/varchar-helpers.js';
 import { DB, type Database } from '../../../prisma/prisma.module.js';
 import { AlmacenSql, B, I, T, TN, sqlTag, type Tx } from '../../almacen/shared/almacen-sql.js';
 import { ESTADOS_EDITABLES, type EstadoPpto } from '../aprobacion/estados.js';
-import { ConciliarCompromisosService, type ResultadoConciliacion } from '../compromisos/conciliar-compromisos.service.js';
 import { bloquearPresupuestoPorCodigo, type PresupuestoBloqueado } from '../cotizaciones-ppto/contexto-ppto.js';
 import type { ResultadoReprorrateo } from '../cotizaciones-ppto/reprorrateo.js';
 import { ReprorrateoService } from '../cotizaciones-ppto/reprorrateo.service.js';
@@ -20,7 +18,7 @@ import {
   redondear2,
 } from '../shared/costos-meta.js';
 import { recalcularMeta } from '../shared/recalcular-meta.js';
-import { preciosOferta } from '../../requerimientos/shared/precios-oferta.js';
+import { precioAdjudicadoEnSoles } from '../shared/precio-adjudicado-soles.js';
 import type {
   AdjudicadoFaseDto,
   AdjudicadoItemDto,
@@ -68,8 +66,8 @@ interface ItemRow {
 /**
  * Presupuesto Meta (plan 11): el paso donde se estima el precio Meta de cada ítem a partir del Base. Solo se cambian precios (la estructura
  * se arma en el Base): por ítem, con un % para toda la subfase, o con un monto a mano en una subfase sin ítems. Toda escritura bloquea el
- * presupuesto (`FOR UPDATE`), solo se admite en `ESTADOS_EDITABLES`, rearma el Meta, vuelve a repartir las cotizaciones de la subfase y
- * concilia los compromisos, todo en la misma transacción; la respuesta se arma **después del commit**.
+ * presupuesto (`FOR UPDATE`), solo se admite en `ESTADOS_EDITABLES`, rearma el Meta y vuelve a repartir las cotizaciones de los paquetes
+ * de la subfase, todo en la misma transacción; la respuesta se arma **después del commit**. No emite órdenes: eso lo hace Procura.
  */
 @Injectable()
 export class PresupuestoMetaHandler {
@@ -78,7 +76,6 @@ export class PresupuestoMetaHandler {
     private readonly sql: AlmacenSql,
     private readonly items: PptoDetalleItemsHandler,
     private readonly reprorrateo: ReprorrateoService,
-    private readonly conciliacion: ConciliarCompromisosService,
   ) {}
 
   // ---------------------------------------------------------------- lectura
@@ -109,28 +106,37 @@ export class PresupuestoMetaHandler {
 
 
   /**
-   * Meta vs Adjudicado (sin IGV): para cada ítem con proveedor ganador, el precio adjudicado (el de la cotización ganadora, ya repartida entre
-   * los ítems de la subfase) frente a su Meta. La diferencia compara solo lo adjudicado; lo que tiene cantidad y aún no tiene ganador va a «pendiente».
+   * Meta vs Adjudicado (en soles y sin IGV): para cada ítem con proveedor ganador, el precio adjudicado (el de la cotización ganadora, ya repartida entre
+   * los ítems de su paquete) frente a su Meta. La diferencia compara solo lo adjudicado; lo que tiene cantidad y aún no tiene ganador va a «pendiente»,
+   * igual que una oferta en otra moneda sin tipo de cambio registrado (`sin_tipo_cambio`).
    */
   async getMetaAdjudicado(idOrCode: string | number): Promise<PresupuestoMetaAdjudicadoResponseDto> {
     const ppto = await this.cargarPresupuesto(idOrCode);
     const codigo = String(ppto.IdPresupuesto ?? '');
     const fases = await this.arbol(codigo);
     const q = sqlTag(this.sql);
-    const ganadores = await q.rows<{ id: number; precio: string; incluye_igv: boolean; afecto_igv: boolean; proveedor: string | null }>({
-      id: I,
-      precio: T,
-      incluye_igv: B,
-      afecto_igv: B,
-      proveedor: TN,
-    })`
-      SELECT i.id, d.precio_unitario::text AS precio, c.incluye_igv, c.afecto_igv, COALESCE(a."NombreComercial", a."Anexo")::text AS proveedor
+    const ganadores = await q.rows<{
+      id: number;
+      precio: string;
+      moneda_id: string;
+      simbolo: string | null;
+      fecha: string | null;
+      incluye_igv: boolean;
+      afecto_igv: boolean;
+      proveedor: string | null;
+    }>({ id: I, precio: T, moneda_id: T, simbolo: TN, fecha: TN, incluye_igv: B, afecto_igv: B, proveedor: TN })`
+      SELECT i.id, d.precio_unitario::text AS precio, c.moneda_id::text AS moneda_id, c.moneda_simbolo::text AS simbolo, c.fecha::text AS fecha,
+             c.incluye_igv, c.afecto_igv, COALESCE(a."NombreComercial", a."Anexo")::text AS proveedor
         FROM "ppto_DetalleItems" i
         JOIN ppto_cotizacion_detalle d ON d.id = i.id_ppto_cot_detalle_ganadora
         JOIN ppto_cotizacion c ON c.id = d.id_cotizacion
         JOIN anexos a ON a.id = c.id_proveedor
        WHERE i."IdPresupuesto" = ${codigo}::text`;
-    const porItem = new Map(ganadores.map((g) => [g.id, g]));
+    const porItem = new Map<number, { pu: number | null; proveedor: string | null }>();
+    for (const g of ganadores) {
+      porItem.set(g.id, { pu: await precioAdjudicadoEnSoles(this.sql, { ...g, precio: Number(g.precio) }), proveedor: g.proveedor });
+    }
+    let sinTipoCambio = 0;
 
     let tMeta = 0;
     let tAdj = 0;
@@ -150,16 +156,17 @@ export class PresupuestoMetaHandler {
           const cantidad = Number(i.cantidad);
           const totalMeta = Number(i.total_meta);
           const base = { id: i.id, numero: i.numero, descripcion: i.descripcion, unidad: i.unidad, cantidad: i.cantidad, pu_meta: i.pu_meta, total_meta: i.total_meta };
-          if (!g) {
+          if (!g || g.pu === null) {
             if (cantidad > 0) sPend += totalMeta;
-            return { ...base, adjudicado: false, pu_adjudicado: null, total_adjudicado: null, diferencia: null, proveedor: null };
+            if (g) sinTipoCambio++;
+            return { ...base, adjudicado: false, sin_tipo_cambio: !!g, pu_adjudicado: null, total_adjudicado: null, diferencia: null, proveedor: g?.proveedor ?? null };
           }
-          const pu = preciosOferta(Number(g.precio), g.incluye_igv, g.afecto_igv).sin;
+          const pu = g.pu;
           const total = redondear2(cantidad * pu);
           sAdj += total;
           sMetaAdj += totalMeta;
           if (g.proveedor) provs.add(g.proveedor);
-          return { ...base, adjudicado: true, pu_adjudicado: f2(pu), total_adjudicado: f2(total), diferencia: f2(total - totalMeta), proveedor: g.proveedor };
+          return { ...base, adjudicado: true, sin_tipo_cambio: false, pu_adjudicado: f2(pu), total_adjudicado: f2(total), diferencia: f2(total - totalMeta), proveedor: g.proveedor };
         });
         fAdj += sAdj;
         fMetaAdj += sMetaAdj;
@@ -178,6 +185,7 @@ export class PresupuestoMetaHandler {
       id_presupuesto: ppto.IdPresupuesto ?? null,
       estado_ppto: ppto.estado_ppto,
       totales: { meta: f2(tMeta), adjudicado: f2(tAdj), meta_adjudicado: f2(tMetaAdj), diferencia: f2(dif), diferencia_pct: tMetaAdj > 0 ? f2((dif / tMetaAdj) * 100) : null, pendiente: f2(tPend) },
+      items_sin_tipo_cambio: sinTipoCambio,
       fases: salida,
     };
   }
@@ -185,8 +193,8 @@ export class PresupuestoMetaHandler {
   // -------------------------------------------------------------- escritura
 
   /** Fija (o devuelve al Base, con `null`) el precio Meta de los ítems indicados de la subfase. Los demás no cambian. */
-  async syncItemsMeta(idSubfase: number, dto: SyncItemsMetaDto, user?: AuthUser): Promise<PartidaItemsResponseDto> {
-    const r = await this.editarMeta(idSubfase, user, async (tx) => {
+  async syncItemsMeta(idSubfase: number, dto: SyncItemsMetaDto): Promise<PartidaItemsResponseDto> {
+    const r = await this.editarMeta(idSubfase, async (tx) => {
       const ids = dto.items.map((i) => i.id);
       if (new Set(ids).size !== ids.length) throw new BadRequestException('Hay ítems repetidos en la lista');
       const delaSubfase = await tx.orm.public.ppto_DetalleItems.where((i: any) => i.id_detalle_categoria.eq(idSubfase)).all();
@@ -202,8 +210,8 @@ export class PresupuestoMetaHandler {
   }
 
   /** Aplica un % sobre el precio Base de **todos** los ítems de la subfase (su precio Meta pasa a ser el resultado). */
-  async ajustarSubfase(idSubfase: number, dto: AjusteMetaDto, user?: AuthUser): Promise<PartidaItemsResponseDto> {
-    const r = await this.editarMeta(idSubfase, user, async (tx) => {
+  async ajustarSubfase(idSubfase: number, dto: AjusteMetaDto): Promise<PartidaItemsResponseDto> {
+    const r = await this.editarMeta(idSubfase, async (tx) => {
       const delaSubfase = await tx.orm.public.ppto_DetalleItems
         .where((i: any) => i.id_detalle_categoria.eq(idSubfase))
         .orderBy((i: any) => i.Orden.asc())
@@ -227,8 +235,8 @@ export class PresupuestoMetaHandler {
   }
 
   /** Monto Meta escrito a mano de una subfase **sin ítems** (`null` = igual al Base). */
-  async fijarMetaSubfase(idSubfase: number, dto: MetaSubfaseDto, user?: AuthUser): Promise<MetaSubfaseNodoDto> {
-    const { codigo } = await this.editarMeta(idSubfase, user, async (tx) => {
+  async fijarMetaSubfase(idSubfase: number, dto: MetaSubfaseDto): Promise<MetaSubfaseNodoDto> {
+    const { codigo } = await this.editarMeta(idSubfase, async (tx) => {
       const items = await tx.orm.public.ppto_DetalleItems.where((i: any) => i.id_detalle_categoria.eq(idSubfase)).all();
       if (items.length > 0) {
         throw new ConflictException('Esta subfase tiene ítems: su Meta es la suma de ellos. Ajuste el precio Meta de sus ítems');
@@ -245,14 +253,13 @@ export class PresupuestoMetaHandler {
   // ---------------------------------------------------------------- privado
 
   /**
-   * Flujo común de toda escritura del Meta: bloquea el presupuesto, exige un estado editable, escribe, rearma el Meta, vuelve a repartir
-   * las cotizaciones de la subfase y concilia los compromisos. Devuelve lo que pasó con ambos.
+   * Flujo común de toda escritura del Meta: bloquea el presupuesto, exige un estado editable, escribe, rearma el Meta y vuelve a repartir
+   * las cotizaciones de los paquetes de la subfase (plan 13). Nada de esto emite órdenes.
    */
   private async editarMeta(
     idSubfase: number,
-    user: AuthUser | undefined,
     escribir: (tx: Tx, ppto: PresupuestoBloqueado) => Promise<void>,
-  ): Promise<{ codigo: string; reprorrateo: ResultadoReprorrateo; compromisos: ResultadoConciliacion }> {
+  ): Promise<{ codigo: string; reprorrateo: ResultadoReprorrateo }> {
     const subfase = await this.db.orm.public.ppto_DetalleFasesCate.first({ id: idSubfase });
     if (!subfase) throw new NotFoundException(`Subfase ${idSubfase} del presupuesto no encontrada`);
     if (!subfase.IdPresupuesto) throw new ConflictException('La subfase no pertenece a un presupuesto: no tiene Meta');
@@ -268,19 +275,17 @@ export class PresupuestoMetaHandler {
       }
       await escribir(tx, ppto);
       await recalcularMeta(this.sql, tx, ppto.codigo);
-      const reprorrateo = await this.reprorrateo.reprorratearSubpartida(tx, ppto, idSubfase, user);
-      const compromisos = await this.conciliacion.conciliar(tx, ppto, user);
-      return { codigo, reprorrateo, compromisos };
+      return { codigo, reprorrateo: await this.reprorrateo.reprorratearPaquetesDeSubfase(tx, ppto, idSubfase) };
     });
   }
 
-  /** La respuesta de una escritura de ítems es la de `GET …/items` (ya con el Meta) más lo que pasó con las cotizaciones y los compromisos. */
+  /** La respuesta de una escritura de ítems es la de `GET …/items` (ya con el Meta) más lo que pasó con las cotizaciones. */
   private async respuestaDeItems(
     idSubfase: number,
-    r: { reprorrateo: ResultadoReprorrateo; compromisos: ResultadoConciliacion },
+    r: { reprorrateo: ResultadoReprorrateo },
   ): Promise<PartidaItemsResponseDto> {
     const respuesta = await this.items.list(idSubfase);
-    return { ...respuesta, reprorrateo: r.reprorrateo, compromisos: r.compromisos };
+    return { ...respuesta, reprorrateo: r.reprorrateo };
   }
 
   /** Busca por código `IdPresupuesto` o por id numérico (un `number` busca solo por id). */

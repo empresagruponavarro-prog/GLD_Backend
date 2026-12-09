@@ -1,13 +1,12 @@
 import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import type { AuthUser } from '../../../platform/auth/jwt/auth-user.js';
-import { exigirTrabajadorVinculado, trabajadorDelUsuario } from '../../../platform/auth/usuarios/trabajador-del-usuario.js';
 import { DB, type Database } from '../../../prisma/prisma.module.js';
 import { AlmacenSql, B, I, IN, T, TN, sqlTag, type Tx } from '../../almacen/shared/almacen-sql.js';
-import { csv } from '../../almacen/shared/oc-saldos.js';
 import { InventarioLedger } from '../../almacen/shared/inventario-ledger.js';
 import { preciosOferta, totalesCotizacion } from '../../requerimientos/shared/precios-oferta.js';
 import { claveMoneda, tcVigente } from '../../tesoreria/shared/tipo-cambio.js';
-import { esSoles, redondear } from '../../tesoreria/shared/tributos.js';
+import { esSoles, IGV_PCT, redondear } from '../../tesoreria/shared/tributos.js';
+import { exigirPresupuestoAprobado } from '../procura/shared/estado-paquete.js';
 import {
   CreatePptoCotizacionDto,
   PptoCotizacionLineaResponseDto,
@@ -17,18 +16,17 @@ import {
   PptoCuadroProveedorDto,
   UpdatePptoCotizacionDto,
 } from './cotizacion-ppto.dto.js';
-import { ConciliarCompromisosService, type ResultadoConciliacion } from '../compromisos/conciliar-compromisos.service.js';
-import { aplicarAdjudicacion, type CambioAdjudicacion } from './aplicar-adjudicacion.js';
-import { comentarioConMarca, condicionesSugeridas, exigirCotizacionesSuficientes, yaGanaLaSubpartida } from './cotizaciones-suficientes.js';
-import { cantidadCompleta, modoCotizacion, validarLineasCotizacion } from './adjudicacion.js';
+import { CONDICIONES_PAGO_SIMPLE, condicionesSugeridas } from './condiciones-sugeridas.js';
+import { cantidadCompleta, validarLineasCotizacion } from './adjudicacion.js';
 import {
   bloquearPresupuesto,
   compromisosDeItems,
-  estaCubierto,
-  itemsDeSubpartida,
+  itemsCubiertos,
+  itemsDePaquete,
   leerPresupuesto,
-  subpartidaPresupuesto,
+  paquetePresupuesto,
   type CompromisoItem,
+  type PaquetePresupuesto,
   type PresupuestoBloqueado,
 } from './contexto-ppto.js';
 import { ReprorrateoService } from './reprorrateo.service.js';
@@ -40,8 +38,11 @@ interface CabeceraRow {
   id: number;
   numero: string;
   id_presupuesto: number;
-  id_detalle_fase: number;
-  fase: string;
+  id_paquete: number | null;
+  paquete: string | null;
+  es_propuesta: boolean;
+  id_detalle_fase: number | null;
+  fase: string | null;
   id_detalle_categoria: number | null;
   subpartida: string | null;
   total_global: string | null;
@@ -57,6 +58,9 @@ interface CabeceraRow {
   forma_pago: string;
   dias_credito: number;
   adelanto_porcentaje: string | null;
+  garantia_porcentaje: string | null;
+  numero_valorizaciones: number | null;
+  meses_garantia: number | null;
   medio_pago: string | null;
   plazo_entrega_dias: number | null;
   validez_dias: number | null;
@@ -70,8 +74,11 @@ const CAB_SPEC = {
   id: I,
   numero: T,
   id_presupuesto: I,
-  id_detalle_fase: I,
-  fase: T,
+  id_paquete: IN,
+  paquete: TN,
+  es_propuesta: B,
+  id_detalle_fase: IN,
+  fase: TN,
   id_detalle_categoria: IN,
   subpartida: TN,
   total_global: TN,
@@ -87,6 +94,9 @@ const CAB_SPEC = {
   forma_pago: T,
   dias_credito: I,
   adelanto_porcentaje: TN,
+  garantia_porcentaje: TN,
+  numero_valorizaciones: IN,
+  meses_garantia: IN,
   medio_pago: TN,
   plazo_entrega_dias: IN,
   validez_dias: IN,
@@ -138,18 +148,30 @@ const LINEA_SPEC = {
 
 type Cotizacion = PptoCotizacionResponseDto;
 
-/** Filtros de lectura; 0 = sin filtrar. */
-interface FiltroCotizaciones {
+/** Filtros de lectura; 0 o sin valor = sin filtrar. */
+export interface FiltroCotizaciones {
+  idPaquete?: number;
   idFase?: number;
   idSubpartida?: number;
   idCot?: number;
 }
 
+/** Lo que hace falta del total de una cotización: el monto escrito o un % sobre el Meta del paquete. */
+interface TotalPedido {
+  total?: string;
+  porcentaje_meta?: number;
+  moneda_id: string;
+  moneda_simbolo: string | null;
+  incluye_igv: boolean;
+  afecto_igv: boolean;
+}
+
 /**
- * Cotizaciones de proveedores por subpartida del presupuesto Meta (plan 09, cotización a nivel de subpartida). El proveedor da UN
- * total por toda la subpartida y el sistema lo prorratea entre sus ítems según el costo Meta: la cotización guarda una línea por
- * ítem (calculada), así el FUR, las órdenes y el Comercial siguen trabajando por ítem. Una cotización por (subpartida, proveedor)
- * y un solo ganador por subpartida. Toda escritura bloquea el presupuesto (`FOR UPDATE`) y la respuesta se arma **después del commit**.
+ * Cotizaciones de proveedores por paquete de procura sobre el presupuesto aprobado (plan 13, RN-12). El proveedor da UN total por
+ * todo el paquete (o un % del Meta) y el sistema lo prorratea entre sus ítems según el costo Meta: la cotización guarda una línea por
+ * ítem (calculada), así el FUR, las órdenes y el Adjudicado siguen trabajando por ítem. Una cotización por (paquete, proveedor). Elegir
+ * al ganador es la propuesta y la confirmación del paquete (`procura/`). Toda escritura bloquea el presupuesto (`FOR UPDATE`) y la
+ * respuesta se arma **después del commit**.
  */
 @Injectable()
 export class CotizacionPptoHandler {
@@ -157,34 +179,40 @@ export class CotizacionPptoHandler {
     @Inject(DB) private readonly db: Database,
     private readonly sql: AlmacenSql,
     private readonly ledger: InventarioLedger,
-    private readonly conciliacion: ConciliarCompromisosService,
     private readonly reprorrateo: ReprorrateoService,
   ) {}
 
   // ---------------------------------------------------------------- lectura
 
-  async list(idPresupuesto: number, idFase?: number, idSubpartida?: number): Promise<Cotizacion[]> {
+  async list(idPresupuesto: number, filtro: Omit<FiltroCotizaciones, 'idCot'> = {}): Promise<Cotizacion[]> {
+    const ppto = await leerPresupuesto(this.sql, idPresupuesto);
+    return this.cargar(ppto, filtro);
+  }
+
+  /** El número que tocaría a la próxima cotización: solo referencia, se asigna al guardar (plan 16, RN-10). */
+  async siguienteNumero(idPresupuesto: number): Promise<{ numero: string; referencial: boolean }> {
     await leerPresupuesto(this.sql, idPresupuesto);
-    return this.cargar(idPresupuesto, { idFase, idSubpartida });
+    return { numero: await this.ledger.proximoNumeroAnual('COT'), referencial: true };
   }
 
   async getById(idPresupuesto: number, id: number): Promise<Cotizacion> {
-    await leerPresupuesto(this.sql, idPresupuesto);
-    const [cot] = await this.cargar(idPresupuesto, { idCot: id });
+    const ppto = await leerPresupuesto(this.sql, idPresupuesto);
+    const [cot] = await this.cargar(ppto, { idCot: id });
     if (!cot) throw new NotFoundException(`Cotización ${id} no encontrada en el presupuesto ${idPresupuesto}`);
     return cot;
   }
 
-  /** Un total por proveedor y su desglose por ítem para elegir al ganador de la subpartida; no sugiere ninguno (igual que el cuadro de un FUR). */
-  async cuadroComparativo(idPresupuesto: number, idSubpartida: number): Promise<PptoCuadroComparativoDto> {
+  /** Un total por proveedor y su desglose por ítem para elegir al ganador del paquete; no sugiere ninguno. */
+  async cuadroComparativo(idPresupuesto: number, idPaquete: number): Promise<PptoCuadroComparativoDto> {
     const ppto = await leerPresupuesto(this.sql, idPresupuesto);
-    const sub = await subpartidaPresupuesto(this.sql, ppto.codigo, idSubpartida);
-    const items = await itemsDeSubpartida(this.sql, ppto.codigo, sub.id);
-    const cotizaciones = await this.cargar(idPresupuesto, { idSubpartida: sub.id });
+    const paquete = await paquetePresupuesto(this.sql, ppto.id, idPaquete);
+    const items = await itemsDePaquete(this.sql, ppto.codigo, paquete.id);
+    const cotizaciones = await this.cargar(ppto, { idPaquete: paquete.id });
     const compromisos = await compromisosDeItems(
       this.sql,
       items.map((i) => i.id),
     );
+    const cubiertos = await itemsCubiertos(this.sql, ppto.codigo, items);
 
     // Ganadores: `id_cot_detalle` -> cotización dueña de esa línea.
     const cotDeLinea = new Map<number, number>();
@@ -220,6 +248,7 @@ export class CotizacionPptoHandler {
         codigo: i.codigo,
         descripcion: i.descripcion,
         unidad: i.unidad,
+        tipo_producto: i.tipo_producto,
         cantidad: i.cantidad,
         costo_unitario_meta: i.costo_unitario,
         costo_total_meta: i.costo_total,
@@ -229,13 +258,13 @@ export class CotizacionPptoHandler {
         fecha_adjudicacion: i.fecha_adjudicacion,
         comentario_adjudicacion: i.comentario_adjudicacion,
         cantidad_distinta: ganadora !== undefined && !cantidadCompleta(Number(ganadora.cantidad), cant),
-        cubierto: estaCubierto(compromiso),
+        cubierto: cubiertos.has(i.id),
         compromiso: compromiso ? aCompromisoDto(compromiso) : null,
         ofertas,
       };
     });
 
-    // El ganador de la subpartida es la cotización que más ítems gana (siempre es una sola: se adjudica completa).
+    // El ganador del paquete es la cotización que más ítems gana.
     let idGanadora: number | null = null;
     for (const [idCot, n] of ganados) if (idGanadora === null || n > (ganados.get(idGanadora) ?? 0)) idGanadora = idCot;
 
@@ -262,6 +291,9 @@ export class CotizacionPptoHandler {
         forma_pago: c.forma_pago,
         dias_credito: c.dias_credito,
         adelanto_porcentaje: c.adelanto_porcentaje,
+        garantia_porcentaje: c.garantia_porcentaje,
+        numero_valorizaciones: c.numero_valorizaciones,
+        meses_garantia: c.meses_garantia,
         medio_pago: c.medio_pago,
         plazo_entrega_dias: c.plazo_entrega_dias,
         validez_dias: c.validez_dias,
@@ -276,6 +308,7 @@ export class CotizacionPptoHandler {
         tc_usado: tcUsado,
         items_ganados: ganados.get(c.id) ?? 0,
         es_ganadora: idGanadora === c.id,
+        es_propuesta: c.es_propuesta,
         total_global: c.total_global,
       });
     }
@@ -284,45 +317,65 @@ export class CotizacionPptoHandler {
       id_presupuesto: ppto.id,
       codigo_presupuesto: ppto.codigo,
       estado: ppto.estado,
-      id_detalle_categoria: sub.id,
-      subpartida: sub.nombre,
-      id_detalle_fase: sub.id_detalle_fase,
-      fase: sub.fase,
+      id_paquete: paquete.id,
+      paquete: paquete.nombre,
+      meta_sin_igv: f2(items.reduce((a, i) => a + Number(i.costo_total), 0)),
       items_total: items.length,
       items_adjudicados: items.filter((i) => i.id_cot_detalle_ganadora !== null).length,
       id_cotizacion_ganadora: idGanadora,
+      id_cotizacion_propuesta: paquete.id_cotizacion_propuesta,
+      comentario_propuesta: paquete.id_cotizacion_propuesta === null ? null : paquete.comentario_propuesta,
       lineas,
       proveedores,
     };
   }
 
-  /** Adelanto y garantía que se proponen según el tipo de servicio de la subpartida (R-02). */
-  async condicionesSugeridas(idSubpartida: number) {
-    return condicionesSugeridas(this.sql, idSubpartida);
+  /** Adelanto y garantía que se proponen según el tipo de servicio del paquete (R-02, RN-13). */
+  async condicionesSugeridas(idPresupuesto: number, idPaquete: number) {
+    const paquete = await paquetePresupuesto(this.sql, idPresupuesto, idPaquete);
+    return condicionesSugeridas(this.sql, paquete.id);
   }
 
   // -------------------------------------------------------------- escritura
 
   async create(idPresupuesto: number, dto: CreatePptoCotizacionDto, user?: AuthUser): Promise<Cotizacion> {
     const quien = user?.usuario ?? 'SISTEMA';
-    const { id, compromisos } = await this.db.transaction(async (tx) => {
+    const id = await this.db.transaction(async (tx) => {
       const q = sqlTag(this.sql);
       const ppto = await bloquearPresupuesto(this.sql, tx, idPresupuesto);
-      const modo = modoCotizacion(ppto.estado);
+      exigirPresupuestoAprobado(ppto.estado);
       await this.validarProveedor(tx, dto.id_proveedor);
-      const sub = await subpartidaPresupuesto(this.sql, ppto.codigo, dto.id_detalle_categoria, tx);
+      const paquete = await this.paqueteCotizable(tx, ppto, dto.id_paquete);
       const [dup] = await q.rows<{ id: number }>({ id: I }, tx)`
-        SELECT id FROM ppto_cotizacion WHERE id_detalle_categoria = ${sub.id}::int AND id_proveedor = ${dto.id_proveedor}::int`;
-      if (dup) throw new ConflictException('Ese proveedor ya tiene una cotización en esta subpartida; edite la existente');
-      const { items, lineas } = await this.reprorrateo.prorratear(tx, ppto, sub.id, dto.total);
-      validarLineasCotizacion(lineas, items, modo);
+        SELECT id FROM ppto_cotizacion WHERE id_paquete = ${paquete.id}::int AND id_proveedor = ${dto.id_proveedor}::int`;
+      if (dup) throw new ConflictException('Ese proveedor ya tiene una cotización en este paquete; edite la existente');
+      const total = await this.totalDe(tx, ppto, paquete.id, {
+        total: dto.total,
+        porcentaje_meta: dto.porcentaje_meta,
+        moneda_id: dto.moneda_id,
+        moneda_simbolo: dto.moneda_simbolo ?? null,
+        incluye_igv: dto.incluye_igv ?? false,
+        afecto_igv: dto.afecto_igv ?? true,
+      });
+      if (total === null) throw new BadRequestException('Indique el total de la cotización o un porcentaje del Meta');
+      const { items, lineas } = await this.reprorrateo.prorratear(tx, ppto, paquete.id, total);
+      validarLineasCotizacion(lineas, items);
 
-      const numero = await this.ledger.siguienteNumero(tx, 'COT');
+      // Plan 15 (RN-01): las condiciones que no se envían quedan guardadas con las del tipo de servicio del paquete.
+      const sugeridas = await condicionesSugeridas(this.sql, paquete.id, tx);
+      // Pago simple (plan 16): sus condiciones son fijas, lo que llegue en ellas se ignora.
+      const pedidas = paquete.pago_simple ? CONDICIONES_PAGO_SIMPLE : dto;
+      const garantiaPct = pedidas.garantia_porcentaje ?? sugeridas.garantia_porcentaje;
+      const valorizaciones = pedidas.numero_valorizaciones ?? sugeridas.numero_valorizaciones;
+      const mesesGarantia = pedidas.meses_garantia ?? sugeridas.meses_garantia;
+
+      const numero = await this.ledger.siguienteNumeroAnual(tx, 'COT');
       const [cot] = await q.rows<{ id: number }>({ id: I }, tx)`
-        INSERT INTO ppto_cotizacion (numero, id_presupuesto, id_detalle_fase, id_detalle_categoria, total_global, prorrateada, id_proveedor, fecha,
+        INSERT INTO ppto_cotizacion (numero, id_presupuesto, id_paquete, total_global, prorrateada, id_proveedor, fecha,
                                      referencia, moneda_id, moneda_simbolo, incluye_igv, afecto_igv, forma_pago, dias_credito, adelanto_porcentaje,
-                                     medio_pago, plazo_entrega_dias, validez_dias, garantia, condiciones, archivo_url, registrado_por)
-        VALUES (${numero}::text, ${idPresupuesto}::int, ${sub.id_detalle_fase}::int, ${sub.id}::int, ${dto.total}::numeric, true,
+                                     medio_pago, plazo_entrega_dias, validez_dias, garantia, condiciones, archivo_url, registrado_por,
+                                     garantia_porcentaje, numero_valorizaciones, meses_garantia)
+        VALUES (${numero}::text, ${idPresupuesto}::int, ${paquete.id}::int, ${total}::numeric, true,
                 ${dto.id_proveedor}::int, ${dto.fecha}::date,
                 NULLIF(${dto.referencia ?? ''}::text, ''), ${dto.moneda_id}::text, NULLIF(${dto.moneda_simbolo ?? ''}::text, ''),
                 ${dto.incluye_igv ?? false}::boolean, ${dto.afecto_igv ?? true}::boolean, ${dto.forma_pago}::text,
@@ -330,50 +383,54 @@ export class CotizacionPptoHandler {
                 NULLIF(${dto.medio_pago ?? ''}::text, ''), CASE WHEN ${dto.plazo_entrega_dias !== undefined}::boolean THEN ${dto.plazo_entrega_dias ?? 0}::int END,
                 CASE WHEN ${dto.validez_dias !== undefined}::boolean THEN ${dto.validez_dias ?? 0}::int END,
                 NULLIF(${dto.garantia ?? ''}::text, ''), NULLIF(${dto.condiciones ?? ''}::text, ''), NULLIF(${dto.archivo_url ?? ''}::text, ''),
-                ${quien}::text)
+                ${quien}::text, ${garantiaPct}::numeric, ${valorizaciones}::int, ${mesesGarantia}::int)
         RETURNING id`;
       for (const l of lineas) await this.reprorrateo.insertarLinea(tx, cot.id, l);
-
-      await this.aplicarMarcaDeAdjudicacion(tx, ppto, cot.id, dto.adjudicar, user, dto.comentario_adjudicacion ?? null, dto.sin_tres_cotizaciones, sub.id);
-      return { id: cot.id, compromisos: await this.conciliacion.conciliar(tx, ppto, user) };
+      return cot.id;
     });
-    return { ...(await this.getById(idPresupuesto, id)), compromisos };
+    return this.getById(idPresupuesto, id);
   }
 
-  async update(idPresupuesto: number, id: number, dto: UpdatePptoCotizacionDto, user?: AuthUser): Promise<Cotizacion> {
-    const compromisos = await this.db.transaction(async (tx) => {
+  /** Editar la cotización; con `total` o `porcentaje_meta` se vuelve a prorratear con los ítems y el Meta de ahora. */
+  async update(idPresupuesto: number, id: number, dto: UpdatePptoCotizacionDto): Promise<Cotizacion> {
+    await this.db.transaction(async (tx) => {
       const q = sqlTag(this.sql);
       const ppto = await bloquearPresupuesto(this.sql, tx, idPresupuesto);
-      const modo = modoCotizacion(ppto.estado);
-      const [actual] = await q.rows<{ id: number; id_proveedor: number; id_detalle_categoria: number | null; total_global: string }>(
-        { id: I, id_proveedor: I, id_detalle_categoria: IN, total_global: T },
-        tx,
-      )`
-        SELECT id, id_proveedor, id_detalle_categoria, total_global::text AS total_global FROM ppto_cotizacion
-         WHERE id = ${id}::int AND id_presupuesto = ${idPresupuesto}::int FOR UPDATE`;
-      if (!actual) throw new NotFoundException(`Cotización ${id} no encontrada en el presupuesto ${idPresupuesto}`);
-      if (actual.id_detalle_categoria === null) {
-        throw new ConflictException('Esta cotización es del modelo anterior (por ítem): elimínela y regístrela de nuevo por subpartida');
+      exigirPresupuestoAprobado(ppto.estado);
+      const actual = await this.modificable(tx, ppto, id, 'editar');
+      if (actual.id_paquete === null) {
+        throw new ConflictException('Esta cotización es de un modelo anterior (sin paquete): elimínela y regístrela de nuevo en un paquete');
       }
-      await this.exigirNoProtegida(tx, id, 'editar');
-      if ((dto.incluye_igv !== undefined || dto.afecto_igv !== undefined) && dto.total === undefined) {
+      const paquete = await this.paqueteCotizable(tx, ppto, actual.id_paquete);
+      const conTotal = dto.total !== undefined || dto.porcentaje_meta !== undefined;
+      if ((dto.incluye_igv !== undefined || dto.afecto_igv !== undefined) && !conTotal) {
         throw new BadRequestException('Al cambiar el IGV vuelva a enviar el total: cambia lo que significa');
       }
-
       if (dto.id_proveedor !== undefined && dto.id_proveedor !== actual.id_proveedor) {
         await this.validarProveedor(tx, dto.id_proveedor);
         const [dup] = await q.rows<{ id: number }>({ id: I }, tx)`
-          SELECT id FROM ppto_cotizacion WHERE id_detalle_categoria = ${actual.id_detalle_categoria}::int AND id_proveedor = ${dto.id_proveedor}::int`;
-        if (dup) throw new ConflictException('Ese proveedor ya tiene una cotización en esta subpartida');
+          SELECT id FROM ppto_cotizacion WHERE id_paquete = ${paquete.id}::int AND id_proveedor = ${dto.id_proveedor}::int`;
+        if (dup) throw new ConflictException('Ese proveedor ya tiene una cotización en este paquete');
       }
-      const prorrateo = dto.total !== undefined ? await this.reprorrateo.prorratear(tx, ppto, actual.id_detalle_categoria, dto.total) : null;
-      if (prorrateo) validarLineasCotizacion(prorrateo.lineas, prorrateo.items, modo);
+      const total = await this.totalDe(tx, ppto, paquete.id, {
+        total: dto.total,
+        porcentaje_meta: dto.porcentaje_meta,
+        moneda_id: dto.moneda_id ?? actual.moneda_id,
+        moneda_simbolo: dto.moneda_simbolo ?? actual.moneda_simbolo,
+        incluye_igv: dto.incluye_igv ?? actual.incluye_igv,
+        afecto_igv: dto.afecto_igv ?? actual.afecto_igv,
+      });
+      const prorrateo = total === null ? null : await this.reprorrateo.prorratear(tx, ppto, paquete.id, total);
+      if (prorrateo) validarLineasCotizacion(prorrateo.lineas, prorrateo.items);
+      const condiciones: Pick<UpdatePptoCotizacionDto, 'garantia_porcentaje' | 'numero_valorizaciones' | 'meses_garantia'> = paquete.pago_simple
+        ? CONDICIONES_PAGO_SIMPLE
+        : dto;
 
       await q.run(tx)`
         UPDATE ppto_cotizacion SET
           id_proveedor = CASE WHEN ${dto.id_proveedor !== undefined}::boolean THEN ${dto.id_proveedor ?? 0}::int ELSE id_proveedor END,
-          total_global = CASE WHEN ${dto.total !== undefined}::boolean THEN ${dto.total ?? '0'}::numeric ELSE total_global END,
-          prorrateada = CASE WHEN ${dto.total !== undefined}::boolean THEN true ELSE prorrateada END,
+          total_global = CASE WHEN ${total !== null}::boolean THEN ${total ?? '0'}::numeric ELSE total_global END,
+          prorrateada = CASE WHEN ${total !== null}::boolean THEN true ELSE prorrateada END,
           fecha = CASE WHEN ${dto.fecha !== undefined}::boolean THEN ${dto.fecha ?? '1900-01-01'}::date ELSE fecha END,
           referencia = CASE WHEN ${dto.referencia !== undefined}::boolean THEN NULLIF(${dto.referencia ?? ''}::text, '') ELSE referencia END,
           moneda_id = CASE WHEN ${dto.moneda_id !== undefined}::boolean THEN ${dto.moneda_id ?? ''}::text ELSE moneda_id END,
@@ -383,6 +440,9 @@ export class CotizacionPptoHandler {
           forma_pago = CASE WHEN ${dto.forma_pago !== undefined}::boolean THEN ${dto.forma_pago ?? ''}::text ELSE forma_pago END,
           dias_credito = CASE WHEN ${dto.dias_credito !== undefined}::boolean THEN ${dto.dias_credito ?? 0}::int ELSE dias_credito END,
           adelanto_porcentaje = CASE WHEN ${dto.adelanto_porcentaje !== undefined}::boolean THEN ${dto.adelanto_porcentaje ?? '0'}::numeric ELSE adelanto_porcentaje END,
+          garantia_porcentaje = CASE WHEN ${condiciones.garantia_porcentaje !== undefined}::boolean THEN ${condiciones.garantia_porcentaje ?? '0'}::numeric ELSE garantia_porcentaje END,
+          numero_valorizaciones = CASE WHEN ${condiciones.numero_valorizaciones !== undefined}::boolean THEN ${condiciones.numero_valorizaciones ?? 1}::int ELSE numero_valorizaciones END,
+          meses_garantia = CASE WHEN ${condiciones.meses_garantia !== undefined}::boolean THEN ${condiciones.meses_garantia ?? 0}::int ELSE meses_garantia END,
           medio_pago = CASE WHEN ${dto.medio_pago !== undefined}::boolean THEN NULLIF(${dto.medio_pago ?? ''}::text, '') ELSE medio_pago END,
           plazo_entrega_dias = CASE WHEN ${dto.plazo_entrega_dias !== undefined}::boolean THEN ${dto.plazo_entrega_dias ?? 0}::int ELSE plazo_entrega_dias END,
           validez_dias = CASE WHEN ${dto.validez_dias !== undefined}::boolean THEN ${dto.validez_dias ?? 0}::int ELSE validez_dias END,
@@ -392,37 +452,24 @@ export class CotizacionPptoHandler {
          WHERE id = ${id}::int`;
 
       if (prorrateo) await this.reprorrateo.reemplazarLineas(tx, id, prorrateo.lineas, prorrateo.items);
-      await this.aplicarMarcaDeAdjudicacion(tx, ppto, id, dto.adjudicar, user, dto.comentario_adjudicacion ?? null, dto.sin_tres_cotizaciones, actual.id_detalle_categoria);
-      // Subir el total de la que ya gana también cuenta: si no, la regla se esquivaría editando la cotización (D-17).
-      if (dto.total !== undefined && dto.adjudicar !== false && Number(dto.total) > Number(actual.total_global) + 0.005 && (await yaGanaLaSubpartida(this.sql, tx, actual.id_detalle_categoria, id))) {
-        await exigirCotizacionesSuficientes(this.sql, tx, actual.id_detalle_categoria, id, { sinTres: dto.sin_tres_cotizaciones, motivo: dto.comentario_adjudicacion });
-      }
-      // Si ya ganaba la subpartida y al volver a prorratear entró un ítem nuevo, la gana completa (nunca queda a medias).
-      if (prorrateo && dto.adjudicar === undefined) await this.reprorrateo.completarGanadora(tx, ppto, id, user);
-      // Cambiar el total o las condiciones de la cotización ganadora también actualiza el FUR y sus órdenes provisionales.
-      return this.conciliacion.conciliar(tx, ppto, user);
     });
-    return { ...(await this.getById(idPresupuesto, id)), compromisos };
+    return this.getById(idPresupuesto, id);
   }
 
-  async delete(idPresupuesto: number, id: number, user?: AuthUser): Promise<{ deleted: boolean; id: number; compromisos: ResultadoConciliacion }> {
-    const compromisos = await this.db.transaction(async (tx) => {
+  async delete(idPresupuesto: number, id: number): Promise<{ deleted: boolean; id: number }> {
+    await this.db.transaction(async (tx) => {
       const q = sqlTag(this.sql);
       const ppto = await bloquearPresupuesto(this.sql, tx, idPresupuesto);
-      modoCotizacion(ppto.estado);
-      const [cot] = await q.rows<{ id: number }>({ id: I }, tx)`
-        SELECT id FROM ppto_cotizacion WHERE id = ${id}::int AND id_presupuesto = ${idPresupuesto}::int FOR UPDATE`;
-      if (!cot) throw new NotFoundException(`Cotización ${id} no encontrada en el presupuesto ${idPresupuesto}`);
-      await this.exigirNoProtegida(tx, id, 'eliminar');
+      exigirPresupuestoAprobado(ppto.estado);
+      await this.modificable(tx, ppto, id, 'eliminar');
       const lineas = await q.rows<{ id: number }>({ id: I }, tx)`SELECT id FROM ppto_cotizacion_detalle WHERE id_cotizacion = ${id}::int`;
       await this.reprorrateo.soltarGanadorDeLineas(
         tx,
         lineas.map((l) => l.id),
       );
       await q.run(tx)`DELETE FROM ppto_cotizacion WHERE id = ${id}::int`;
-      return this.conciliacion.conciliar(tx, ppto, user);
     });
-    return { deleted: true, id, compromisos };
+    return { deleted: true, id };
   }
 
   // ---------------------------------------------------------------- privado
@@ -434,81 +481,88 @@ export class CotizacionPptoHandler {
     if (!p || !p.ok) throw new BadRequestException(`id_proveedor (${idProveedor}) no es un Anexo de tipo Proveedor`);
   }
 
-  /** Una cotización que cubre un ítem con orden registrada es evidencia de esa compra: no se edita ni se elimina. */
-  private async exigirNoProtegida(tx: Tx, idCotizacion: number, accion: string): Promise<void> {
-    const { cubiertos, documentos } = await this.reprorrateo.itemsCubiertosDeCotizacion(tx, idCotizacion);
+  private async paqueteCotizable(tx: Tx, ppto: PresupuestoBloqueado, idPaquete: number): Promise<PaquetePresupuesto> {
+    const paquete = await paquetePresupuesto(this.sql, ppto.id, idPaquete, tx);
+    if (paquete.modalidad !== 'COTIZA') {
+      throw new ConflictException({ codigo: 'PAQUETE_NO_COTIZA', message: `El paquete «${paquete.nombre}» no se cotiza (${paquete.modalidad})` });
+    }
+    return paquete;
+  }
+
+  /** La cotización, bloqueada, si se puede cambiar: no es la propuesta pendiente ni sostiene una orden registrada. */
+  private async modificable(tx: Tx, ppto: PresupuestoBloqueado, id: number, accion: string) {
+    const q = sqlTag(this.sql);
+    const [cot] = await q.rows<{
+      id: number; id_proveedor: number; id_paquete: number | null; moneda_id: string; moneda_simbolo: string | null;
+      incluye_igv: boolean; afecto_igv: boolean; propuesta: boolean;
+    }>({ id: I, id_proveedor: I, id_paquete: IN, moneda_id: T, moneda_simbolo: TN, incluye_igv: B, afecto_igv: B, propuesta: B }, tx)`
+      SELECT c.id, c.id_proveedor, c.id_paquete, c.moneda_id::text AS moneda_id, c.moneda_simbolo::text AS moneda_simbolo, c.incluye_igv, c.afecto_igv,
+             EXISTS (SELECT 1 FROM ppto_paquete pq WHERE pq.id_cotizacion_propuesta = c.id) AS propuesta
+        FROM ppto_cotizacion c
+       WHERE c.id = ${id}::int AND c.id_presupuesto = ${ppto.id}::int FOR UPDATE OF c`;
+    if (!cot) throw new NotFoundException(`Cotización ${id} no encontrada en el presupuesto ${ppto.id}`);
+    if (cot.propuesta) {
+      throw new ConflictException({
+        codigo: 'COTIZACION_PROPUESTA',
+        message: `No se puede ${accion} la cotización propuesta: retire la propuesta o espere la respuesta del jefe de procura`,
+      });
+    }
+    const { cubiertos, documentos } = await this.reprorrateo.ordenesQueSostiene(tx, ppto, id);
     if (cubiertos > 0) {
       throw new ConflictException(
-        `No se puede ${accion} la cotización: ${cubiertos} de sus ítems ya tienen una orden registrada (${documentos.join(', ')}). Anule la orden primero`,
+        `No se puede ${accion} la cotización: sostiene ${cubiertos} ítem(s) con orden registrada (${documentos.join(', ')}). Anule la orden primero`,
       );
     }
+    return cot;
   }
+
   /**
-   * Marca «Adjudicar» de la cotización: `true` = este proveedor gana la subpartida completa (todos sus ítems que cotiza);
-   * `false` = si era el ganador, la suelta. Sin valor, no cambia nada. Gana quien pide adjudicar, y solo si tiene un
-   * trabajador vinculado (D-9).
+   * El total que se guarda: el escrito, o el que sale de aplicar el porcentaje al Meta de los ítems por cotizar (en la misma base de
+   * IGV que declara la cotización). `null` si no se envió ninguno de los dos.
    */
-  private async aplicarMarcaDeAdjudicacion(
-    tx: Tx,
-    ppto: PresupuestoBloqueado,
-    idCotizacion: number,
-    adjudicar: boolean | undefined,
-    user: AuthUser | undefined,
-    comentario: string | null,
-    sinTres: boolean | undefined,
-    idSubpartida: number | null,
-  ): Promise<void> {
-    if (adjudicar === undefined) return;
-    const q = sqlTag(this.sql);
-    const lineas = await q.rows<{ id: number; id_ppto_item: number; cotiza: boolean }>({ id: I, id_ppto_item: I, cotiza: B }, tx)`
-      SELECT id, id_ppto_item, cotiza FROM ppto_cotizacion_detalle WHERE id_cotizacion = ${idCotizacion}::int ORDER BY id`;
-
-    const cambios: CambioAdjudicacion[] = [];
-    if (adjudicar) {
-      for (const l of lineas) if (l.cotiza) cambios.push({ idItem: l.id_ppto_item, idCotDetalle: l.id });
-      if (cambios.length === 0) throw new BadRequestException('La cotización no ofrece ningún ítem: no se puede adjudicar');
-      if (user) await trabajadorDelUsuario(tx.orm.public, user.id, user.usuario);
-      else exigirTrabajadorVinculado(null, '(sin sesión)');
-      // Regla de 1 o 3 cotizaciones (D-17): solo al cambiar de ganador.
-      if (idSubpartida !== null && !(await yaGanaLaSubpartida(this.sql, tx, idSubpartida, idCotizacion))) {
-        await exigirCotizacionesSuficientes(this.sql, tx, idSubpartida, idCotizacion, { sinTres, motivo: comentario });
-      }
-    } else {
-      const ganaba = await q.rows<{ id: number }>({ id: I }, tx)`
-        SELECT id FROM "ppto_DetalleItems"
-         WHERE id_ppto_cot_detalle_ganadora = ANY(string_to_array(${csv(lineas.map((l) => l.id)) || '0'}::text, ',')::int[])`;
-      for (const g of ganaba) cambios.push({ idItem: g.id, idCotDetalle: null });
+  private async totalDe(tx: Tx, ppto: PresupuestoBloqueado, idPaquete: number, p: TotalPedido): Promise<string | null> {
+    if (p.total !== undefined && p.porcentaje_meta !== undefined) throw new BadRequestException('Envíe el total o el porcentaje del Meta, no los dos');
+    if (p.porcentaje_meta === undefined) return p.total ?? null;
+    if (!esSoles(p.moneda_id, p.moneda_simbolo)) {
+      throw new BadRequestException('El porcentaje del Meta solo se usa en cotizaciones en soles: escriba el total en su moneda');
     }
-    await aplicarAdjudicacion(this.sql, tx, { presupuesto: ppto, cambios, usuario: user?.usuario ?? 'SISTEMA', comentario: adjudicar ? comentarioConMarca(comentario, sinTres) : comentario });
+    const { todos, items } = await this.reprorrateo.itemsParaCotizar(tx, ppto, idPaquete);
+    const meta = todos.filter((i) => items.has(i.id) && Number(i.cantidad) > 0).reduce((a, i) => a + Number(i.costo_total), 0);
+    const sinIgv = meta * (1 + p.porcentaje_meta / 100);
+    return f2(p.incluye_igv && p.afecto_igv ? sinIgv * (1 + IGV_PCT / 100) : sinIgv);
   }
 
-  /** Cotizaciones (con sus líneas y totales) de un presupuesto, filtradas por fase, subpartida o cotización. */
-  private async cargar(idPresupuesto: number, filtro: FiltroCotizaciones): Promise<Cotizacion[]> {
+  /** Cotizaciones (con sus líneas y totales) de un presupuesto, filtradas por paquete, fase, subpartida o cotización. */
+  private async cargar(ppto: PresupuestoBloqueado, filtro: FiltroCotizaciones): Promise<Cotizacion[]> {
+    const idPq = filtro.idPaquete ?? 0;
     const idFase = filtro.idFase ?? 0;
     const idSub = filtro.idSubpartida ?? 0;
     const idCot = filtro.idCot ?? 0;
     const q = sqlTag(this.sql);
     const cabeceras = await q.rows<CabeceraRow>(CAB_SPEC)`
-      SELECT c.id, c.numero::text AS numero, c.id_presupuesto, c.id_detalle_fase,
-             COALESCE(m."FaseProyecto", f."IdpptoFase", 'Fase #' || f.id::text)::text AS fase,
+      SELECT c.id, c.numero::text AS numero, c.id_presupuesto, c.id_paquete, pq.nombre::text AS paquete,
+             COALESCE(pq.id_cotizacion_propuesta = c.id, false) AS es_propuesta, c.id_detalle_fase,
+             COALESCE(m."FaseProyecto", f."IdpptoFase")::text AS fase,
              c.id_detalle_categoria,
-             COALESCE((SELECT fc."Descripcion" FROM "ppto_FasesCategorias" fc WHERE fc."IdpptoFaseCategoria" = sc."IdpptoFaseCategoria" LIMIT 1),
-                      'Subpartida #' || sc.id::text)::text AS subpartida,
+             (SELECT fc."Descripcion" FROM "ppto_FasesCategorias" fc WHERE fc."IdpptoFaseCategoria" = sc."IdpptoFaseCategoria" LIMIT 1)::text AS subpartida,
              c.total_global::text AS total_global, c.prorrateada, c.id_proveedor,
              COALESCE(a."NombreComercial", a."Anexo")::text AS proveedor, c.fecha::text AS fecha, c.referencia::text AS referencia,
              c.moneda_id::text AS moneda_id, c.moneda_simbolo::text AS moneda_simbolo, c.incluye_igv, c.afecto_igv,
              c.forma_pago::text AS forma_pago, c.dias_credito, c.adelanto_porcentaje::text AS adelanto_porcentaje,
              c.medio_pago::text AS medio_pago, c.plazo_entrega_dias, c.validez_dias, c.garantia::text AS garantia,
-             c.condiciones, c.archivo_url::text AS archivo_url, c.registrado_por::text AS registrado_por
+             c.condiciones, c.archivo_url::text AS archivo_url, c.registrado_por::text AS registrado_por,
+             c.garantia_porcentaje::text AS garantia_porcentaje, c.numero_valorizaciones, c.meses_garantia
         FROM ppto_cotizacion c
         JOIN anexos a ON a.id = c.id_proveedor
-        JOIN "ppto_DetalleFases" f ON f.id = c.id_detalle_fase
+        LEFT JOIN ppto_paquete pq ON pq.id = c.id_paquete
+        LEFT JOIN "ppto_DetalleFases" f ON f.id = c.id_detalle_fase
         LEFT JOIN "ppto_DetalleFasesCate" sc ON sc.id = c.id_detalle_categoria
         LEFT JOIN "ppto_Fases" m ON m."IdpptoFase" = f."IdpptoFase"
-       WHERE c.id_presupuesto = ${idPresupuesto}::int AND (${idFase}::int = 0 OR c.id_detalle_fase = ${idFase}::int)
+       WHERE c.id_presupuesto = ${ppto.id}::int AND (${idPq}::int = 0 OR c.id_paquete = ${idPq}::int)
+         AND (${idFase}::int = 0 OR c.id_detalle_fase = ${idFase}::int)
          AND (${idSub}::int = 0 OR c.id_detalle_categoria = ${idSub}::int)
          AND (${idCot}::int = 0 OR c.id = ${idCot}::int)
-       ORDER BY c.id_detalle_fase, c.id_detalle_categoria, c.id`;
+       ORDER BY pq.orden NULLS LAST, c.id_paquete, c.id`;
     if (cabeceras.length === 0) return [];
 
     const lineas = await q.rows<LineaRow>(LINEA_SPEC)`
@@ -525,14 +579,16 @@ export class CotizacionPptoHandler {
         JOIN "ppto_DetalleFasesCate" fc ON fc.id = i.id_detalle_categoria
         JOIN producto p ON p.id = i.id_producto
         JOIN unidad_medida u ON u.id = i.id_unidad_medida
-       WHERE c.id_presupuesto = ${idPresupuesto}::int AND (${idFase}::int = 0 OR c.id_detalle_fase = ${idFase}::int)
+       WHERE c.id_presupuesto = ${ppto.id}::int AND (${idPq}::int = 0 OR c.id_paquete = ${idPq}::int)
+         AND (${idFase}::int = 0 OR c.id_detalle_fase = ${idFase}::int)
          AND (${idSub}::int = 0 OR c.id_detalle_categoria = ${idSub}::int)
          AND (${idCot}::int = 0 OR c.id = ${idCot}::int)
        ORDER BY x.id_cotizacion, fc.id, i."Orden", x.id_ppto_item`;
 
-    const compromisos = await compromisosDeItems(
+    const cubiertos = await itemsCubiertos(
       this.sql,
-      [...new Set(lineas.map((l) => l.id_ppto_item))],
+      ppto.codigo,
+      [...new Map(lineas.map((l) => [l.id_ppto_item, { id: l.id_ppto_item, cantidad: l.cantidad_item }])).values()],
     );
 
     return cabeceras.map((c) => {
@@ -573,7 +629,7 @@ export class CotizacionPptoHandler {
         igv: f2(tot.igv),
         total: f2(tot.total),
         items_adjudicados: lineasResp.filter((l) => l.adjudicada).length,
-        protegida: propias.some((l) => estaCubierto(compromisos.get(l.id_ppto_item))),
+        protegida: lineasResp.some((l) => l.adjudicada && cubiertos.has(l.id_ppto_item)),
         lineas: lineasResp,
       };
     });

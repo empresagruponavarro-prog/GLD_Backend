@@ -26,6 +26,8 @@ export interface LineaNuevoDocumento {
   cantidad: string;
   precio: string;
   idRequerimientoDetalle: number | null;
+  /** Importe exacto de la línea cuando viene de un prorrateo; sin valor = cantidad × precio. */
+  monto?: number;
 }
 
 export interface NuevoDocumentoOrigen {
@@ -50,6 +52,8 @@ export interface NuevoDocumentoOrigen {
   comentarios: string | null;
   idRequerimiento: number | null;
   idCotizacion: number | null;
+  /** Paquete de procura (plan 15): el del FUR del que nace el documento. */
+  idPaquete?: number | null;
   /** `undefined` = `REGISTRADO`. `PROVISIONAL` (plan 09): lo genera un presupuesto sin aprobar (ver `estado-documento.ts`). */
   estado?: 'PROVISIONAL' | 'REGISTRADO';
   /** `undefined` = proponer (10 % en servicios sobre S/ 700); 0 = sin detraccion. */
@@ -66,7 +70,7 @@ export interface NuevoDocumentoOrigen {
 /** Total (con IGV) en soles; exige tipo de cambio si el documento esta en otra moneda. */
 export async function totalEnSoles(
   sql: AlmacenSql,
-  tx: Tx,
+  tx: Tx | undefined,
   total: number,
   monedaId: string | null,
   monedaSimbolo: string | null,
@@ -103,10 +107,10 @@ export interface MontosDocumento {
 }
 
 /**
- * IGV, total, detraccion y retencion de un documento (plan 06 §5.5.1). Lo usan el alta y la conciliacion de compromisos
- * del presupuesto (plan 09) cuando rehace las lineas de un documento provisional.
+ * IGV, total, detraccion y retencion de un documento (plan 06 §5.5.1). Lo usan el alta, la conciliacion de compromisos
+ * del presupuesto (plan 09) cuando rehace las lineas de un documento provisional y la vista previa del plan de pagos (plan 15).
  */
-export async function calcularMontosDocumento(sql: AlmacenSql, tx: Tx, e: EntradaMontos): Promise<MontosDocumento> {
+export async function calcularMontosDocumento(sql: AlmacenSql, tx: Tx | undefined, e: EntradaMontos): Promise<MontosDocumento> {
   const q = sqlTag(sql);
   const monto = redondear(e.monto);
   const igv = e.afectoIgv ? redondear((monto * IGV_PCT) / 100) : 0;
@@ -133,7 +137,7 @@ export async function calcularMontosDocumento(sql: AlmacenSql, tx: Tx, e: Entrad
 export async function insertarLineasDocumento(sql: AlmacenSql, tx: Tx, idDocumento: number, lineas: LineaNuevoDocumento[]): Promise<void> {
   const q = sqlTag(sql);
   for (const l of lineas) {
-    const sub = redondear(Number(l.cantidad) * Number(l.precio));
+    const sub = redondear(l.monto ?? Number(l.cantidad) * Number(l.precio));
     await q.run(tx)`
       INSERT INTO "ordenCompraDetalle" ("TipoProducto", "ProductoCodigo", "Cantidad", "Precio", monto, id_orden_compra,
                                         id_requerimiento_detalle, id_producto)
@@ -164,7 +168,7 @@ export async function insertarDocumentoOrigen(
       forma_pago, moneda_id, moneda_simbolo, monto, igv, renta_4ta, dscto_compras, dscto_intervencion, dscto_otros, total,
       comentarios, fecha_creacion, id_requerimiento, clase_documento, numero_documento, estado, id_area, afecto_igv,
       dias_credito, fecha_vencimiento, detraccion_porcentaje, detraccion_monto, retencion_porcentaje, retencion_monto,
-      retencion_manual, id_cotizacion)
+      retencion_manual, id_cotizacion, id_ppto_paquete)
     VALUES (
       'REGULAR', NULLIF(${d.tipoOc ?? ''}::text, ''), ${numero}::text, NULLIF(${d.idCentroCosto ?? 0}::int, 0),
       NULLIF(${d.idCategoria ?? 0}::int, 0), NULLIF(${d.idFase ?? 0}::int, 0), ${String(anio)}::text, ${MESES[mes - 1]}::text,
@@ -180,7 +184,7 @@ export async function insertarDocumentoOrigen(
       CASE WHEN ${trib.detraccion_monto !== null}::boolean THEN ${String(trib.detraccion_monto ?? 0)}::numeric END,
       CASE WHEN ${trib.retencion_porcentaje !== null}::boolean THEN ${String(trib.retencion_porcentaje ?? 0)}::numeric END,
       CASE WHEN ${trib.retencion_monto !== null}::boolean THEN ${String(trib.retencion_monto ?? 0)}::numeric END,
-      ${trib.retencion_manual}::boolean, NULLIF(${d.idCotizacion ?? 0}::int, 0))
+      ${trib.retencion_manual}::boolean, NULLIF(${d.idCotizacion ?? 0}::int, 0), NULLIF(${d.idPaquete ?? 0}::int, 0))
     RETURNING id`;
 
   await insertarLineasDocumento(sql, tx, doc.id, d.lineas);
