@@ -2,7 +2,7 @@ import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseIntPipe, Post,
 import { ApiBadRequestResponse, ApiConflictResponse, ApiCreatedResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { type Paginated } from '../../../platform/db/pagination.js';
 import { DocumentoHandler } from './documento.handler.js';
-import { CreateDocumentoDto, DocumentoResponseDto, ListDocumentoQueryDto } from './documento.dto.js';
+import { CreateDocumentoDto, DocumentoResponseDto, ListDocumentoQueryDto, SiguienteNumeroDocumentoDto } from './documento.dto.js';
 import { Accion, Modulo } from '../../../platform/auth/decorators/permisos.decorator.js';
 
 @ApiTags('almacen/salidas')
@@ -16,6 +16,16 @@ export class SalidasController {
   @ApiOkResponse({ description: 'Lista paginada' })
   list(@Query() query: ListDocumentoQueryDto): Promise<Paginated<DocumentoResponseDto>> {
     return this.handler.list('SALIDA', query);
+  }
+
+  @Get('siguiente-numero')
+  @ApiOperation({
+    summary: 'Número que tocaría a la próxima salida, el mismo de la PECOSA impresa (referencial)',
+    description: 'No lo reserva: si otra persona guarda antes, se asigna el siguiente.',
+  })
+  @ApiOkResponse({ type: SiguienteNumeroDocumentoDto })
+  siguienteNumero(): Promise<SiguienteNumeroDocumentoDto> {
+    return this.handler.siguienteNumero('SALIDA');
   }
 
   @Get(':id')

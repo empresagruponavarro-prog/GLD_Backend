@@ -94,6 +94,12 @@ export class CotizacionHandler {
     return this.cargar(idRequerimiento);
   }
 
+  /** El número interno que tocaría a la próxima cotización: solo referencia, se asigna al guardar (plan 17, RN-01). */
+  async siguienteNumero(idRequerimiento: number): Promise<{ numero: string; referencial: boolean }> {
+    await this.existeRequerimiento(idRequerimiento);
+    return { numero: await this.ledger.proximoNumeroAnual('COT'), referencial: true };
+  }
+
   async getById(idRequerimiento: number, id: number): Promise<CotizacionResponseDto> {
     const [cot] = (await this.cargar(idRequerimiento)).filter((c) => c.id === id);
     if (!cot) throw new NotFoundException(`Cotizacion ${id} no encontrada en el requerimiento ${idRequerimiento}`);

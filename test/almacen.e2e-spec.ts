@@ -109,7 +109,14 @@ describe('Control de almacén (e2e)', () => {
     expect(e.stock).toBe(86);
     expect(e.costo).toBeCloseTo((50 * 20 + 36 * 22) / 86, 5);
 
+    // Plan 17: «Nueva salida» muestra el número que tocaría (el mismo de la PECOSA impresa).
+    const previsto = await api().get('/almacen/salidas/siguiente-numero').expect(200);
+    expect(previsto.body.numero).toMatch(/^SAL-\d{6}$/);
+    expect(previsto.body.referencial).toBe(true);
+
     const salida = await api().post('/almacen/salidas').send({ fecha: '2026-10-03', motivo: 'CONSUMO', id_almacen: 1, lineas: linea(id, '10') }).expect(201);
+    expect(salida.body.numero).toMatch(/^SAL-\d{6}$/);
+    expect(Number(salida.body.numero.slice(-6))).toBeGreaterThanOrEqual(Number(previsto.body.numero.slice(-6)));
     expect(num(salida.body.lineas[0].costo_unitario)).toBeCloseTo(e.costo, 5);
     e = await estado(id);
     expect(e.stock).toBe(76);

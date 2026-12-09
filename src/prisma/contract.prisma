@@ -512,6 +512,9 @@ model almacen_documento {
   solicitadoPor        Anexos?              @relation("DocumentoSolicitadoPor", fields:[id_solicitado_por], references:[id])
   entregadoA           Anexos?              @relation("DocumentoEntregadoA", fields:[id_entregado_a], references:[id])
   centroCosto          CentroCostos?        @relation("DocumentoCentroCosto", fields:[id_centro_costo], references:[id])
+  guia_remision        VarChar(30)?
+  factura_numero       VarChar(30)?
+  factura_fecha        DateString?
   id_orden_compra      Int?
   ordenCompra          OrdenCompra?         @relation(fields:[id_orden_compra], references:[id], onDelete: Restrict)
   detalles             almacen_documento_detalle[]

@@ -67,6 +67,14 @@ export class InventarioLedger {
     return `${serie}-${String(row.ultimo).padStart(6, '0')}`;
   }
 
+  /** El número que tocaría ahora en una serie corrida (`SAL-000003`), solo como referencia: no lo reserva. */
+  async proximoNumero(serie: string): Promise<string> {
+    const q = sqlTag(this.sql);
+    const [row] = await q.rows<{ ultimo: number }>({ ultimo: I })`SELECT ultimo FROM almacen_correlativo WHERE serie = ${serie}::text`;
+    if (!row) throw new NotFoundException(`Serie de correlativo "${serie}" no configurada`);
+    return `${serie}-${String(row.ultimo + 1).padStart(6, '0')}`;
+  }
+
   /**
    * Número de una serie que vuelve a empezar cada año (`COT-2026-000001`, plan 16). La fila del año se crea al primer uso y queda
    * bloqueada hasta el commit, así que dos registros simultáneos nunca reciben el mismo número.

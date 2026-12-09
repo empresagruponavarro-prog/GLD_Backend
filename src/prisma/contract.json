@@ -10236,11 +10236,38 @@
                   "plane": "domain"
                 }
               },
+              "factura_fecha": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "factura_numero": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 30
+                  }
+                }
+              },
               "fecha": {
                 "nullable": false,
                 "type": {
                   "codecId": "pg/date-string@1",
                   "kind": "scalar"
+                }
+              },
+              "guia_remision": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 30
+                  }
                 }
               },
               "id": {
@@ -10527,8 +10554,17 @@
                 "estado": {
                   "column": "estado"
                 },
+                "factura_fecha": {
+                  "column": "factura_fecha"
+                },
+                "factura_numero": {
+                  "column": "factura_numero"
+                },
                 "fecha": {
                   "column": "fecha"
+                },
+                "guia_remision": {
+                  "column": "guia_remision"
                 },
                 "id": {
                   "column": "id"
@@ -25406,10 +25442,31 @@
                     "plane": "storage"
                   }
                 },
+                "factura_fecha": {
+                  "codecId": "pg/date-string@1",
+                  "nativeType": "date",
+                  "nullable": true
+                },
+                "factura_numero": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 30
+                  }
+                },
                 "fecha": {
                   "codecId": "pg/date-string@1",
                   "nativeType": "date",
                   "nullable": false
+                },
+                "guia_remision": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 30
+                  }
                 },
                 "id": {
                   "codecId": "pg/int4@1",
@@ -42251,7 +42308,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "68b9834d0721c527923dcedb48de4da6da9cd9bc12fe56098f943a6754f19d40"
+    "storageHash": "d3cc1c5888dc8618b9fc0e710e5a7b621b938b45a446aae2b2a3a0c3643b6a28"
   },
   "capabilities": {
     "postgres": {

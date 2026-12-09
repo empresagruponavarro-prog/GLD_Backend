@@ -266,7 +266,7 @@ export class RequerimientoHandler {
       clase_documento: TN,
       estado: TN,
     })`
-      SELECT id, id_oc::text AS id_oc, numero_oc::text AS numero_oc, total::text AS total, fecha_emision::text AS fecha_emision,
+      SELECT id, id_oc::text AS id_oc, COALESCE(NULLIF(numero_documento, ''), NULLIF(numero_oc, ''))::text AS numero_oc, total::text AS total, fecha_emision::text AS fecha_emision,
              numero_documento::text AS numero_documento, clase_documento::text AS clase_documento, estado::text AS estado
         FROM "documentosOrigen" WHERE id_requerimiento = ${id}::int ORDER BY id`;
 

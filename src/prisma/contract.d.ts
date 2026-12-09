@@ -33,7 +33,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'68b9834d0721c527923dcedb48de4da6da9cd9bc12fe56098f943a6754f19d40'>;
+  StorageHashBase<'d3cc1c5888dc8618b9fc0e710e5a7b621b938b45a446aae2b2a3a0c3643b6a28'>;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
@@ -315,6 +315,9 @@ export type FieldOutputTypes = {
       readonly estado: 'REGISTRADO' | 'ANULADO';
       readonly id_documento_anula: CodecTypes['pg/int4@1']['output'] | null;
       readonly created_at: CodecTypes['pg/timestamptz-temporal@1']['output'];
+      readonly guia_remision: Varchar<30> | null;
+      readonly factura_numero: Varchar<30> | null;
+      readonly factura_fecha: CodecTypes['pg/date-string@1']['output'] | null;
       readonly id_orden_compra: CodecTypes['pg/int4@1']['output'] | null;
     };
     readonly almacen_documento_detalle: {
@@ -1986,6 +1989,9 @@ export type FieldInputTypes = {
       readonly estado: 'REGISTRADO' | 'ANULADO';
       readonly id_documento_anula: CodecTypes['pg/int4@1']['input'] | null;
       readonly created_at: CodecTypes['pg/timestamptz-temporal@1']['input'];
+      readonly guia_remision: CodecTypes['sql/varchar@1']['input'] | null;
+      readonly factura_numero: CodecTypes['sql/varchar@1']['input'] | null;
+      readonly factura_fecha: CodecTypes['pg/date-string@1']['input'] | null;
       readonly id_orden_compra: CodecTypes['pg/int4@1']['input'] | null;
     };
     readonly almacen_documento_detalle: {
@@ -3635,7 +3641,10 @@ export type StorageColumnTypes = {
       readonly created_at: CodecTypes['pg/timestamptz-temporal@1']['output'];
       readonly documento_referencia: Varchar<50> | null;
       readonly estado: 'REGISTRADO' | 'ANULADO';
+      readonly factura_fecha: CodecTypes['pg/date-string@1']['output'] | null;
+      readonly factura_numero: Varchar<30> | null;
       readonly fecha: CodecTypes['pg/date-string@1']['output'];
+      readonly guia_remision: Varchar<30> | null;
       readonly id: CodecTypes['pg/int4@1']['output'];
       readonly id_almacen: CodecTypes['pg/int4@1']['output'];
       readonly id_almacen_destino: CodecTypes['pg/int4@1']['output'] | null;
@@ -5306,7 +5315,10 @@ export type StorageColumnInputTypes = {
       readonly created_at: CodecTypes['pg/timestamptz-temporal@1']['input'];
       readonly documento_referencia: CodecTypes['sql/varchar@1']['input'] | null;
       readonly estado: 'REGISTRADO' | 'ANULADO';
+      readonly factura_fecha: CodecTypes['pg/date-string@1']['input'] | null;
+      readonly factura_numero: CodecTypes['sql/varchar@1']['input'] | null;
       readonly fecha: CodecTypes['pg/date-string@1']['input'];
+      readonly guia_remision: CodecTypes['sql/varchar@1']['input'] | null;
       readonly id: CodecTypes['pg/int4@1']['input'];
       readonly id_almacen: CodecTypes['pg/int4@1']['input'];
       readonly id_almacen_destino: CodecTypes['pg/int4@1']['input'] | null;
@@ -7476,6 +7488,23 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/timestamptz-temporal@1';
                   readonly nullable: false;
                   readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                };
+                readonly guia_remision: {
+                  readonly nativeType: 'character varying';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly length: 30 };
+                };
+                readonly factura_numero: {
+                  readonly nativeType: 'character varying';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly length: 30 };
+                };
+                readonly factura_fecha: {
+                  readonly nativeType: 'date';
+                  readonly codecId: 'pg/date-string@1';
+                  readonly nullable: true;
                 };
                 readonly id_orden_compra: {
                   readonly nativeType: 'int4';
@@ -21691,6 +21720,26 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/timestamptz-temporal@1';
                 };
               };
+              readonly guia_remision: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 30 };
+                };
+              };
+              readonly factura_numero: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 30 };
+                };
+              };
+              readonly factura_fecha: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/date-string@1' };
+              };
               readonly id_orden_compra: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
@@ -21830,6 +21879,9 @@ type ContractBase = Omit<
                 readonly estado: { readonly column: 'estado' };
                 readonly id_documento_anula: { readonly column: 'id_documento_anula' };
                 readonly created_at: { readonly column: 'created_at' };
+                readonly guia_remision: { readonly column: 'guia_remision' };
+                readonly factura_numero: { readonly column: 'factura_numero' };
+                readonly factura_fecha: { readonly column: 'factura_fecha' };
                 readonly id_orden_compra: { readonly column: 'id_orden_compra' };
               };
             };

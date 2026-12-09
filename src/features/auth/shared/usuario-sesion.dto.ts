@@ -32,6 +32,24 @@ export class UsuarioSesionDto {
   area: AreaSesionDto | null;
 }
 
+/** Trabajador (anexo) vinculado al usuario en Administración › Usuarios. */
+export class TrabajadorSesionDto {
+  @ApiProperty({ example: 12, description: 'ID del anexo (tipo Trabajador)' })
+  id: number;
+
+  @ApiProperty({ example: 'JUAN PÉREZ' })
+  nombre: string;
+}
+
+/** Respuesta de `GET /auth/me`: la sesión más el trabajador vinculado (el login no lo trae, para no fijarlo en el navegador). */
+export class UsuarioMeDto extends UsuarioSesionDto {
+  @ApiProperty({ example: 12, nullable: true, type: Number, description: 'ID del trabajador vinculado (null = sin vínculo)' })
+  id_trabajador: number | null;
+
+  @ApiProperty({ type: TrabajadorSesionDto, nullable: true, description: 'Trabajador vinculado: el «Aprobador» del FUR viene con él (plan 17)' })
+  trabajador: TrabajadorSesionDto | null;
+}
+
 export function toUsuarioSesion(row: UsuarioFila, area: AreaSesionDto | null): UsuarioSesionDto {
   return {
     id: String(row.IdUsuario),
