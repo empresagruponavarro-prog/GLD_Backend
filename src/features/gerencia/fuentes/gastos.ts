@@ -10,7 +10,9 @@ import { excesoDePecosa, type GastoCrudo } from '../shared/gastos.js';
  * Orígenes del costo de una obra:
  *  - **Órdenes** (OC/OS registradas): por línea, con su producto y categoría; sin líneas, el monto de la cabecera. Una orden repartida entre
  *    centros de costos (`documento_reparto_cc`, RN-17) va a cada obra en la proporción de su parte; sin reparto, todo al principal.
- *  - **Otros documentos** del CC (planillas, caja chica, gastos financieros…): el monto de la cabecera.
+ *  - **Otros documentos** del CC (planillas, gastos financieros…): el monto de la cabecera.
+ *  - **Caja chica** (plan 18, F7): cada gasto de una rendición aprobada o pagada va a la obra de **su** centro de costos (`caja_gasto`), no a la del
+ *    documento CCH, que solo toma una obra cuando todos sus gastos son de la misma. Los gastos sin obra no cargan a ninguna.
  *  - **PECOSA**: solo lo que sale de almacén por encima de lo comprado con OC (si no, se contaría dos veces).
  *  - **Deductivos** a contratistas: restan (monto sin IGV).
  */
@@ -88,10 +90,21 @@ export async function cargarGastosObras(sql: AlmacenSql, ids: readonly number[])
       FROM "documentosOrigen" o
       LEFT JOIN documento_reparto_cc rp ON rp.id_documento_origen = o.id
      WHERE COALESCE(rp.id_centro_costo, o.id_centro_costo) = ANY(string_to_array(${lista}::text, ',')::int[]) AND o.estado::text = 'REGISTRADO'
-       AND NOT EXISTS (SELECT 1 FROM "ordenCompraDetalle" od WHERE od.id_orden_compra = o.id)`;
+       AND NOT EXISTS (SELECT 1 FROM "ordenCompraDetalle" od WHERE od.id_orden_compra = o.id)
+       AND NOT EXISTS (SELECT 1 FROM caja_rendicion cr WHERE cr.id_documento_origen = o.id)`;
+
+  // Caja chica: cada gasto a la obra de su centro de costos (el documento CCH de una rendición no se cuenta, sería doble; un CCH sin rendición, anterior al módulo, sigue valiendo su cabecera). Sin IGV y en soles.
+  const cajas = await q.rows<FilaOrden>(columnasOrden)`
+    SELECT g.id_centro_costo AS cc, COALESCE(r.id_documento_origen, 0) AS id_doc, NULL::int AS id_linea, 'CAJA_CHICA'::text AS clase, NULL::text AS tipo,
+           NULL::int AS id_producto, NULL::int AS id_categoria, f.id_trabajador AS id_proveedor, g.monto::text AS monto,
+           'PEN'::text AS moneda_id, 'S/'::text AS simbolo, g.fecha::text AS fecha, FALSE AS es_directo
+      FROM caja_gasto g
+      JOIN caja_rendicion r ON r.id = g.id_rendicion
+      JOIN caja_fondo f ON f.id = g.id_fondo
+     WHERE g.id_centro_costo = ANY(string_to_array(${lista}::text, ',')::int[]) AND r.estado::text IN ('APROBADA', 'PAGADA')`;
 
   const bienesOc = new Map<number, number>();
-  for (const f of [...lineas, ...cabeceras]) {
+  for (const f of [...lineas, ...cabeceras, ...cajas]) {
     const monto = await conversor.aSoles(Number(f.monto), f.moneda_id, f.simbolo, f.fecha);
     if (monto === 0 && Number(f.monto) === 0) continue;
     const esOrden = f.clase === null || CLASES_ORDEN.includes(f.clase);

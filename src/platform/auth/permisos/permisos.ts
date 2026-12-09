@@ -60,6 +60,8 @@ export const CLAVES_MODULO = [
   'procura',
   // 46.º: Gerencia: liquidación económica de la obra, cierre mensual y tablero de resultados (migración 20261209T1726_gerencia_liquidacion_economica; plan 18).
   'gerencia',
+  // 47.º: Documentos › Caja chica (migración 20261201T2030_modulo_caja_chica): fondos, gastos, rendiciones y reposición.
+  'caja-chica',
 ] as const;
 
 export type ClaveModulo = (typeof CLAVES_MODULO)[number];
@@ -143,6 +145,8 @@ export const MODULOS_ADMITEN_APROBAR: readonly ClaveModulo[] = [
   'procura',
   // Plan 18: cerrar y reabrir el mes de costos, y el cierre de la obra.
   'gerencia',
+  // Caja chica: constituir fondos y aprobar rendiciones.
+  'caja-chica',
   // GRP (DG2): aprobar un presupuesto y liquidar una obra (migración 20261105T0241_grp_cadena_obra).
   'presupuestos',
   'obra',
@@ -160,6 +164,7 @@ export const MODULOS_ADMITEN_ANULAR: readonly ClaveModulo[] = [
   'almacen.prestamos',
   'almacen.inventario-inicial',
   'valorizaciones',
+  'caja-chica',
 ];
 
 /** ¿El módulo admite la acción? Las 4 básicas siempre; aprobar/anular según la semilla. */
@@ -179,6 +184,9 @@ export const MODULOS_ESTRICTOS_VALORIZACIONES: readonly ClaveModulo[] = ['valori
  * Procura (plan 13) también va SIEMPRE en estricto: en modo auditoría la confirmación del jefe de procura sería decorativa.
  */
 export const MODULOS_ESTRICTOS_PROCURA: readonly ClaveModulo[] = ['procura'];
+
+/** Caja chica mueve dinero (fondos, aprobación, pago): también va SIEMPRE en estricto. */
+export const MODULOS_ESTRICTOS_CAJA_CHICA: readonly ClaveModulo[] = ['caja-chica'];
 
 /**
  * Gerencia (plan 18) también va SIEMPRE en estricto: muestra la utilidad real de las obras y el cierre mensual fija el reparto de costos.
@@ -208,7 +216,7 @@ export function esModuloSinFiltroDeArea(clave: string): boolean {
 
 /** ¿La API aplica este módulo siempre en estricto? (Administración, los de valorizaciones, Procura y Gerencia). */
 export function esModuloEstricto(clave: string): boolean {
-  return [MODULOS_ADMINISTRACION, MODULOS_ESTRICTOS_VALORIZACIONES, MODULOS_ESTRICTOS_PROCURA, MODULOS_ESTRICTOS_GERENCIA].some((m) =>
+  return [MODULOS_ADMINISTRACION, MODULOS_ESTRICTOS_VALORIZACIONES, MODULOS_ESTRICTOS_PROCURA, MODULOS_ESTRICTOS_GERENCIA, MODULOS_ESTRICTOS_CAJA_CHICA].some((m) =>
     m.some((c) => c === clave),
   );
 }
