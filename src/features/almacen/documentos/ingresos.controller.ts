@@ -1,8 +1,8 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseIntPipe, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseIntPipe, Patch, Post, Query } from '@nestjs/common';
 import { ApiBadRequestResponse, ApiConflictResponse, ApiCreatedResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { type Paginated } from '../../../platform/db/pagination.js';
 import { DocumentoHandler } from './documento.handler.js';
-import { CreateDocumentoDto, DocumentoResponseDto, ListDocumentoQueryDto } from './documento.dto.js';
+import { AnotarFacturaDto, CreateDocumentoDto, DocumentoResponseDto, ListDocumentoQueryDto } from './documento.dto.js';
 import { Accion, Modulo } from '../../../platform/auth/decorators/permisos.decorator.js';
 
 @ApiTags('almacen/ingresos')
@@ -33,6 +33,19 @@ export class IngresosController {
   @ApiConflictResponse({ description: 'Stock insuficiente / regla de negocio' })
   create(@Body() dto: CreateDocumentoDto): Promise<DocumentoResponseDto> {
     return this.handler.registrar('INGRESO', dto);
+  }
+
+  @Accion('editar')
+  @Patch(':id/factura')
+  @ApiOperation({
+    summary: 'Anotar o corregir la factura de un ingreso de compra',
+    description: 'La factura suele llegar días después de la mercadería. No mueve stock ni costos.',
+  })
+  @ApiOkResponse({ type: DocumentoResponseDto })
+  @ApiNotFoundResponse({ description: 'No existe' })
+  @ApiConflictResponse({ description: 'No es un ingreso de compra o está anulado' })
+  anotarFactura(@Param('id', ParseIntPipe) id: number, @Body() dto: AnotarFacturaDto): Promise<DocumentoResponseDto> {
+    return this.handler.anotarFactura(id, dto);
   }
 
   @Accion('anular')

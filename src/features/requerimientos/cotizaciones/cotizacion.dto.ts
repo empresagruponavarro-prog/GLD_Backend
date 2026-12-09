@@ -244,6 +244,11 @@ export class CuadroProveedorDto {
   @ApiProperty() es_ganadora: boolean;
 }
 
+export class SiguienteNumeroCotizacionDto {
+  @ApiProperty({ example: 'COT-2026-000124' }) numero: string;
+  @ApiProperty({ description: 'Siempre `true`: el número definitivo se asigna al guardar' }) referencial: boolean;
+}
+
 export class CuadroComparativoDto {
   @ApiProperty() id_requerimiento: number;
   @ApiProperty() numero: string;

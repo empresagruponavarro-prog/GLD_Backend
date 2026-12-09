@@ -41,7 +41,7 @@ export class RecepcionHandler {
       lineas_pendientes: I,
     })`
       SELECT * FROM (
-      SELECT o.id, o.id_oc::text AS id_oc, o.numero_oc::text AS numero_oc, o.fecha_emision::text AS fecha_emision,
+      SELECT o.id, o.id_oc::text AS id_oc, COALESCE(NULLIF(o.numero_documento, ''), NULLIF(o.numero_oc, ''))::text AS numero_oc, o.fecha_emision::text AS fecha_emision,
              COALESCE(pr."NombreComercial", pr."Anexo")::text AS proveedor, o.id_centro_costo, cc.centro_costo::text AS centro_costo,
              r.numero::text AS numero_requerimiento, o.moneda_simbolo::text AS moneda_simbolo, o.total::text AS total,
              (SELECT count(*)::int FROM "ordenCompraDetalle" l
@@ -57,7 +57,7 @@ export class RecepcionHandler {
         LEFT JOIN "CentroCostos" cc ON cc.id = o.id_centro_costo
         LEFT JOIN requerimiento r ON r.id = o.id_requerimiento
        WHERE o.estado = 'REGISTRADO'
-         AND (${patron}::text = '%%' OR o.numero_oc ILIKE ${patron}::text OR o.id_oc ILIKE ${patron}::text)
+         AND (${patron}::text = '%%' OR o.numero_oc ILIKE ${patron}::text OR o.numero_documento ILIKE ${patron}::text OR o.id_oc ILIKE ${patron}::text)
       ) t WHERE t.lineas_pendientes > 0
        ORDER BY t.id DESC
        LIMIT 500`;
@@ -80,7 +80,7 @@ export class RecepcionHandler {
       es_soles: B,
       total: TN,
     })`
-      SELECT o.id, o.id_oc::text AS id_oc, o.numero_oc::text AS numero_oc, o.fecha_emision::text AS fecha_emision,
+      SELECT o.id, o.id_oc::text AS id_oc, COALESCE(NULLIF(o.numero_documento, ''), NULLIF(o.numero_oc, ''))::text AS numero_oc, o.fecha_emision::text AS fecha_emision,
              o.id_anexo AS id_proveedor, COALESCE(pr."NombreComercial", pr."Anexo")::text AS proveedor,
              o.id_centro_costo, cc.centro_costo::text AS centro_costo, r.numero::text AS numero_requerimiento,
              o.moneda_simbolo::text AS moneda_simbolo,
@@ -157,7 +157,7 @@ export class RecepcionHandler {
         { id: I, id_oc: TN, numero_oc: TN, id_anexo: IN, id_centro_costo: IN, es_soles: B, tipo_anexo: TN, estado: T, moneda_id: TN, moneda_simbolo: TN },
         tx,
       )`
-        SELECT o.id, o.estado::text AS estado, o.id_oc::text AS id_oc, o.numero_oc::text AS numero_oc, o.id_anexo, o.id_centro_costo,
+        SELECT o.id, o.estado::text AS estado, o.id_oc::text AS id_oc, COALESCE(NULLIF(o.numero_documento, ''), NULLIF(o.numero_oc, ''))::text AS numero_oc, o.id_anexo, o.id_centro_costo,
                o.moneda_id::text AS moneda_id, o.moneda_simbolo::text AS moneda_simbolo,
                (COALESCE(o.moneda_simbolo, '') = '' OR upper(o.moneda_simbolo) LIKE 'S/%' OR upper(COALESCE(o.moneda_id, '')) = 'PEN') AS es_soles,
                (SELECT a."tipoAnexo"::text FROM anexos a WHERE a.id = o.id_anexo) AS tipo_anexo
@@ -230,7 +230,7 @@ export class RecepcionHandler {
         fecha: dto.fecha,
         motivo: 'COMPRA',
         id_almacen: dto.id_almacen,
-        documento_referencia: (oc.numero_oc ?? oc.id_oc ?? `OC-${oc.id}`).slice(0, 50),
+        documento_referencia: (oc.numero_oc || oc.id_oc || `OC-${oc.id}`).slice(0, 50),
         id_proveedor: oc.tipo_anexo === 'Proveedor' && oc.id_anexo !== null ? oc.id_anexo : undefined,
         id_centro_costo: oc.id_centro_costo ?? undefined,
         id_recibido_por: dto.id_recibido_por,
@@ -240,6 +240,9 @@ export class RecepcionHandler {
       return this.documentos.registrarEnTx(tx, 'INGRESO', documento, {
         idOrdenCompra: dto.id_orden_compra,
         idsDetalleOc: ids,
+        guiaRemision: dto.guia_remision,
+        facturaNumero: dto.factura_numero,
+        facturaFecha: dto.factura_numero?.trim() ? dto.factura_fecha : undefined,
       });
     });
     return this.documentos.getById(idDocumento, 'INGRESO');

@@ -1,7 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { ArrayMinSize, IsArray, IsInt, IsOptional, IsString, Matches, MaxLength, Min, ValidateNested } from 'class-validator';
-import { DECIMAL_REGEX, FECHA_REGEX } from '../documentos/documento.dto.js';
+import { COMPROBANTE_MAX, DECIMAL_REGEX, FECHA_REGEX } from '../documentos/documento.dto.js';
 
 export class RecepcionLineaDto {
   @ApiProperty({ example: 123, description: 'Línea de la OC (ordenCompraDetalle.id) que se recibe' })
@@ -42,6 +42,23 @@ export class CreateRecepcionDto {
   @IsOptional()
   @Matches(DECIMAL_REGEX, { message: 'tipo_cambio debe ser un decimal positivo' })
   tipo_cambio?: string;
+
+  @ApiProperty({ example: 'T001-00001234', description: 'N.º de la guía de remisión del proveedor (obligatoria, hasta 30 caracteres)' })
+  @IsString()
+  @Matches(/\S/, { message: 'La guía de remisión es obligatoria' })
+  @MaxLength(COMPROBANTE_MAX)
+  guia_remision: string;
+
+  @ApiPropertyOptional({ example: 'F001-00004567', description: 'N.º de la factura; si aún no llegó, se anota después en el ingreso' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(COMPROBANTE_MAX)
+  factura_numero?: string;
+
+  @ApiPropertyOptional({ example: '2026-10-12', description: 'Fecha de la factura (solo con factura_numero)' })
+  @IsOptional()
+  @Matches(FECHA_REGEX, { message: 'factura_fecha debe tener formato YYYY-MM-DD' })
+  factura_fecha?: string;
 
   @ApiPropertyOptional()
   @IsOptional()

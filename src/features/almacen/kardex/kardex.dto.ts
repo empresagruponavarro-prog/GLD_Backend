@@ -36,6 +36,8 @@ export class KardexResponseDto {
   @ApiProperty({ example: 'COMPRA' }) movimiento: string;
   @ApiProperty({ example: 'ING-000002' }) documento: string;
   @ApiPropertyOptional({ example: 'F001-0023' }) documento_referencia: string | null;
+  @ApiPropertyOptional({ example: 'T001-00001234' }) guia_remision: string | null;
+  @ApiPropertyOptional({ example: 'F001-00004567' }) factura_numero: string | null;
   @ApiProperty() id_producto: number;
   @ApiProperty() codigo: string;
   @ApiProperty() descripcion: string;

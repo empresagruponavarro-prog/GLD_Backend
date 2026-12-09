@@ -339,7 +339,7 @@ describe('Recorrido GRP: del presupuesto a la liquidación (e2e)', () => {
       const oc = (await api().get(`/documentos/origen/${ocBienes}`).expect(200)).body;
       await api()
         .post('/almacen/recepciones')
-        .send({ id_orden_compra: ocBienes, id_almacen: 1, fecha: hoy, lineas: [{ id_orden_compra_detalle: oc.detalles[0].id, cantidad: '10' }] })
+        .send({ id_orden_compra: ocBienes, id_almacen: 1, fecha: hoy, guia_remision: 'T001-00000001', lineas: [{ id_orden_compra_detalle: oc.detalles[0].id, cantidad: '10' }] })
         .expect(201);
 
       // Con presupuesto aprobado la subfase es obligatoria en la salida.

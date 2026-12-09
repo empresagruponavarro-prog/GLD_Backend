@@ -13,6 +13,7 @@ import {
   CotizacionResponseDto,
   CreateCotizacionDto,
   CuadroComparativoDto,
+  SiguienteNumeroCotizacionDto,
   UpdateCotizacionDto,
 } from './cotizacion.dto.js';
 import { CotizacionHandler } from './cotizacion.handler.js';
@@ -39,6 +40,17 @@ export class CotizacionController {
   @ApiNotFoundResponse({ description: 'El requerimiento no existe' })
   cuadro(@Param('id', ParseIntPipe) id: number): Promise<CuadroComparativoDto> {
     return this.handler.cuadroComparativo(id);
+  }
+
+  @Get('cotizaciones/siguiente-numero')
+  @ApiOperation({
+    summary: 'Número interno que tocaría a la próxima cotización (referencial)',
+    description: 'Correlativo anual de toda la empresa, `COT-AAAA-NNNNNN`. No lo reserva: si otra persona guarda antes, se asigna el siguiente.',
+  })
+  @ApiOkResponse({ type: SiguienteNumeroCotizacionDto })
+  @ApiNotFoundResponse({ description: 'El requerimiento no existe' })
+  siguienteNumero(@Param('id', ParseIntPipe) id: number): Promise<SiguienteNumeroCotizacionDto> {
+    return this.handler.siguienteNumero(id);
   }
 
   @Get('cotizaciones/:idCot')
