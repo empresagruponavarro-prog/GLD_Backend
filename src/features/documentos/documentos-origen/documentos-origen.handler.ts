@@ -5,6 +5,8 @@ import type { CodecTypes, Varchar } from '@prisma/orm-postgres/target/codec-type
 import { pageParams, toPaginated, type Paginated } from '../../../platform/db/pagination.js';
 import { DB, type Database } from '../../../prisma/prisma.module.js';
 import { AlmacenSql, I, T, sqlTag, type Tx } from '../../almacen/shared/almacen-sql.js';
+import { InventarioLedger } from '../../almacen/shared/inventario-ledger.js';
+import { SERIE_POR_CLASE } from '../../tesoreria/shared/tributos.js';
 import { contratoDeDocumento } from '../../valorizaciones/shared/datos.js';
 import { exigirMontosEditables } from '../../valorizaciones/shared/guardas.js';
 import {
@@ -40,7 +42,6 @@ type DocumentoOrigenUpdateData = Partial<{
   id_oc: Varchar255;
   tipo_costo: Varchar255;
   tipo_oc: Varchar255;
-  numero_oc: Varchar255;
   id_centro_costo: number;
   id_categoria: number;
   id_fase: number;
@@ -103,6 +104,7 @@ export class DocumentosOrigenHandler {
   constructor(
     @Inject(DB) private readonly db: Database,
     private readonly sql: AlmacenSql,
+    private readonly ledger: InventarioLedger,
   ) {}
 
   async list(query: ListDocumentosOrigenQueryDto): Promise<Paginated<DocumentoOrigenResponseDto>> {
@@ -358,7 +360,8 @@ export class DocumentosOrigenHandler {
         throw new BadRequestException('id_requerimiento_detalle solo aplica cuando la OC tiene id_requerimiento');
       }
       await this.validarSubfasesDeLineas(undefined, dto.id_centro_costo, detalles);
-      const id = await this.crearOc(this.db.orm.public, dto);
+      // También sin FUR corre en transacción: el correlativo y la orden se confirman juntos.
+      const id = await this.db.transaction((tx) => this.crearOc(tx, dto));
       return this.getById(id);
     }
 
@@ -372,7 +375,7 @@ export class DocumentosOrigenHandler {
         id_fase: dto.id_fase ?? fur.id_fase ?? undefined,
       };
       await this.validarSubfasesDeLineas(tx, conDefaults.id_centro_costo, detalles);
-      return this.crearOc(tx.orm.public as unknown as Orm, conDefaults, fur.id_ppto_paquete);
+      return this.crearOc(tx, conDefaults, fur.id_ppto_paquete);
     });
     // La respuesta se arma despues del commit: dentro de la transaccion las lecturas por otra conexion no ven lo creado.
     return this.getById(id);
@@ -390,16 +393,24 @@ export class DocumentosOrigenHandler {
     await validarSubfases(this.sql, tx, idCentroCosto, ids);
   }
 
-  /** `idPaquete`: el paquete de procura del FUR del que nace la orden (plan 15). */
-  private async crearOc(orm: Orm, dto: CreateDocumentoOrigenDto, idPaquete?: number | null): Promise<number> {
+  /**
+   * Crea la orden con su correlativo `OC-`/`OS-` (la misma serie que usan la aprobación y Procura, plan 17).
+   * El número no se digita: el que mande el cliente se ignora.
+   * `idPaquete`: el paquete de procura del FUR del que nace la orden (plan 15).
+   */
+  private async crearOc(tx: Tx, dto: CreateDocumentoOrigenDto, idPaquete?: number | null): Promise<number> {
+    const orm = tx.orm.public as unknown as Orm;
     const detalles = dto.detalles ?? [];
     await this.assertProductosExisten(detalles);
     const montos = this.calcularMontos(detalles, dto);
+    const clase = dto.tipo_oc === 'SERVICIO' ? 'ORDEN_SERVICIO' : 'ORDEN_COMPRA';
+    const numero = await this.ledger.siguienteNumero(tx, SERIE_POR_CLASE[clase]);
     const row = await orm.OrdenCompra.create({
       id_oc: toVarchar(dto.id_oc),
       tipo_costo: toVarchar(dto.tipo_costo),
       tipo_oc: toVarchar(dto.tipo_oc),
-      numero_oc: toVarchar(dto.numero_oc),
+      numero_oc: toVarchar(numero),
+      numero_documento: toVarchar<20>(numero),
       id_centro_costo: dto.id_centro_costo,
       id_categoria: dto.id_categoria,
       id_fase: dto.id_fase,
@@ -425,7 +436,7 @@ export class DocumentosOrigenHandler {
       cotizacion: toVarchar(dto.cotizacion),
       id_requerimiento: dto.id_requerimiento,
       id_ppto_paquete: idPaquete ?? undefined,
-      clase_documento: dto.tipo_oc === 'SERVICIO' ? 'ORDEN_SERVICIO' : 'ORDEN_COMPRA',
+      clase_documento: clase,
     });
     await this.createDetalles(orm, row.id, dto.id_oc, detalles);
     return row.id;
@@ -626,7 +637,6 @@ export class DocumentosOrigenHandler {
     if (dto.id_oc !== undefined) data.id_oc = toVarchar(dto.id_oc);
     if (dto.tipo_costo !== undefined) data.tipo_costo = toVarchar(dto.tipo_costo);
     if (dto.tipo_oc !== undefined) data.tipo_oc = toVarchar(dto.tipo_oc);
-    if (dto.numero_oc !== undefined) data.numero_oc = toVarchar(dto.numero_oc);
     if (dto.id_centro_costo !== undefined) data.id_centro_costo = dto.id_centro_costo;
     if (dto.id_categoria !== undefined) data.id_categoria = dto.id_categoria;
     if (dto.id_fase !== undefined) data.id_fase = dto.id_fase;

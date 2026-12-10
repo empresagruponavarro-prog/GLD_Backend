@@ -208,6 +208,10 @@ export class PropuestaDto extends FirmaDto {
   @ApiProperty({ nullable: true, type: String }) comentario: string | null;
 }
 
+export class OrdenInternaDto extends FirmaDto {
+  @ApiProperty({ description: 'Monto propuesto, sin IGV y en soles' }) monto: number;
+}
+
 export class ObservacionJefeDto extends FirmaDto {
   @ApiProperty({ nullable: true, type: String }) motivo: string | null;
 }
@@ -229,6 +233,7 @@ export class PaqueteResumenDto extends MontosPaqueteDto {
   @ApiProperty({ type: [CotizacionResumenDto] }) ofertas: CotizacionResumenDto[];
   @ApiProperty({ nullable: true, type: Number }) id_propuesta: number | null;
   @ApiProperty({ nullable: true, type: PropuestaDto }) propuesta: PropuestaDto | null;
+  @ApiProperty({ nullable: true, type: OrdenInternaDto, description: 'Plan 18: orden interna propuesta (personal propio), pendiente del jefe de procura' }) orden_interna: OrdenInternaDto | null;
   @ApiProperty({ nullable: true, type: ObservacionJefeDto }) observacion_jefe: ObservacionJefeDto | null;
   @ApiProperty({ nullable: true, type: FirmaDto }) confirmacion: FirmaDto | null;
   @ApiProperty({ type: [String], description: 'Proveedores ganadores de sus ítems' }) proveedores: string[];

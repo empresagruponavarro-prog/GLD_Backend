@@ -3,6 +3,7 @@ import { Test } from '@nestjs/testing';
 import { DB, type Database } from '../../../prisma/prisma.module.js';
 import { AlmacenSql } from '../../almacen/shared/almacen-sql.js';
 import { DocumentosOrigenController } from './documentos-origen.controller.js';
+import { InventarioLedger } from '../../almacen/shared/inventario-ledger.js';
 import { DocumentosOrigenHandler } from './documentos-origen.handler.js';
 
 describe('documentos-origen', () => {
@@ -23,6 +24,7 @@ describe('documentos-origen', () => {
   const categoriaFirst = vi.fn();
   const anexoFirst = vi.fn();
   const sqlRows = vi.fn();
+  const siguienteNumero = vi.fn();
 
   const row = {
     id: 1,
@@ -80,6 +82,7 @@ describe('documentos-origen', () => {
   beforeEach(async () => {
     vi.clearAllMocks();
     sqlRows.mockResolvedValue([]);
+    siguienteNumero.mockImplementation(async (_tx: unknown, serie: string) => `${serie}-000013`);
 
     faseAll.mockResolvedValue([{ id: 7, FaseProyecto: 'OBRA GRUESA' }]);
     faseFirst.mockResolvedValue({ id: 7, FaseProyecto: 'OBRA GRUESA' });
@@ -148,6 +151,7 @@ describe('documentos-origen', () => {
         DocumentosOrigenHandler,
         { provide: DB, useValue: dbMock },
         { provide: AlmacenSql, useValue: { rows: sqlRows, run: vi.fn() } },
+        { provide: InventarioLedger, useValue: { siguienteNumero } },
       ],
     }).compile();
 
@@ -202,6 +206,31 @@ describe('documentos-origen', () => {
         total: '0.00',
       }),
     );
+  });
+
+  it('numera la OC registrada a mano con la serie OC y la guarda en numero_oc y numero_documento', async () => {
+    create.mockResolvedValue(row);
+    await controller.create({ id_oc: '', id_centro_costo: 884 });
+    expect(siguienteNumero).toHaveBeenCalledWith(expect.anything(), 'OC');
+    expect(create).toHaveBeenCalledWith(
+      expect.objectContaining({ numero_oc: 'OC-000013', numero_documento: 'OC-000013', clase_documento: 'ORDEN_COMPRA' }),
+    );
+  });
+
+  it('numera la orden de servicio con la serie OS', async () => {
+    create.mockResolvedValue(row);
+    await controller.create({ tipo_oc: 'SERVICIO', id_centro_costo: 884 });
+    expect(siguienteNumero).toHaveBeenCalledWith(expect.anything(), 'OS');
+    expect(create).toHaveBeenCalledWith(
+      expect.objectContaining({ numero_oc: 'OS-000013', numero_documento: 'OS-000013', clase_documento: 'ORDEN_SERVICIO' }),
+    );
+  });
+
+  it('ignora el numero_oc que mande el cliente: el número lo pone el servidor', async () => {
+    create.mockResolvedValue(row);
+    const dto = { id_centro_costo: 884, numero_oc: 'ZZ-0001' } as unknown as Parameters<typeof controller.create>[0];
+    await controller.create(dto);
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ numero_oc: 'OC-000013' }));
   });
 
   it('crea documento con detalles y calcula monto y total', async () => {
@@ -294,13 +323,13 @@ describe('documentos-origen', () => {
 
   it('actualiza un documento de origen', async () => {
     update.mockResolvedValue(row);
-    await expect(controller.update(1, { numero_oc: '0001-2026' })).resolves.toEqual(itemResponse);
-    expect(update).toHaveBeenCalledWith(expect.objectContaining({ numero_oc: '0001-2026' }));
+    await expect(controller.update(1, { comentarios: 'ok' })).resolves.toEqual(itemResponse);
+    expect(update).toHaveBeenCalledWith(expect.objectContaining({ comentarios: 'ok' }));
   });
 
   it('responde 404 al actualizar uno inexistente', async () => {
     ordenCompraFirst.mockResolvedValueOnce(null);
-    await expect(controller.update(99, { numero_oc: 'X' })).rejects.toBeInstanceOf(NotFoundException);
+    await expect(controller.update(99, { comentarios: 'X' })).rejects.toBeInstanceOf(NotFoundException);
   });
 
   it('responde 404 al obtener uno inexistente', async () => {

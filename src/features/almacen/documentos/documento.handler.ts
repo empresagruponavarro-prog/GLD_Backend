@@ -6,6 +6,7 @@ import { exigirSalidaSinDeductivos } from '../../valorizaciones/shared/guardas.j
 import { InventarioLedger, type MotivoMovimiento } from '../shared/inventario-ledger.js';
 import { centroTienePrincipalAprobado, validarSubfases } from '../../presupuestos/shared/subfase-presupuesto.js';
 import {
+  AnotarFacturaDto,
   CreateDocumentoDto,
   DocumentoLineaResponseDto,
   DocumentoResponseDto,
@@ -20,6 +21,10 @@ import {
 export interface VinculoOrdenCompra {
   idOrdenCompra: number;
   idsDetalleOc?: number[];
+  /** Guía y factura del proveedor (plan 17): solo las recepciones de compra las llevan. */
+  guiaRemision?: string;
+  facturaNumero?: string;
+  facturaFecha?: string;
 }
 
 const SERIE: Record<Naturaleza, string> = { INGRESO: 'ING', SALIDA: 'SAL', TRANSFERENCIA: 'TRF' };
@@ -41,6 +46,9 @@ const CABECERA_SPEC = {
   id_almacen_destino: IN,
   almacen_destino: TN,
   documento_referencia: TN,
+  guia_remision: TN,
+  factura_numero: TN,
+  factura_fecha: TN,
   id_proveedor: IN,
   proveedor: TN,
   id_centro_costo: IN,
@@ -96,13 +104,14 @@ export class DocumentoHandler {
       SELECT d.id, d.numero::text AS numero, d.naturaleza::text AS naturaleza, d.motivo::text AS motivo,
              d.fecha::text AS fecha, d.id_almacen, a.nombre AS almacen,
              d.id_almacen_destino, ad.nombre AS almacen_destino, d.documento_referencia::text AS documento_referencia,
+             d.guia_remision::text AS guia_remision, d.factura_numero::text AS factura_numero, d.factura_fecha::text AS factura_fecha,
              d.id_proveedor, COALESCE(pr."NombreComercial", pr."Anexo")::text AS proveedor,
              d.id_centro_costo, cc.centro_costo::text AS centro_costo,
              d.id_recibido_por, rp."Anexo"::text AS recibido_por,
              d.id_solicitado_por, sp."Anexo"::text AS solicitado_por,
              d.id_entregado_a, ea."Anexo"::text AS entregado_a,
              d.motivo_trabajo, d.observaciones, d.estado::text AS estado, d.id_documento_anula,
-             d.id_orden_compra, oc.numero_oc::text AS numero_oc,
+             d.id_orden_compra, COALESCE(NULLIF(oc.numero_documento, ''), NULLIF(oc.numero_oc, ''))::text AS numero_oc,
              d.created_at::text AS created_at,
              (SELECT count(*)::int FROM almacen_documento_detalle x WHERE x.id_documento = d.id) AS total_lineas
         FROM almacen_documento d
@@ -128,19 +137,25 @@ export class DocumentoHandler {
   }
 
   /** `motivo` restringe el documento a ese motivo (p. ej. inventario inicial): si no coincide, 404. */
+  /** El número que tocaría al próximo documento de esa naturaleza (`SAL-000003`): solo referencia, se asigna al guardar. */
+  async siguienteNumero(naturaleza: Naturaleza): Promise<{ numero: string; referencial: boolean }> {
+    return { numero: await this.ledger.proximoNumero(SERIE[naturaleza]), referencial: true };
+  }
+
   async getById(id: number, naturaleza?: Naturaleza, motivo?: MotivoMovimiento): Promise<DocumentoResponseDto> {
     const q = sqlTag(this.sql);
     const [row] = await q.rows<Record<string, unknown>>(CABECERA_SPEC)`
       SELECT d.id, d.numero::text AS numero, d.naturaleza::text AS naturaleza, d.motivo::text AS motivo,
              d.fecha::text AS fecha, d.id_almacen, a.nombre AS almacen,
              d.id_almacen_destino, ad.nombre AS almacen_destino, d.documento_referencia::text AS documento_referencia,
+             d.guia_remision::text AS guia_remision, d.factura_numero::text AS factura_numero, d.factura_fecha::text AS factura_fecha,
              d.id_proveedor, COALESCE(pr."NombreComercial", pr."Anexo")::text AS proveedor,
              d.id_centro_costo, cc.centro_costo::text AS centro_costo,
              d.id_recibido_por, rp."Anexo"::text AS recibido_por,
              d.id_solicitado_por, sp."Anexo"::text AS solicitado_por,
              d.id_entregado_a, ea."Anexo"::text AS entregado_a,
              d.motivo_trabajo, d.observaciones, d.estado::text AS estado, d.id_documento_anula,
-             d.id_orden_compra, oc.numero_oc::text AS numero_oc,
+             d.id_orden_compra, COALESCE(NULLIF(oc.numero_documento, ''), NULLIF(oc.numero_oc, ''))::text AS numero_oc,
              d.created_at::text AS created_at,
              (SELECT count(*)::int FROM almacen_documento_detalle x WHERE x.id_documento = d.id) AS total_lineas
         FROM almacen_documento d
@@ -199,6 +214,28 @@ export class DocumentoHandler {
     this.validarEstructura(naturaleza, dto, vinculo !== undefined);
     await this.validarReferencias(tx, naturaleza, dto);
     return this.crearYAplicar(tx, naturaleza, dto, null, vinculo);
+  }
+
+  /**
+   * Anota (o corrige) la factura de un ingreso de compra: la factura suele llegar días después de la mercadería (plan 17, Q 2).
+   * Solo ingresos `COMPRA` vigentes; no mueve stock ni costos.
+   */
+  async anotarFactura(id: number, dto: AnotarFacturaDto): Promise<DocumentoResponseDto> {
+    await this.db.transaction(async (tx) => {
+      const q = sqlTag(this.sql);
+      const [doc] = await q.rows<{ naturaleza: string; motivo: string; estado: string }>(
+        { naturaleza: T, motivo: T, estado: T },
+        tx,
+      )`SELECT naturaleza::text AS naturaleza, motivo::text AS motivo, estado::text AS estado FROM almacen_documento WHERE id = ${id}::int FOR UPDATE`;
+      if (!doc || doc.naturaleza !== 'INGRESO') throw new NotFoundException(`Ingreso ${id} no encontrado`);
+      if (doc.motivo !== 'COMPRA') throw new ConflictException('Solo los ingresos por compra llevan factura del proveedor');
+      if (doc.estado !== 'REGISTRADO') throw new ConflictException('El ingreso está anulado: no se puede anotar la factura');
+      await q.run(tx)`
+        UPDATE almacen_documento
+           SET factura_numero = ${dto.factura_numero.trim()}::text, factura_fecha = NULLIF(${dto.factura_fecha ?? ''}::text, '')::date
+         WHERE id = ${id}::int`;
+    });
+    return this.getById(id, 'INGRESO');
   }
 
   /** `motivo` restringe la anulación a documentos de ese motivo (p. ej. inventario inicial): si no coincide, 404. */
@@ -367,7 +404,7 @@ export class DocumentoHandler {
       INSERT INTO almacen_documento
         (numero, naturaleza, motivo, fecha, id_almacen, id_almacen_destino, documento_referencia, id_proveedor,
          id_centro_costo, id_recibido_por, id_solicitado_por, id_entregado_a, motivo_trabajo, observaciones, id_documento_anula,
-         id_orden_compra)
+         id_orden_compra, guia_remision, factura_numero, factura_fecha)
       VALUES
         (${numero}, ${naturaleza}, ${dto.motivo}, ${dto.fecha}::date, ${dto.id_almacen}::int,
          NULLIF(${dto.id_almacen_destino ?? 0}::int, 0), NULLIF(${dto.documento_referencia ?? ''}::text, ''),
@@ -375,7 +412,8 @@ export class DocumentoHandler {
          NULLIF(${dto.id_recibido_por ?? 0}::int, 0), NULLIF(${dto.id_solicitado_por ?? 0}::int, 0),
          NULLIF(${dto.id_entregado_a ?? 0}::int, 0), NULLIF(${dto.motivo_trabajo ?? ''}::text, ''),
          NULLIF(${dto.observaciones ?? ''}::text, ''), NULLIF(${reversa?.anula ?? 0}::int, 0),
-         NULLIF(${vinculo?.idOrdenCompra ?? 0}::int, 0))
+         NULLIF(${vinculo?.idOrdenCompra ?? 0}::int, 0), NULLIF(${vinculo?.guiaRemision?.trim() ?? ''}::text, ''),
+         NULLIF(${vinculo?.facturaNumero?.trim() ?? ''}::text, ''), NULLIF(${vinculo?.facturaFecha ?? ''}::text, '')::date)
       RETURNING id`;
 
     // Lineas en el orden del usuario; el movimiento se aplica ordenado por producto (orden de bloqueo estable).

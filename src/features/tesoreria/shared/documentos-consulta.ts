@@ -1,3 +1,4 @@
+import { ConflictException } from '@nestjs/common';
 import { AlmacenSql, B, I, IN, T, TN, sqlTag, type Tx } from '../../almacen/shared/almacen-sql.js';
 
 /** Filtros de la consulta de documentos de origen; `undefined` = sin filtrar. */
@@ -26,10 +27,14 @@ export interface FiltrosDocumentos {
   sin_centro_costo?: boolean;
   /** Solo documentos con saldo por programar (proveedor o detraccion). */
   con_saldo_por_programar?: boolean;
+  /** Plan 18 (RN-16): deja fuera las órdenes internas (no se deben, no se programan ni se pagan). */
+  sin_internas?: boolean;
 }
 
 export interface DocumentoConsultado {
   id: number;
+  /** Plan 18 (RN-16): orden interna del taller propio; cuenta como costo de la obra, pero no se programa ni se paga. */
+  interna: boolean;
   numero_documento: string | null;
   numero_oc: string | null;
   clase_documento: string | null;
@@ -96,6 +101,7 @@ export interface DocumentoConsultado {
 
 const SPEC = {
   id: I,
+  interna: B,
   numero_documento: TN,
   numero_oc: TN,
   clase_documento: TN,
@@ -189,9 +195,10 @@ export async function consultarDocumentos(
   const paquete = f.id_ppto_paquete ?? 0;
   const sinPaquete = f.sin_paquete ?? false;
   const sinCc = f.sin_centro_costo ?? false;
+  const sinInternas = f.sin_internas ?? false;
 
   return q.rows<DocumentoConsultado>(SPEC, tx)`
-    SELECT d.id, d.numero_documento, d.numero_oc, d.clase_documento, d.estado, d.id_anexo, d.proveedor, d.ruc,
+    SELECT d.id, d.interna, d.numero_documento, d.numero_oc, d.clase_documento, d.estado, d.id_anexo, d.proveedor, d.ruc,
            d.id_centro_costo, d.centro_costo, d.id_centro_costos_principal, d.centro_costo_principal, d.id_area, d.area_nombre,
            d.id_requerimiento, d.numero_requerimiento, d.id_ppto_paquete, d.paquete_codigo, d.paquete_nombre, d.paquete_presupuesto, d.fecha_emision, d.forma_pago, d.moneda_id, d.moneda_simbolo, d.afecto_igv,
            d.monto, d.igv, d.total, d.renta_4ta, d.dscto_compras, d.dscto_intervencion, d.dscto_otros,
@@ -230,7 +237,7 @@ export async function consultarDocumentos(
                         ELSE (x.fecha_emision::date + x.dias_efectivos)::text END AS vencimiento,
                    (x.clase_documento = 'ORDEN_COMPRA' AND x.fecha_vencimiento_manual IS NULL AND x.ultima_recepcion IS NULL) AS pendiente_recepcion
               FROM (
-                SELECT o.id, o.numero_documento::text AS numero_documento, o.numero_oc::text AS numero_oc,
+                SELECT o.id, COALESCE(o.interna, false) AS interna, o.numero_documento::text AS numero_documento, o.numero_oc::text AS numero_oc,
                        o.clase_documento::text AS clase_documento, o.estado::text AS estado, o.id_anexo,
                        COALESCE(a."NombreComercial", a."Anexo")::text AS proveedor, a."NumeroDocIde"::text AS ruc,
                        o.id_centro_costo, cc.centro_costo::text AS centro_costo, cc.id_centro_costos_principal,
@@ -300,11 +307,22 @@ export async function consultarDocumentos(
        AND (${paquete}::int = 0 OR d.id_ppto_paquete = ${paquete}::int)
        AND (${sinPaquete}::boolean = false OR d.id_ppto_paquete IS NULL)
        AND (${sinCc}::boolean = false OR d.id_centro_costo IS NULL)
+       AND (${sinInternas}::boolean = false OR NOT d.interna)
        AND (${soloSaldo}::boolean = false OR (d.estado = 'REGISTRADO'
             AND (d.estado_contrato = 'BORRADOR' OR d.exigible - d.pagado_proveedor - d.programado_proveedor > 0.005
                  OR d.exigible_det - d.pagado_detraccion - d.programado_detraccion > 0.005)))
      ORDER BY d.id DESC
      LIMIT ${limit}::int OFFSET ${offset}::int`;
+}
+
+/** Plan 18 (RN-16): una orden interna no se programa ni se paga. */
+export function exigirNoInterna(doc: Pick<DocumentoConsultado, 'interna' | 'numero_documento' | 'id'>, accion: string): void {
+  if (doc.interna) {
+    throw new ConflictException({
+      codigo: 'ORDEN_INTERNA',
+      message: `No se puede ${accion}: ${doc.numero_documento ?? doc.id} es una orden interna (costo de la obra, no se paga)`,
+    });
+  }
 }
 
 /** Bloquea el documento (`FOR UPDATE`) y devuelve su estado de pago visto desde la propia transaccion. */

@@ -428,6 +428,20 @@ export class CentroCostoHandler {
     return { total, abiertos, cerrados };
   }
 
+  /** Suma de los gastos de caja chica de la obra cuya rendición ya está aprobada o pagada. */
+  private async gastosCajaChicaAprobados(idCentroCosto: number): Promise<number> {
+    const orm = this.db.orm.public;
+    const gastos = await orm.caja_gasto.where((g) => g.id_centro_costo.eq(idCentroCosto)).all();
+    const ids = new Set(gastos.map((g) => g.id_rendicion).filter((x): x is number => x !== null));
+    if (ids.size === 0) return 0;
+    const [aprobadas, pagadas] = await Promise.all([
+      orm.caja_rendicion.where((r) => r.estado.eq('APROBADA')).all(),
+      orm.caja_rendicion.where((r) => r.estado.eq('PAGADA')).all(),
+    ]);
+    const validas = new Set([...aprobadas, ...pagadas].map((r) => r.id));
+    return gastos.filter((g) => g.id_rendicion !== null && ids.has(g.id_rendicion) && validas.has(g.id_rendicion)).reduce((a, g) => a + toNumber(g.monto), 0);
+  }
+
   async getResumenFinanciero(id: number): Promise<CentroCostoResumenResponseDto> {
     try {
       const centroCosto = await this.db.orm.public.CentroCostos.first({ id });
@@ -478,7 +492,8 @@ export class CentroCostoHandler {
       }
 
       const gastosFacturas = toNumber(docCompra.totalGastos);
-      const gastosCajaChica = toNumber(caja.totalCaja);
+      // Caja chica nueva: solo lo aprobado (o ya pagado) de las rendiciones cuenta como gasto de la obra.
+      const gastosCajaChica = toNumber(caja.totalCaja) + (await this.gastosCajaChicaAprobados(id));
       const gastosTotal = gastosFacturas + gastosCajaChica;
       const pagosPlanillas = toNumber(planilla.totalPlanilla);
       const pagosTotal = toNumber(egresos.totalPagado) + pagosPlanillas;

@@ -160,6 +160,12 @@ describe('Módulo administrativo: cotizaciones, documentos de origen y pagos (e2
     // No se cierra sin cotizaciones.
     await api().post(`/requerimientos/${fur.id}/cerrar-cotizacion`).send({}).expect(409);
 
+    // Plan 17: el diálogo muestra el número interno que tocaría (referencial, no lo reserva).
+    const previsto = await api().get(`/requerimientos/${fur.id}/cotizaciones/siguiente-numero`).expect(200);
+    expect(previsto.body.numero).toMatch(/^COT-20\d{2}-\d{6}$/);
+    expect(previsto.body.referencial).toBe(true);
+    await api().get('/requerimientos/999999999/cotizaciones/siguiente-numero').expect(404);
+
     // Proveedor A (mas caro, con IGV, 15 dias de credito) y proveedor B (mas barato, no afecto al IGV, precios con IGV incluido).
     const a = await api()
       .post(`/requerimientos/${fur.id}/cotizaciones`)
@@ -167,6 +173,8 @@ describe('Módulo administrativo: cotizaciones, documentos de origen y pagos (e2
       .expect(201);
     // Plan 16: la misma serie anual que las cotizaciones de Procura.
     expect(a.body.numero).toMatch(/^COT-20\d{2}-\d{6}$/);
+    // Otros e2e pueden consumir la serie a la vez: el definitivo nunca es menor que el previsto.
+    expect(Number(a.body.numero.slice(-6))).toBeGreaterThanOrEqual(Number(previsto.body.numero.slice(-6)));
     expect(num(a.body.total_sin_igv)).toBe(2000);
     expect(num(a.body.igv)).toBe(360);
     expect(num(a.body.total)).toBe(2360);
@@ -262,7 +270,7 @@ describe('Módulo administrativo: cotizaciones, documentos de origen y pagos (e2
     // Solo los productos pueden recibirse; el vencimiento corre desde la última recepción (15 días).
     const lineaOc = (await api().get(`/administracion/documentos-origen/${oc.id}`).expect(200)).body.lineas[0];
     expect(lineaOc.tipo_producto).toBe('PRODUCTO');
-    await api().post('/almacen/recepciones').send({ id_orden_compra: oc.id, id_almacen: 1, fecha: '2026-10-12', lineas: [{ id_orden_compra_detalle: lineaOc.id, cantidad: '10' }] }).expect(201);
+    await api().post('/almacen/recepciones').send({ id_orden_compra: oc.id, id_almacen: 1, fecha: '2026-10-12', guia_remision: 'T001-00000001', lineas: [{ id_orden_compra_detalle: lineaOc.id, cantidad: '10' }] }).expect(201);
     const ocRecibida = (await api().get(`/administracion/documentos-origen/${oc.id}`).expect(200)).body;
     expect(ocRecibida.vencimiento).toBe('2026-10-27');
     expect(ocRecibida.pendiente_recepcion).toBe(false);

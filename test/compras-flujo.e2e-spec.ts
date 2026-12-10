@@ -244,12 +244,14 @@ describe('Compras: FUR, OC y recepción (e2e)', () => {
     // --- OC 1: 5 del producto (de 8 aprobados) y el servicio
     const oc1 = await crearOc({
       id_oc: 'ZZ-FUR-OC1',
+      // El número no se digita: el servidor lo asigna (plan 17) e ignora este.
       numero_oc: 'ZZ-0001',
       id_requerimiento: fur.id,
       igv: 0,
       detalles: [detalleOc(productoId, 5, 20, lineaP.id), detalleOc(servicioId, 1, 100, lineaS.id)],
     });
     expect(oc1.status).toBe(201);
+    expect(oc1.body.numero_oc).toMatch(/^OC-\d{6}$/);
     expect(oc1.body.id_requerimiento).toBe(fur.id);
     expect(oc1.body.numero_requerimiento).toBe(fur.numero);
     expect(oc1.body.id_centro_costo).toBe(centroCostoId);
@@ -276,7 +278,7 @@ describe('Compras: FUR, OC y recepción (e2e)', () => {
     await api().post(`/requerimientos/${fur.id}/anular`).send({}).expect(409);
 
     // --- OC 2 completa el saldo del FUR
-    const oc2 = await crearOc({ id_requerimiento: fur.id, numero_oc: 'ZZ-0002', detalles: [detalleOc(productoId, 3, 21, lineaP.id)] });
+    const oc2 = await crearOc({ id_requerimiento: fur.id, detalles: [detalleOc(productoId, 3, 21, lineaP.id)] });
     expect(oc2.status).toBe(201);
     estadoFur = (await api().get(`/requerimientos/${fur.id}`).expect(200)).body;
     expect(estadoFur.avance).toBe('ATENDIDO');
@@ -292,8 +294,10 @@ describe('Compras: FUR, OC y recepción (e2e)', () => {
     // --- Recepción de la OC 1
     const lista = await api().get('/almacen/recepciones/pendientes').expect(200);
     expect(lista.body.some((o: { id: number }) => o.id === oc1.body.id)).toBe(true);
+    expect(lista.body.find((o: { id: number }) => o.id === oc1.body.id).numero_oc).toBe(oc1.body.numero_oc);
 
     const info = await api().get(`/almacen/recepciones/orden-compra/${oc1.body.id}`).expect(200);
+    expect(info.body.numero_oc).toBe(oc1.body.numero_oc);
     expect(info.body.numero_requerimiento).toBe(fur.numero);
     expect(info.body.es_soles).toBe(true);
     expect(info.body.lineas).toHaveLength(1);
@@ -304,7 +308,7 @@ describe('Compras: FUR, OC y recepción (e2e)', () => {
     const recibir = (cantidad: string, idLinea = ocLineaP.id, extra: Record<string, unknown> = {}, idOc = oc1.body.id) =>
       api()
         .post('/almacen/recepciones')
-        .send({ id_orden_compra: idOc, id_almacen: 1, fecha: '2026-10-11', lineas: [{ id_orden_compra_detalle: idLinea, cantidad }], ...extra });
+        .send({ id_orden_compra: idOc, id_almacen: 1, fecha: '2026-10-11', guia_remision: 'T001-00000001', lineas: [{ id_orden_compra_detalle: idLinea, cantidad }], ...extra });
 
     expect((await recibir('1', ocLineaS.id)).status).toBe(400); // servicio
     expect((await recibir('6')).status).toBe(400); // supera el saldo
@@ -316,7 +320,7 @@ describe('Compras: FUR, OC y recepción (e2e)', () => {
     expect(r1.body.naturaleza).toBe('INGRESO');
     expect(r1.body.motivo).toBe('COMPRA');
     expect(r1.body.id_orden_compra).toBe(oc1.body.id);
-    expect(r1.body.numero_oc).toBe('ZZ-0001');
+    expect(r1.body.numero_oc).toBe(oc1.body.numero_oc);
     expect(r1.body.id_proveedor).toBe(proveedorId);
     expect(r1.body.id_centro_costo).toBe(centroCostoId);
     expect(num(r1.body.lineas[0].costo_unitario)).toBe(20);
@@ -353,12 +357,11 @@ describe('Compras: FUR, OC y recepción (e2e)', () => {
 
     // El ingreso aparece ligado a la OC en el listado de ingresos.
     const ingresos = await api().get('/almacen/ingresos').query({ motivo: 'COMPRA', pageSize: 5 }).expect(200);
-    expect(ingresos.body.data.some((i: { numero_oc: string | null }) => i.numero_oc === 'ZZ-0001')).toBe(true);
+    expect(ingresos.body.data.some((i: { numero_oc: string | null }) => i.numero_oc === oc1.body.numero_oc)).toBe(true);
   });
 
   it('una OC sin requerimiento en dólares exige tipo de cambio y valoriza en soles', async () => {
     const oc = await crearOc({
-      numero_oc: 'ZZ-USD',
       moneda_simbolo: '$',
       moneda_id: 'USD',
       detalles: [detalleOc(productoId, 2, 10)],
@@ -367,7 +370,7 @@ describe('Compras: FUR, OC y recepción (e2e)', () => {
     expect(oc.body.id_requerimiento).toBeNull();
     expect(oc.body.numero_requerimiento).toBeNull();
     const linea = oc.body.detalles[0];
-    const base = { id_orden_compra: oc.body.id, id_almacen: 1, fecha: '2026-10-12', lineas: [{ id_orden_compra_detalle: linea.id, cantidad: '2' }] };
+    const base = { id_orden_compra: oc.body.id, id_almacen: 1, fecha: '2026-10-12', guia_remision: 'T001-00000001', lineas: [{ id_orden_compra_detalle: linea.id, cantidad: '2' }] };
 
     const info = await api().get(`/almacen/recepciones/orden-compra/${oc.body.id}`).expect(200);
     expect(info.body.es_soles).toBe(false);
@@ -380,13 +383,91 @@ describe('Compras: FUR, OC y recepción (e2e)', () => {
     expect(await stockProducto(productoId)).toBe(stockAntes + 2);
 
     // Una OC solo con servicios no tiene nada que recibir.
-    const ocServicio = await crearOc({ numero_oc: 'ZZ-SRV', detalles: [detalleOc(servicioId, 1, 50)] });
+    const ocServicio = await crearOc({ detalles: [detalleOc(servicioId, 1, 50)] });
     expect(ocServicio.status).toBe(201);
     expect(ocServicio.body.estado_recepcion).toBe('SIN_BIENES');
     await api()
       .post('/almacen/recepciones')
-      .send({ id_orden_compra: ocServicio.body.id, id_almacen: 1, fecha: '2026-10-12', lineas: [{ id_orden_compra_detalle: ocServicio.body.detalles[0].id, cantidad: '1' }] })
+      .send({ id_orden_compra: ocServicio.body.id, id_almacen: 1, fecha: '2026-10-12', guia_remision: 'T001-00000001', lineas: [{ id_orden_compra_detalle: ocServicio.body.detalles[0].id, cantidad: '1' }] })
       .expect(400);
+  });
+
+  it('las OC/OS registradas a mano reciben su número del servidor (OC- / OS-), con o sin FUR', async () => {
+    const serie = (n: string) => Number(n.slice(3));
+    const oc = await crearOc({ numero_oc: 'ZZ-IGNORADO', detalles: [detalleOc(productoId, 1, 10)] });
+    expect(oc.status).toBe(201);
+    expect(oc.body.numero_oc).toMatch(/^OC-\d{6}$/);
+    expect(oc.body.numero_oc).not.toBe('ZZ-IGNORADO');
+
+    const os = await crearOc({ tipo_oc: 'SERVICIO', detalles: [detalleOc(servicioId, 1, 50)] });
+    expect(os.status).toBe(201);
+    expect(os.body.numero_oc).toMatch(/^OS-\d{6}$/);
+
+    // Correlativo: la siguiente OC recibe un número mayor y nunca repite.
+    const oc2 = await crearOc({ detalles: [detalleOc(productoId, 1, 10)] });
+    expect(serie(oc2.body.numero_oc)).toBeGreaterThan(serie(oc.body.numero_oc));
+
+    // El número no se edita: el PATCH lo ignora.
+    await api().patch(`/documentos/origen/${oc.body.id}`).send({ numero_oc: 'ZZ-CAMBIADO', comentarios: 'X' }).expect(200);
+    expect((await api().get(`/documentos/origen/${oc.body.id}`).expect(200)).body.numero_oc).toBe(oc.body.numero_oc);
+
+    // Se ve numerada en Recepción y el ingreso la conserva como referencia.
+    const pendientes = await api().get('/almacen/recepciones/pendientes').expect(200);
+    expect(pendientes.body.find((o: { id: number }) => o.id === oc.body.id).numero_oc).toBe(oc.body.numero_oc);
+    const linea = oc.body.detalles[0];
+    const r = await api()
+      .post('/almacen/recepciones')
+      .send({ id_orden_compra: oc.body.id, id_almacen: 1, fecha: '2026-10-12', guia_remision: 'T001-00000001', lineas: [{ id_orden_compra_detalle: linea.id, cantidad: '1' }] })
+      .expect(201);
+    expect(r.body.numero_oc).toBe(oc.body.numero_oc);
+    expect(r.body.documento_referencia).toBe(oc.body.numero_oc);
+  });
+
+  it('la recepción pide la guía de remisión; la factura es opcional y se anota después en el ingreso (plan 17)', async () => {
+    const oc = await crearOc({ detalles: [detalleOc(productoId, 3, 10)] });
+    expect(oc.status).toBe(201);
+    const linea = oc.body.detalles[0];
+    const base = { id_orden_compra: oc.body.id, id_almacen: 1, fecha: '2026-10-12', lineas: [{ id_orden_compra_detalle: linea.id, cantidad: '1' }] };
+    const stockAntes = await stockProducto(productoId);
+
+    // Sin guía (o en blanco o demasiado larga) no se recibe y no se mueve el stock.
+    await api().post('/almacen/recepciones').send(base).expect(400);
+    await api().post('/almacen/recepciones').send({ ...base, guia_remision: '   ' }).expect(400);
+    await api().post('/almacen/recepciones').send({ ...base, guia_remision: 'T'.repeat(31) }).expect(400);
+    await api().post('/almacen/recepciones').send({ ...base, guia_remision: 'T001-1', factura_fecha: '12/10/2026' }).expect(400);
+    expect(await stockProducto(productoId)).toBe(stockAntes);
+
+    // Con guía y sin factura: se recibe y la factura queda pendiente.
+    const r = await api().post('/almacen/recepciones').send({ ...base, guia_remision: 't001-00001234' }).expect(201);
+    expect(r.body.guia_remision).toBe('T001-00001234');
+    expect(r.body.factura_numero).toBeNull();
+    expect(r.body.factura_fecha).toBeNull();
+    expect(await stockProducto(productoId)).toBe(stockAntes + 1);
+
+    // La factura llega después: se anota (y se puede corregir) sin tocar stock ni costos.
+    const anotada = await api().patch(`/almacen/ingresos/${r.body.id}/factura`).send({ factura_numero: 'f001-00004567', factura_fecha: '2026-10-14' }).expect(200);
+    expect([anotada.body.factura_numero, anotada.body.factura_fecha, anotada.body.guia_remision]).toEqual(['F001-00004567', '2026-10-14', 'T001-00001234']);
+    expect(num(anotada.body.lineas[0].costo_unitario)).toBe(num(r.body.lineas[0].costo_unitario));
+    expect(await stockProducto(productoId)).toBe(stockAntes + 1);
+    await api().patch(`/almacen/ingresos/${r.body.id}/factura`).send({ factura_numero: 'F001-00004568' }).expect(200);
+    await api().patch(`/almacen/ingresos/${r.body.id}/factura`).send({ factura_numero: '  ' }).expect(400);
+    await api().patch(`/almacen/ingresos/${r.body.id}/factura`).send({}).expect(400);
+    await api().patch('/almacen/ingresos/999999999/factura').send({ factura_numero: 'F001-1' }).expect(404);
+
+    // Las dos se ven en el detalle, en el listado de ingresos y en el Kardex.
+    const detalle = (await api().get(`/almacen/ingresos/${r.body.id}`).expect(200)).body;
+    expect([detalle.guia_remision, detalle.factura_numero]).toEqual(['T001-00001234', 'F001-00004568']);
+    const listado = await api().get('/almacen/ingresos').query({ motivo: 'COMPRA', pageSize: 5 }).expect(200);
+    expect(listado.body.data.find((i: { id: number }) => i.id === r.body.id).guia_remision).toBe('T001-00001234');
+    const kardex = await api().get('/almacen/kardex').query({ id_producto: productoId, pageSize: 5 }).expect(200);
+    const mov = kardex.body.data.find((k: { documento: string }) => k.documento === r.body.numero);
+    expect([mov.guia_remision, mov.factura_numero]).toEqual(['T001-00001234', 'F001-00004568']);
+
+    // Un ingreso anulado ya no admite factura; uno que no es de compra tampoco.
+    await api().post(`/almacen/ingresos/${r.body.id}/anular`).expect(200);
+    await api().patch(`/almacen/ingresos/${r.body.id}/factura`).send({ factura_numero: 'F001-9' }).expect(409);
+    const manual = await api().post('/almacen/ingresos').send({ fecha: '2026-10-12', motivo: 'AJUSTE_POSITIVO', id_almacen: 1, lineas: [{ id_producto: productoId, cantidad: '1', costo_unitario: '5' }] }).expect(201);
+    await api().patch(`/almacen/ingresos/${manual.body.id}/factura`).send({ factura_numero: 'F001-9' }).expect(409);
   });
 
   it('dos peticiones simultáneas no pueden superar el saldo (OC y recepción)', async () => {
@@ -397,8 +478,8 @@ describe('Compras: FUR, OC y recepción (e2e)', () => {
 
     // Dos OC de 3 sobre un saldo de 4: solo una puede crearse.
     const ocs = await Promise.all([
-      crearOc({ id_requerimiento: fur.id, numero_oc: 'ZZ-RACE-1', detalles: [detalleOc(productoId, 3, 10, linea.id)] }),
-      crearOc({ id_requerimiento: fur.id, numero_oc: 'ZZ-RACE-2', detalles: [detalleOc(productoId, 3, 10, linea.id)] }),
+      crearOc({ id_requerimiento: fur.id, detalles: [detalleOc(productoId, 3, 10, linea.id)] }),
+      crearOc({ id_requerimiento: fur.id, detalles: [detalleOc(productoId, 3, 10, linea.id)] }),
     ]);
     expect(ocs.map((r) => r.status).sort()).toEqual([201, 400]);
     const oc = ocs.find((r) => r.status === 201)!;
@@ -411,7 +492,7 @@ describe('Compras: FUR, OC y recepción (e2e)', () => {
     const recepcion = () =>
       api()
         .post('/almacen/recepciones')
-        .send({ id_orden_compra: oc.body.id, id_almacen: 1, fecha: '2026-10-13', lineas: [{ id_orden_compra_detalle: ocLinea.id, cantidad: '2' }] });
+        .send({ id_orden_compra: oc.body.id, id_almacen: 1, fecha: '2026-10-13', guia_remision: 'T001-00000001', lineas: [{ id_orden_compra_detalle: ocLinea.id, cantidad: '2' }] });
     const recepciones = await Promise.all([recepcion(), recepcion()]);
     expect(recepciones.map((r) => r.status).sort()).toEqual([201, 400]);
     expect(await stockProducto(productoId)).toBe(antes + 2);

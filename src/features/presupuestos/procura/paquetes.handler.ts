@@ -343,6 +343,7 @@ export class PaquetesHandler {
           area: p.area,
           ofertas: p.cotizaciones.map((c) => ({ id: c.id, id_proveedor: c.idProveedor, proveedor: c.proveedor, desactualizada: c.desactualizada })),
           propuesta: p.propuesta,
+          orden_interna: p.ordenInterna,
           observacion_jefe: p.observacionJefe,
           confirmacion: p.confirmacion,
           proveedores: [...new Set(proveedores)],

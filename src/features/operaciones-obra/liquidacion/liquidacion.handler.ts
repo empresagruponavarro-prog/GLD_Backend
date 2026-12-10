@@ -4,6 +4,7 @@ import { toDateOnly } from '../shared/obra-shared.js';
 import { toVarchar } from '../../../platform/db/varchar-helpers.js';
 import { DB, type Database } from '../../../prisma/prisma.module.js';
 import { AlmacenSql, T, sqlTag } from '../../almacen/shared/almacen-sql.js';
+import { GerenciaPublico } from '../../gerencia/publico.js';
 import { esAdicional, textoLegado } from '../../presupuestos/aprobacion/estados.js';
 import { sincronizarPresupuestoCc } from '../../presupuestos/aprobacion/sincronizar-cc.js';
 import { cargarPlanosRequeridos, resumenPlanos } from '../planos-requeridos/planos-requeridos.js';
@@ -18,6 +19,7 @@ export class LiquidacionHandler {
   constructor(
     @Inject(DB) private readonly db: Database,
     private readonly sql: AlmacenSql,
+    private readonly gerencia: GerenciaPublico,
   ) {}
 
   /** Requisitos de la liquidación y su estado actual. */
@@ -27,8 +29,8 @@ export class LiquidacionHandler {
     const [avance, items] = await Promise.all([cargarAvanceObra(orm, idCentroCosto, hoy), cargarPlanosRequeridos(orm, idCentroCosto)]);
     const planos = resumenPlanos(items);
     const fechaFinReal = cc.fecha_fin_real ? readDateOnly(cc.fecha_fin_real) : null;
-    const contratosAbiertos = await this.contratosAbiertos(idCentroCosto);
-    const s = evaluarLiquidacion({ estadoCc: cc.estado ?? null, fechaFinReal, avance, planos, contratosAbiertos });
+    const [contratosAbiertos, costosPendientes] = await Promise.all([this.contratosAbiertos(idCentroCosto), this.gerencia.costosPendientes(idCentroCosto)]);
+    const s = evaluarLiquidacion({ estadoCc: cc.estado ?? null, fechaFinReal, avance, planos, contratosAbiertos, costosPendientes });
     return {
       id_centro_costo: idCentroCosto,
       estado_cc: cc.estado ?? null,
@@ -89,6 +91,9 @@ export class LiquidacionHandler {
         severidad: 'good',
         usuario: quien,
       });
+
+      // Plan 18 (RN-15): la foto económica se guarda en la misma transacción y ya no cambia.
+      await this.gerencia.congelarFoto(tx, idCentroCosto, quien);
     });
 
     return this.obtener(idCentroCosto, hoy);
@@ -133,6 +138,8 @@ export class LiquidacionHandler {
         referencias: principales,
         ...(principales.length === 0 ? { nota: 'Se calcula desde el presupuesto Meta Principal, que la obra aún no tiene' } : {}),
       }),
+      // Plan 18: el resultado económico (la foto al liquidar o la vista actual; cada quien ve lo que le toca, RN-21).
+      seccion({ codigo: 'LIQUIDACION_ECONOMICA', titulo: 'Resultado económico', ...(await this.gerencia.seccionDosier(idCentroCosto)) }),
       seccion({ codigo: 'FICHA_OBRA', titulo: 'Ficha técnica de la obra', disponible: true, referencias: [String(idCentroCosto)] }),
       seccion({ codigo: 'INFORME_AVANCE', titulo: 'Informe de avance', disponible: partidas.length > 0, referencias: partidas.map((p) => p.item), ...(partidas.length === 0 ? { nota: 'La obra no tiene partidas' } : {}) }),
       seccion({ codigo: 'PLANOS', titulo: 'Planos', disponible: items.length > 0 || planos.length > 0, referencias: [`${resumen.entregados_obligatorios}/${resumen.obligatorios} obligatorios`, `${planos.length} plano(s) cargado(s)`] }),

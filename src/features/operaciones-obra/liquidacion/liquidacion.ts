@@ -8,7 +8,7 @@ import type { ResumenPlanos } from '../planos-requeridos/planos-requeridos.js';
 export const ESTADO_POR_LIQUIDAR = 'POR LIQUIDAR';
 export const ESTADO_CERRADO = 'CERRADO';
 
-export type CodigoRequisito = 'ESTADO' | 'AVANCE' | 'FIN_REAL' | 'PLANOS' | 'VALORIZACIONES';
+export type CodigoRequisito = 'ESTADO' | 'AVANCE' | 'FIN_REAL' | 'PLANOS' | 'VALORIZACIONES' | 'COSTOS';
 
 export interface Requisito {
   codigo: CodigoRequisito;
@@ -26,6 +26,11 @@ export interface EntradaLiquidacion {
    * no usa valorizaciones); con `[]` se muestra cumplido.
    */
   contratosAbiertos?: string[];
+  /**
+   * Meses de costos (Gerencia, plan 18) sin cerrar entre el inicio de la obra y su fin real. Sin este dato el requisito no se evalúa;
+   * con `[]` se muestra cumplido.
+   */
+  costosPendientes?: string[];
 }
 
 export interface SituacionLiquidacion {
@@ -75,6 +80,14 @@ export function evaluarLiquidacion(e: EntradaLiquidacion): SituacionLiquidacion 
         abiertos.length === 0
           ? 'Todos los contratos de valorización están liquidados'
           : `Hay ${abiertos.length} contrato(s) de valorización sin liquidar: ${abiertos.join(', ')}. Apruebe su última valorización o anule la orden`,
+    });
+  }
+  if (e.costosPendientes !== undefined) {
+    const meses = e.costosPendientes;
+    requisitos.push({
+      codigo: 'COSTOS',
+      cumplido: meses.length === 0,
+      mensaje: meses.length === 0 ? 'Los costos de todos los meses de la obra están cerrados' : `Falta cerrar los costos de ${meses.length === 1 ? 'el mes' : 'los meses'} ${meses.join(', ')} (Gerencia · Cierre mensual)`,
     });
   }
   return { liquidada, puedeLiquidar: !liquidada && requisitos.every((r) => r.cumplido), requisitos };

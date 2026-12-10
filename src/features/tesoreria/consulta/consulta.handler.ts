@@ -40,6 +40,7 @@ export class ConsultaHandler {
       this.sql,
       {
         estado: 'REGISTRADO',
+        sin_internas: true,
         fecha_desde: query.desde,
         fecha_hasta: query.hasta,
         id_centro_costo: query.id_centro_costo,

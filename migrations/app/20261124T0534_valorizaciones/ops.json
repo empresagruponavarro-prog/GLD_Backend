@@ -1396,7 +1396,7 @@
     "execute": [
       {
         "description": "Módulos «Valorizaciones» y «Condiciones y garantías»; sin permisos por defecto: solo el Administrador",
-        "sql": "INSERT INTO \"public\".\"modulo\" (\"clave\", \"nombre\", \"grupo\", \"ruta\", \"orden\", \"admite_aprobar\", \"admite_anular\")\n         VALUES ('valorizaciones', 'Valorizaciones', 'Documentos', '/valorizaciones/semana', 43, true, true), ('valorizaciones.administracion', 'Condiciones y garantías', 'Documentos', '/valorizaciones/condiciones', 44, true, false)\n         ON CONFLICT (\"clave\") DO NOTHING",
+        "sql": "INSERT INTO \"public\".\"modulo\" (\"clave\", \"nombre\", \"grupo\", \"ruta\", \"orden\", \"admite_aprobar\", \"admite_anular\")\n         VALUES ('valorizaciones', 'Valorizaciones', 'Documentos', '/valorizaciones/semana', 42, true, true), ('valorizaciones.administracion', 'Condiciones y garantías', 'Documentos', '/valorizaciones/condiciones', 43, true, false)\n         ON CONFLICT (\"clave\") DO NOTHING",
         "params": []
       }
     ],

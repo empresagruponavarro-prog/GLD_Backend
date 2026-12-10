@@ -74,3 +74,26 @@ describe('evaluarLiquidacion: contratos de valorización (plan 12)', () => {
     });
   });
 });
+
+describe('evaluarLiquidacion: costos de Gerencia (plan 18, RN-15)', () => {
+  it('sin el dato, el requisito no se evalúa', () => {
+    expect(evaluarLiquidacion(entrada()).requisitos.map((r) => r.codigo)).not.toContain('COSTOS');
+  });
+
+  it('con todos los meses cerrados el requisito está cumplido', () => {
+    const r = evaluarLiquidacion(entrada({ costosPendientes: [] }));
+    expect(r.requisitos.find((x) => x.codigo === 'COSTOS')).toMatchObject({ cumplido: true });
+    expect(r.puedeLiquidar).toBe(true);
+  });
+
+  it('un mes sin cerrar bloquea la liquidación y dice cuál', () => {
+    const r = evaluarLiquidacion(entrada({ costosPendientes: ['2026-11'] }));
+    expect(r.puedeLiquidar).toBe(false);
+    expect(r.requisitos.find((x) => x.codigo === 'COSTOS')).toMatchObject({ cumplido: false, mensaje: expect.stringContaining('el mes 2026-11') });
+  });
+
+  it('varios meses pendientes se listan en plural', () => {
+    const r = evaluarLiquidacion(entrada({ costosPendientes: ['2026-10', '2026-11'] }));
+    expect(r.requisitos.find((x) => x.codigo === 'COSTOS')?.mensaje).toContain('los meses 2026-10, 2026-11');
+  });
+});

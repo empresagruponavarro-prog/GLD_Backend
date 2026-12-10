@@ -1,0 +1,186 @@
+[
+  {
+    "id": "column.public.almacen_documento.factura_fecha",
+    "label": "Add column \"factura_fecha\" to \"almacen_documento\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "factura_fecha",
+        "table": "almacen_documento"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"factura_fecha\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "almacen_documento",
+          "factura_fecha"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"factura_fecha\"",
+        "sql": "ALTER TABLE \"public\".\"almacen_documento\" ADD COLUMN \"factura_fecha\" date"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"factura_fecha\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "almacen_documento",
+          "factura_fecha"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.almacen_documento.factura_numero",
+    "label": "Add column \"factura_numero\" to \"almacen_documento\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "factura_numero",
+        "table": "almacen_documento"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"factura_numero\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "almacen_documento",
+          "factura_numero"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"factura_numero\"",
+        "sql": "ALTER TABLE \"public\".\"almacen_documento\" ADD COLUMN \"factura_numero\" character varying(30)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"factura_numero\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "almacen_documento",
+          "factura_numero"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.almacen_documento.guia_remision",
+    "label": "Add column \"guia_remision\" to \"almacen_documento\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "guia_remision",
+        "table": "almacen_documento"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"guia_remision\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "almacen_documento",
+          "guia_remision"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"guia_remision\"",
+        "sql": "ALTER TABLE \"public\".\"almacen_documento\" ADD COLUMN \"guia_remision\" character varying(30)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"guia_remision\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "almacen_documento",
+          "guia_remision"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "data.compras-almacen-ajustes.numerar-oc",
+    "label": "Numerar las OC registradas sin número",
+    "summary": "documentosOrigen.numero_documento y numero_oc con la serie OC; avanza almacen_correlativo",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "documentosOrigen"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "OC sin número, por orden de registro",
+        "sql": "WITH base AS (\n                SELECT \"ultimo\" FROM \"public\".\"almacen_correlativo\" WHERE \"serie\" = 'OC' FOR UPDATE\n              ), pend AS (\n                SELECT \"id\", row_number() OVER (ORDER BY \"id\") AS rn FROM \"public\".\"documentosOrigen\" WHERE \"clase_documento\" = 'ORDEN_COMPRA' AND COALESCE(\"numero_documento\", '') = '' AND COALESCE(\"numero_oc\", '') = ''\n              ), upd AS (\n                UPDATE \"public\".\"documentosOrigen\" d\n                   SET \"numero_documento\" = 'OC-' || lpad((base.\"ultimo\" + pend.rn)::text, 6, '0'),\n                       \"numero_oc\" = 'OC-' || lpad((base.\"ultimo\" + pend.rn)::text, 6, '0')\n                  FROM pend, base\n                 WHERE d.\"id\" = pend.\"id\"\n             RETURNING d.\"id\"\n              )\n              UPDATE \"public\".\"almacen_correlativo\"\n                 SET \"ultimo\" = \"ultimo\" + (SELECT count(*) FROM upd)\n               WHERE \"serie\" = 'OC'",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "ninguna OC queda sin número",
+        "sql": "SELECT NOT EXISTS (SELECT 1 FROM \"public\".\"documentosOrigen\" WHERE \"clase_documento\" = 'ORDEN_COMPRA' AND COALESCE(\"numero_documento\", '') = '' AND COALESCE(\"numero_oc\", '') = '') AS \"result\"",
+        "params": []
+      }
+    ]
+  },
+  {
+    "id": "data.compras-almacen-ajustes.numerar-os",
+    "label": "Numerar las OS registradas sin número",
+    "summary": "documentosOrigen.numero_documento y numero_oc con la serie OS; avanza almacen_correlativo",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "documentosOrigen"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "OS sin número, por orden de registro",
+        "sql": "WITH base AS (\n                SELECT \"ultimo\" FROM \"public\".\"almacen_correlativo\" WHERE \"serie\" = 'OS' FOR UPDATE\n              ), pend AS (\n                SELECT \"id\", row_number() OVER (ORDER BY \"id\") AS rn FROM \"public\".\"documentosOrigen\" WHERE \"clase_documento\" = 'ORDEN_SERVICIO' AND COALESCE(\"numero_documento\", '') = '' AND COALESCE(\"numero_oc\", '') = ''\n              ), upd AS (\n                UPDATE \"public\".\"documentosOrigen\" d\n                   SET \"numero_documento\" = 'OS-' || lpad((base.\"ultimo\" + pend.rn)::text, 6, '0'),\n                       \"numero_oc\" = 'OS-' || lpad((base.\"ultimo\" + pend.rn)::text, 6, '0')\n                  FROM pend, base\n                 WHERE d.\"id\" = pend.\"id\"\n             RETURNING d.\"id\"\n              )\n              UPDATE \"public\".\"almacen_correlativo\"\n                 SET \"ultimo\" = \"ultimo\" + (SELECT count(*) FROM upd)\n               WHERE \"serie\" = 'OS'",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "ninguna OS queda sin número",
+        "sql": "SELECT NOT EXISTS (SELECT 1 FROM \"public\".\"documentosOrigen\" WHERE \"clase_documento\" = 'ORDEN_SERVICIO' AND COALESCE(\"numero_documento\", '') = '' AND COALESCE(\"numero_oc\", '') = '') AS \"result\"",
+        "params": []
+      }
+    ]
+  }
+]

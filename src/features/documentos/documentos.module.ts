@@ -6,12 +6,14 @@ import { AdministracionController } from './administracion/administracion.contro
 import { AdministracionHandler } from './administracion/administracion.handler.js';
 import { DocumentosOrigenController } from './documentos-origen/documentos-origen.controller.js';
 import { DocumentosOrigenHandler } from './documentos-origen/documentos-origen.handler.js';
+import { RepartoCcController } from './documentos-origen/reparto-cc.controller.js';
+import { RepartoCcHandler } from './documentos-origen/reparto-cc.handler.js';
 import { ReversionesProcuraController } from './reversiones-procura/reversiones-procura.controller.js';
 import { ReversionesProcuraHandler } from './reversiones-procura/reversiones-procura.handler.js';
 
 @Module({
   imports: [PrismaModule, AlmacenModule, RequerimientosModule],
-  controllers: [DocumentosOrigenController, AdministracionController, ReversionesProcuraController],
-  providers: [DocumentosOrigenHandler, AdministracionHandler, ReversionesProcuraHandler],
+  controllers: [DocumentosOrigenController, RepartoCcController, AdministracionController, ReversionesProcuraController],
+  providers: [DocumentosOrigenHandler, RepartoCcHandler, AdministracionHandler, ReversionesProcuraHandler],
 })
 export class DocumentosModule {}
