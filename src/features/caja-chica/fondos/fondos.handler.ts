@@ -93,6 +93,7 @@ export interface ResponsableDto {
 export interface EmpresaDto {
   id: number;
   nombre: string;
+  ruc: string | null;
 }
 
 const SPEC_FONDO = {
@@ -160,7 +161,7 @@ export class FondosHandler {
   /** Empresas del grupo, para indicar a cuál pertenece el fondo. */
   async empresas(): Promise<EmpresaDto[]> {
     const q = sqlTag(this.sql);
-    return q.rows<EmpresaDto>({ id: I, nombre: T })`SELECT id_empresa AS id, razon_social::text AS nombre FROM empresas WHERE razon_social IS NOT NULL ORDER BY razon_social`;
+    return q.rows<EmpresaDto>({ id: I, nombre: T, ruc: TN })`SELECT id_empresa AS id, razon_social::text AS nombre, ruc::text AS ruc FROM empresas WHERE razon_social IS NOT NULL ORDER BY razon_social`;
   }
 
   async crear(dto: CreateFondoDto, user?: AuthUser): Promise<FondoDto> {
