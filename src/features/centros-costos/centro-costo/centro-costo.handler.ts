@@ -1,11 +1,12 @@
 import { BadRequestException, ConflictException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { pageParams, toPaginated, type Paginated } from '../../../platform/db/pagination.js';
 import { DB, type Database } from '../../../prisma/prisma.module.js';
-import { codigoYTiendaDelCc, readDateOnly } from '../../operaciones-obra/shared/obra-shared.js';
+import { codigoYTiendaDelCc, hoyLima, readDateOnly } from '../../operaciones-obra/shared/obra-shared.js';
 import { ESTADO_CERRADO, ESTADO_POR_LIQUIDAR } from '../../operaciones-obra/liquidacion/liquidacion.js';
 import { sincronizarPlanosRequeridos } from '../../operaciones-obra/planos-requeridos/planos-requeridos.js';
 import { exigirEjecucionCompleta } from '../../operaciones-obra/shared/avance-obra.js';
 import { exigirPlazoEditable, semanasPorPlazo } from '../../operaciones-obra/shared/plazo-obra.js';
+import { registrarEvento } from '../../operaciones-obra/shared/control-avance/registrar-evento.js';
 import { exigirPeriodoValido } from '../../proyectos-catalogos/periodo-fiscal/validar-periodo.js';
 import { pgErrorCode } from '../../../platform/db/pg-errors.js';
 import { toDecimalString, toVarchar, type Varchar255, type Varchar50 } from '../../../platform/db/varchar-helpers.js';
@@ -55,14 +56,16 @@ export class CentroCostoHandler {
 
   /** Todas las filas del listado, con empresa, cliente, estado y monto de presupuesto resueltos. */
   private async listarFilas(): Promise<CentroCostoResponseDto[]> {
-    const [rows, empresas, principales, pptos, detalleFases] = await Promise.all([
+    const [rows, empresas, principales, pptos, detalleFases, tiposObra] = await Promise.all([
       this.db.orm.public.CentroCostos.orderBy((c) => c.id.desc()).all(),
       this.db.orm.public.Empresas.all(),
       this.db.orm.public.centro_costos_principal.all(),
       this.db.orm.public.ppto_Principal.all(),
       this.db.orm.public.ppto_DetalleFases.all(),
+      this.db.orm.public.tipo_obra.all(),
     ]);
 
+    const tipoObraPorId = new Map(tiposObra.map((t) => [t.id, t.nombre]));
     const empresasById = new Map(empresas.map((e) => [e.id_empresa, e.razon_social]));
     const principalesByRowId = new Map(principales.map((p) => [p.id, p]));
 
@@ -144,6 +147,9 @@ export class CentroCostoHandler {
           FechaIncio: r.fecha_inicio,
           FechaFinProg: r.fecha_fin_prog,
           FechaFinReal: r.fecha_fin_real,
+          FechaCreacion: r.fecha_creacion,
+          id_tipo_obra: r.id_tipo_obra ?? null,
+          TipoObra: r.id_tipo_obra != null ? tipoObraPorId.get(r.id_tipo_obra) ?? null : null,
         };
       });
   }
@@ -179,6 +185,7 @@ export class CentroCostoHandler {
     ]);
 
     if (!row) throw new NotFoundException(`Centro de costo ${id} no encontrado`);
+    const tipoObra = row.id_tipo_obra != null ? await this.db.orm.public.tipo_obra.first({ id: row.id_tipo_obra }) : null;
     const fasesDe = (codigo: unknown) =>
       fases.filter((f) => f.IdPresupuesto === codigo).reduce((acc, f) => acc + (Number(f.CostoDirecto) || 0), 0);
     const totalPptoCd = pptos.reduce((acc, p) => acc + montoDePresupuesto(presupuestoParaCc(p, p.IdPresupuesto ? fasesDe(p.IdPresupuesto) : 0)), 0);
@@ -207,11 +214,15 @@ export class CentroCostoHandler {
       FechaIncio: row.fecha_inicio,
       FechaFinProg: row.fecha_fin_prog,
       FechaFinReal: row.fecha_fin_real,
+      FechaCreacion: row.fecha_creacion,
+      id_tipo_obra: row.id_tipo_obra ?? null,
+      TipoObra: tipoObra?.nombre ?? null,
     };
   }
 
   async create(dto: CreateCentroCostoDto): Promise<CentroCostoResponseDto> {
     if (dto.id_tipo_proyecto != null) await this.validarTipoProyecto(dto.id_tipo_proyecto);
+    await this.validarTipoObra(dto.id_tipo_obra);
     await exigirPeriodoValido(this.db.orm.public, dto.periodo, dto.FechaIncio);
     const created = await this.db.orm.public.CentroCostos.create({
       periodo: dto.periodo,
@@ -219,6 +230,8 @@ export class CentroCostoHandler {
       id_centro_costos_principal: dto.id_centro_costos_principal,
       centro_costo: toVarchar(dto.CentroCosto),
       estado: toVarchar<50>(dto.Estado ?? 'ABIERTO'),
+      fecha_creacion: hoyLima(),
+      id_tipo_obra: dto.id_tipo_obra,
       fecha_inicio: toDateString(dto.FechaIncio),
       fecha_fin_prog: toDateString(dto.FechaFinProg),
       fecha_fin_real: toDateString(dto.FechaFinReal),
@@ -246,10 +259,13 @@ export class CentroCostoHandler {
       CodCliente: created.cod_cliente,
       PresupuestoEstado: created.presupuesto_estado,
       PresupuestoMonto: created.presupuesto_monto != null ? String(created.presupuesto_monto) : null,
+      FechaIncio: created.fecha_inicio,
+      FechaCreacion: created.fecha_creacion,
+      id_tipo_obra: created.id_tipo_obra ?? null,
     };
   }
 
-  async update(id: number, dto: UpdateCentroCostoDto): Promise<CentroCostoResponseDto> {
+  async update(id: number, dto: UpdateCentroCostoDto, usuario: string | null = null): Promise<CentroCostoResponseDto> {
     const current = await this.db.orm.public.CentroCostos.first({ id });
     if (!current) throw new NotFoundException(`Centro de costo ${id} no encontrado`);
     const data: {
@@ -270,6 +286,7 @@ export class CentroCostoHandler {
       id_empresa?: number;
       id_anexo?: number;
       id_tipo_proyecto?: number | null;
+      id_tipo_obra?: number;
     } = {};
 
     if (dto.periodo !== undefined) data.periodo = dto.periodo;
@@ -289,6 +306,10 @@ export class CentroCostoHandler {
     if (dto.OCFile !== undefined) data.oc_file = toVarchar(dto.OCFile);
     if (dto.id_empresa !== undefined) data.id_empresa = dto.id_empresa;
     if (dto.id_anexo !== undefined) data.id_anexo = dto.id_anexo;
+    if (dto.id_tipo_obra != null && dto.id_tipo_obra !== current.id_tipo_obra) {
+      await this.validarTipoObra(dto.id_tipo_obra);
+      data.id_tipo_obra = dto.id_tipo_obra;
+    }
     // Tipo de proyecto (GRP S-08): al cambiarlo se copia su lista de planos a la obra, sin perder los checks ya hechos.
     const cambiaTipo = dto.id_tipo_proyecto !== undefined && (dto.id_tipo_proyecto ?? null) !== (current.id_tipo_proyecto ?? null);
     if (cambiaTipo) {
@@ -326,7 +347,24 @@ export class CentroCostoHandler {
       await exigirPeriodoValido(this.db.orm.public, data.periodo ?? current.periodo, data.fecha_inicio ?? inicioActual);
     }
 
-    const row = await this.db.orm.public.CentroCostos.where({ id }).update(data);
+    // Plan 19 (RN-05): el cambio de plazo de una obra queda en su historial, en la misma transacción.
+    const registraPlazo = cambiaPlazo && (await this.esObra(id, current.id_tipo_proyecto ?? null));
+    const row = registraPlazo
+      ? await this.db.transaction(async (tx) => {
+          const actualizado = await tx.orm.public.CentroCostos.where({ id }).update(data);
+          if (actualizado) {
+            await registrarEvento(tx.orm.public, {
+              idCentroCosto: id,
+              tipo: 'PLAZO',
+              titulo: 'Plazo de la obra modificado',
+              antes: `${inicioActual ?? '—'} → ${finActual ?? '—'}`,
+              despues: `${data.fecha_inicio?.slice(0, 10) ?? inicioActual ?? '—'} → ${data.fecha_fin_prog?.slice(0, 10) ?? finActual ?? '—'}`,
+              usuario,
+            });
+          }
+          return actualizado;
+        })
+      : await this.db.orm.public.CentroCostos.where({ id }).update(data);
     if (!row) throw new NotFoundException(`Centro de costo ${id} no encontrado`);
     if (cambiaTipo) await sincronizarPlanosRequeridos(this.db.orm.public, id, row.id_tipo_proyecto ?? null);
     // Antes de iniciar la obra, las semanas de la ficha siguen al plazo (S-02): inicio y fin mandan hasta que se edite la ficha.
@@ -355,6 +393,9 @@ export class CentroCostoHandler {
       CodCliente: row.cod_cliente,
       PresupuestoEstado: row.presupuesto_estado,
       PresupuestoMonto: row.presupuesto_monto != null ? String(row.presupuesto_monto) : null,
+      FechaIncio: row.fecha_inicio,
+      FechaCreacion: row.fecha_creacion,
+      id_tipo_obra: row.id_tipo_obra ?? null,
     };
   }
 
@@ -369,6 +410,12 @@ export class CentroCostoHandler {
   private async validarTipoProyecto(idTipoProyecto: number): Promise<void> {
     const tipo = await this.db.orm.public.tipo_proyecto.first({ id: idTipoProyecto });
     if (!tipo || !tipo.activo) throw new BadRequestException(`El tipo de proyecto ${idTipoProyecto} no existe o está inactivo`);
+  }
+
+  /** 400 si el tipo de obra no existe o está inactivo. */
+  private async validarTipoObra(idTipoObra: number): Promise<void> {
+    const tipo = await this.db.orm.public.tipo_obra.first({ id: idTipoObra });
+    if (!tipo || !tipo.activo) throw new BadRequestException(`El tipo de obra ${idTipoObra} no existe o está inactivo`);
   }
 
   async remove(id: number): Promise<{ deleted: boolean; id: number }> {
@@ -542,6 +589,9 @@ function matchesFilters(row: CentroCostoResponseDto, query: ListCentroCostoQuery
       (row.Empresa ?? '').toLowerCase().includes(emp.toLowerCase()) ||
       (row.id_empresa != null && String(row.id_empresa) === emp);
     if (!empMatches) return false;
+  }
+  if (query.id_tipo_obra && query.id_tipo_obra.trim() && query.id_tipo_obra.toUpperCase() !== 'TODOS') {
+    if (row.id_tipo_obra !== Number(query.id_tipo_obra)) return false;
   }
   if (periodo && periodo.trim() && periodo.toUpperCase() !== 'TODOS') {
     if (row.periodo !== Number(periodo.trim())) return false;

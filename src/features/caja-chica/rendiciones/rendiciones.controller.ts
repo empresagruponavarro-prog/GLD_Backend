@@ -8,9 +8,13 @@ import { RendicionesHandler } from './rendiciones.handler.js';
 
 /**
  * Rendiciones de caja chica. Armar y enviar = «crear» (quien tiene el fondo); observar y aprobar = «aprobar» (Administración);
- * anular = «anular». Al aprobar nace el documento CCH: Tesorería lo programa y lo paga en su circuito y, al pagarse, el fondo se repone.
+ * anular = «anular». Al aprobar nace un documento CCH por empresa: Tesorería los programa y los paga en su circuito y, al pagarse todos, el fondo se repone.
  */
 @ApiTags('caja chica / rendiciones')
+/**
+ * Armar, enviar, observar y aprobar solo piden «ver» en el guard: el handler exige el permiso del módulo o, en el fondo fijo, ser su
+ * responsable (armar y enviar) o el jefe de proyecto de la obra (observar y aprobar).
+ */
 @Controller('caja-chica/rendiciones')
 @Modulo('caja-chica')
 export class RendicionesController {
@@ -29,6 +33,7 @@ export class RendicionesController {
     return this.handler.detalle(id);
   }
 
+  @Accion('ver')
   @Post()
   @ApiOperation({ summary: 'Armar una rendición con los gastos sin rendir del rango de fechas' })
   @ApiConflictResponse({ description: 'No hay gastos sin rendir en el rango o el fondo está cerrado' })
@@ -36,6 +41,7 @@ export class RendicionesController {
     return this.handler.crear(dto, user);
   }
 
+  @Accion('ver')
   @Post(':id/enviar')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Enviar la rendición a revisión (también reenviar una observada)' })
@@ -43,7 +49,7 @@ export class RendicionesController {
     return this.handler.cambiar(id, 'enviar', user);
   }
 
-  @Accion('aprobar')
+  @Accion('ver')
   @Post(':id/observar')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Devolver la rendición con una observación' })
@@ -52,6 +58,14 @@ export class RendicionesController {
   }
 
   @Accion('aprobar')
+  @Post(':id/revisar')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Administración recibe y verifica las boletas (paso previo a aprobar)' })
+  revisar(@Param('id', ParseIntPipe) id: number, @CurrentUser() user?: AuthUser) {
+    return this.handler.revisar(id, user);
+  }
+
+  @Accion('ver')
   @Post(':id/aprobar')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Aprobar la rendición: queda lista para que Tesorería la pague' })

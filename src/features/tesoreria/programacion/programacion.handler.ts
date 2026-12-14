@@ -42,6 +42,9 @@ export interface ProgramacionRow {
   id_valorizacion: number | null;
   cuota_tipo: string | null;
   cuota_numero: number | null;
+  /** Plan 19: empresa que debe pagar el documento (los CCH de caja chica). */
+  id_empresa: number | null;
+  empresa: string | null;
 }
 
 const PROG_SPEC = {
@@ -66,6 +69,8 @@ const PROG_SPEC = {
   id_valorizacion: IN,
   cuota_tipo: TN,
   cuota_numero: IN,
+  id_empresa: IN,
+  empresa: TN,
 } as const;
 
 /** Saldo que todavia se puede programar de un concepto del documento (descontando pagado y programado). */
@@ -310,13 +315,14 @@ export class ProgramacionHandler {
              o.moneda_id::text AS moneda_id, o.moneda_simbolo::text AS moneda_simbolo, g.concepto::text AS concepto,
              g.fecha_programada::text AS fecha_programada, g.urgente, g.monto::text AS monto, g.medio_pago::text AS medio_pago,
              g.id_cuenta, c.nombre::text AS cuenta, g.cuenta_destino::text AS cuenta_destino, g.estado::text AS estado, g.observaciones,
-             g.id_valorizacion, v.tipo::text AS cuota_tipo, v.numero AS cuota_numero
+             g.id_valorizacion, v.tipo::text AS cuota_tipo, v.numero AS cuota_numero, o.id_empresa, e.razon_social::text AS empresa
         FROM pago_programado g
         LEFT JOIN valorizacion v ON v.id = g.id_valorizacion
         JOIN "documentosOrigen" o ON o.id = g.id_documento_origen
         LEFT JOIN anexos a ON a.id = o.id_anexo
         LEFT JOIN "CentroCostos" cc ON cc.id = o.id_centro_costo
         LEFT JOIN cuenta_tesoreria c ON c.id = g.id_cuenta
+        LEFT JOIN empresas e ON e.id_empresa = o.id_empresa
        WHERE (${lista}::text = '' OR g.id = ANY(string_to_array(${lista}::text, ',')::int[]))
          AND g.fecha_programada >= ${desde}::date AND g.fecha_programada <= ${hasta}::date
          AND (${estado}::text = '' OR g.estado = ${estado}::text)

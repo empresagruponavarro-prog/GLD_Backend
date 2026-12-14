@@ -120,12 +120,28 @@
       "model": "caja_fondo_ajuste",
       "namespace": "public"
     },
+    "caja_fondo_devolucion": {
+      "model": "caja_fondo_devolucion",
+      "namespace": "public"
+    },
     "caja_gasto": {
       "model": "caja_gasto",
       "namespace": "public"
     },
+    "caja_gasto_archivo": {
+      "model": "caja_gasto_archivo",
+      "namespace": "public"
+    },
+    "caja_parametro": {
+      "model": "caja_parametro",
+      "namespace": "public"
+    },
     "caja_rendicion": {
       "model": "caja_rendicion",
+      "namespace": "public"
+    },
+    "caja_rendicion_documento": {
+      "model": "caja_rendicion_documento",
       "namespace": "public"
     },
     "categoria": {
@@ -162,6 +178,10 @@
     },
     "cotizacion_detalle": {
       "model": "cotizacion_detalle",
+      "namespace": "public"
+    },
+    "cotizacion_detalle_archivo": {
+      "model": "cotizacion_detalle_archivo",
       "namespace": "public"
     },
     "cuenta_tesoreria": {
@@ -508,6 +528,10 @@
       "model": "tipo_categoria",
       "namespace": "public"
     },
+    "tipo_obra": {
+      "model": "tipo_obra",
+      "namespace": "public"
+    },
     "tipo_plano": {
       "model": "tipo_plano",
       "namespace": "public"
@@ -627,6 +651,19 @@
               }
             ]
           },
+          "caja_concepto_ajuste": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "MONTO",
+                "value": "MONTO"
+              },
+              {
+                "name": "TOPE",
+                "value": "TOPE"
+              }
+            ]
+          },
           "caja_estado_fondo": {
             "codecId": "pg/text@1",
             "members": [
@@ -666,6 +703,73 @@
               {
                 "name": "ANULADA",
                 "value": "ANULADA"
+              }
+            ]
+          },
+          "caja_medio_pago": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "EFECTIVO",
+                "value": "EFECTIVO"
+              },
+              {
+                "name": "YAPE",
+                "value": "YAPE"
+              },
+              {
+                "name": "PLIN",
+                "value": "PLIN"
+              },
+              {
+                "name": "TARJETA",
+                "value": "TARJETA"
+              },
+              {
+                "name": "TRANSFERENCIA",
+                "value": "TRANSFERENCIA"
+              }
+            ]
+          },
+          "caja_tipo_comprobante": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "FACTURA",
+                "value": "FACTURA"
+              },
+              {
+                "name": "BOLETA",
+                "value": "BOLETA"
+              },
+              {
+                "name": "TICKET",
+                "value": "TICKET"
+              },
+              {
+                "name": "RECIBO_HONORARIOS",
+                "value": "RECIBO_HONORARIOS"
+              },
+              {
+                "name": "SIN_COMPROBANTE",
+                "value": "SIN_COMPROBANTE"
+              }
+            ]
+          },
+          "caja_tipo_fondo": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "CAJA_CHICA",
+                "value": "CAJA_CHICA"
+              },
+              {
+                "name": "FONDO_FIJO",
+                "value": "FONDO_FIJO"
+              },
+              {
+                "name": "REEMBOLSO",
+                "value": "REEMBOLSO"
               }
             ]
           },
@@ -1344,6 +1448,19 @@
               }
             ]
           },
+          "tipo_archivo_cotizacion": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "FOTO",
+                "value": "FOTO"
+              },
+              {
+                "name": "FICHA",
+                "value": "FICHA"
+              }
+            ]
+          },
           "tipo_cuenta_tesoreria": {
             "codecId": "pg/text@1",
             "members": [
@@ -1399,6 +1516,10 @@
               {
                 "name": "SOBRECARGA",
                 "value": "SOBRECARGA"
+              },
+              {
+                "name": "FONDO_FIJO",
+                "value": "FONDO_FIJO"
               }
             ]
           },
@@ -3480,6 +3601,13 @@
                   }
                 }
               },
+              "fecha_creacion": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              },
               "fecha_fin_prog": {
                 "nullable": true,
                 "type": {
@@ -3530,6 +3658,13 @@
                 }
               },
               "id_empresa": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_tipo_obra": {
                 "nullable": true,
                 "type": {
                   "codecId": "pg/int4@1",
@@ -4015,6 +4150,21 @@
                   "namespace": "public"
                 }
               },
+              "tipoObra": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_tipo_obra"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "tipo_obra",
+                  "namespace": "public"
+                }
+              },
               "tipoProyecto": {
                 "cardinality": "N:1",
                 "on": {
@@ -4042,6 +4192,9 @@
                 "estado": {
                   "column": "estado"
                 },
+                "fecha_creacion": {
+                  "column": "fecha_creacion"
+                },
                 "fecha_fin_prog": {
                   "column": "fecha_fin_prog"
                 },
@@ -4065,6 +4218,9 @@
                 },
                 "id_empresa": {
                   "column": "id_empresa"
+                },
+                "id_tipo_obra": {
+                  "column": "id_tipo_obra"
                 },
                 "id_tipo_proyecto": {
                   "column": "id_tipo_proyecto"
@@ -7896,6 +8052,13 @@
                   "kind": "scalar"
                 }
               },
+              "id_empresa": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
               "id_fase": {
                 "nullable": true,
                 "type": {
@@ -8378,6 +8541,9 @@
                 },
                 "id_cotizacion": {
                   "column": "id_cotizacion"
+                },
+                "id_empresa": {
+                  "column": "id_empresa"
                 },
                 "id_fase": {
                   "column": "id_fase"
@@ -12062,6 +12228,16 @@
                   "kind": "scalar"
                 }
               },
+              "emergencia_motivo": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 300
+                  }
+                }
+              },
               "empresa": {
                 "nullable": false,
                 "type": {
@@ -12099,6 +12275,20 @@
                   "kind": "scalar"
                 }
               },
+              "id_centro_costo": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_empresa": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
               "id_trabajador": {
                 "nullable": false,
                 "type": {
@@ -12122,6 +12312,26 @@
                     "length": 255
                   }
                 }
+              },
+              "tipo": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "caja_tipo_fondo",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "tope_gasto": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar"
+                }
               }
             },
             "relations": {
@@ -12137,6 +12347,21 @@
                 },
                 "to": {
                   "model": "caja_fondo_ajuste",
+                  "namespace": "public"
+                }
+              },
+              "devoluciones": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_fondo"
+                  ]
+                },
+                "to": {
+                  "model": "caja_fondo_devolucion",
                   "namespace": "public"
                 }
               },
@@ -12176,6 +12401,9 @@
                 "created_at": {
                   "column": "created_at"
                 },
+                "emergencia_motivo": {
+                  "column": "emergencia_motivo"
+                },
                 "empresa": {
                   "column": "empresa"
                 },
@@ -12188,6 +12416,12 @@
                 "id": {
                   "column": "id"
                 },
+                "id_centro_costo": {
+                  "column": "id_centro_costo"
+                },
+                "id_empresa": {
+                  "column": "id_empresa"
+                },
                 "id_trabajador": {
                   "column": "id_trabajador"
                 },
@@ -12196,6 +12430,12 @@
                 },
                 "registrado_por": {
                   "column": "registrado_por"
+                },
+                "tipo": {
+                  "column": "tipo"
+                },
+                "tope_gasto": {
+                  "column": "tope_gasto"
                 }
               },
               "namespaceId": "public",
@@ -12204,6 +12444,19 @@
           },
           "caja_fondo_ajuste": {
             "fields": {
+              "concepto": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "caja_concepto_ajuste",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
               "created_at": {
                 "nullable": false,
                 "type": {
@@ -12279,6 +12532,9 @@
             },
             "storage": {
               "fields": {
+                "concepto": {
+                  "column": "concepto"
+                },
                 "created_at": {
                   "column": "created_at"
                 },
@@ -12305,6 +12561,109 @@
               "table": "caja_fondo_ajuste"
             }
           },
+          "caja_fondo_devolucion": {
+            "fields": {
+              "created_at": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "kind": "scalar"
+                }
+              },
+              "fecha": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_fondo": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "monto": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar"
+                }
+              },
+              "nro_operacion": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 40
+                  }
+                }
+              },
+              "registrado_por": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 255
+                  }
+                }
+              }
+            },
+            "relations": {
+              "fondo": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_fondo"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "caja_fondo",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "created_at": {
+                  "column": "created_at"
+                },
+                "fecha": {
+                  "column": "fecha"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "id_fondo": {
+                  "column": "id_fondo"
+                },
+                "monto": {
+                  "column": "monto"
+                },
+                "nro_operacion": {
+                  "column": "nro_operacion"
+                },
+                "registrado_por": {
+                  "column": "registrado_por"
+                }
+              },
+              "namespaceId": "public",
+              "table": "caja_fondo_devolucion"
+            }
+          },
           "caja_gasto": {
             "fields": {
               "adjunto_nombre": {
@@ -12315,6 +12674,13 @@
                   "typeParams": {
                     "length": 200
                   }
+                }
+              },
+              "base": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar"
                 }
               },
               "comprobante": {
@@ -12354,6 +12720,23 @@
                   }
                 }
               },
+              "destino_movilidad": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 160
+                  }
+                }
+              },
+              "es_movilidad": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
               "fecha": {
                 "nullable": false,
                 "type": {
@@ -12375,8 +12758,29 @@
                   "kind": "scalar"
                 }
               },
+              "id_empresa": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
               "id_fondo": {
                 "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_obra_incidencia": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_proveedor": {
+                "nullable": true,
                 "type": {
                   "codecId": "pg/int4@1",
                   "kind": "scalar"
@@ -12389,11 +12793,41 @@
                   "kind": "scalar"
                 }
               },
+              "igv": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar"
+                }
+              },
+              "medio_pago": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "caja_medio_pago",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
               "monto": {
                 "nullable": false,
                 "type": {
                   "codecId": "pg/numeric@1",
                   "kind": "scalar"
+                }
+              },
+              "motivo_movilidad": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 300
+                  }
                 }
               },
               "nota": {
@@ -12403,6 +12837,46 @@
                   "kind": "scalar",
                   "typeParams": {
                     "length": 300
+                  }
+                }
+              },
+              "nro_operacion": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 40
+                  }
+                }
+              },
+              "origen": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 160
+                  }
+                }
+              },
+              "proveedor_nombre": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 160
+                  }
+                }
+              },
+              "proveedor_ruc": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 11
                   }
                 }
               },
@@ -12422,9 +12896,47 @@
                   "codecId": "pg/bool@1",
                   "kind": "scalar"
                 }
+              },
+              "sin_evidencia_nota": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 300
+                  }
+                }
+              },
+              "tipo_comprobante": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "caja_tipo_comprobante",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
               }
             },
             "relations": {
+              "archivos": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_gasto"
+                  ]
+                },
+                "to": {
+                  "model": "caja_gasto_archivo",
+                  "namespace": "public"
+                }
+              },
               "fondo": {
                 "cardinality": "N:1",
                 "on": {
@@ -12461,6 +12973,9 @@
                 "adjunto_nombre": {
                   "column": "adjunto_nombre"
                 },
+                "base": {
+                  "column": "base"
+                },
                 "comprobante": {
                   "column": "comprobante"
                 },
@@ -12473,6 +12988,12 @@
                 "destino": {
                   "column": "destino"
                 },
+                "destino_movilidad": {
+                  "column": "destino_movilidad"
+                },
+                "es_movilidad": {
+                  "column": "es_movilidad"
+                },
                 "fecha": {
                   "column": "fecha"
                 },
@@ -12482,27 +13003,206 @@
                 "id_centro_costo": {
                   "column": "id_centro_costo"
                 },
+                "id_empresa": {
+                  "column": "id_empresa"
+                },
                 "id_fondo": {
                   "column": "id_fondo"
+                },
+                "id_obra_incidencia": {
+                  "column": "id_obra_incidencia"
+                },
+                "id_proveedor": {
+                  "column": "id_proveedor"
                 },
                 "id_rendicion": {
                   "column": "id_rendicion"
                 },
+                "igv": {
+                  "column": "igv"
+                },
+                "medio_pago": {
+                  "column": "medio_pago"
+                },
                 "monto": {
                   "column": "monto"
                 },
+                "motivo_movilidad": {
+                  "column": "motivo_movilidad"
+                },
                 "nota": {
                   "column": "nota"
+                },
+                "nro_operacion": {
+                  "column": "nro_operacion"
+                },
+                "origen": {
+                  "column": "origen"
+                },
+                "proveedor_nombre": {
+                  "column": "proveedor_nombre"
+                },
+                "proveedor_ruc": {
+                  "column": "proveedor_ruc"
                 },
                 "registrado_por": {
                   "column": "registrado_por"
                 },
                 "repuesto": {
                   "column": "repuesto"
+                },
+                "sin_evidencia_nota": {
+                  "column": "sin_evidencia_nota"
+                },
+                "tipo_comprobante": {
+                  "column": "tipo_comprobante"
                 }
               },
               "namespaceId": "public",
               "table": "caja_gasto"
+            }
+          },
+          "caja_gasto_archivo": {
+            "fields": {
+              "archivo_url": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 400
+                  }
+                }
+              },
+              "bytes": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "created_at": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_gasto": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "nombre": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 200
+                  }
+                }
+              },
+              "registrado_por": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 255
+                  }
+                }
+              }
+            },
+            "relations": {
+              "gasto": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_gasto"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "caja_gasto",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "archivo_url": {
+                  "column": "archivo_url"
+                },
+                "bytes": {
+                  "column": "bytes"
+                },
+                "created_at": {
+                  "column": "created_at"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "id_gasto": {
+                  "column": "id_gasto"
+                },
+                "nombre": {
+                  "column": "nombre"
+                },
+                "registrado_por": {
+                  "column": "registrado_por"
+                }
+              },
+              "namespaceId": "public",
+              "table": "caja_gasto_archivo"
+            }
+          },
+          "caja_parametro": {
+            "fields": {
+              "clave": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 60
+                  }
+                }
+              },
+              "valor": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 120
+                  }
+                }
+              }
+            },
+            "relations": {},
+            "storage": {
+              "fields": {
+                "clave": {
+                  "column": "clave"
+                },
+                "valor": {
+                  "column": "valor"
+                }
+              },
+              "namespaceId": "public",
+              "table": "caja_parametro"
             }
           },
           "caja_rendicion": {
@@ -12599,6 +13299,23 @@
                   "kind": "scalar"
                 }
               },
+              "id_solicitado_por": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "motivo": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 200
+                  }
+                }
+              },
               "numero": {
                 "nullable": false,
                 "type": {
@@ -12636,6 +13353,23 @@
                   }
                 }
               },
+              "revisado_en": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "kind": "scalar"
+                }
+              },
+              "revisado_por": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 255
+                  }
+                }
+              },
               "total": {
                 "nullable": false,
                 "type": {
@@ -12645,6 +13379,21 @@
               }
             },
             "relations": {
+              "documentos": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_rendicion"
+                  ]
+                },
+                "to": {
+                  "model": "caja_rendicion_documento",
+                  "namespace": "public"
+                }
+              },
               "fondo": {
                 "cardinality": "N:1",
                 "on": {
@@ -12711,6 +13460,12 @@
                 "id_fondo": {
                   "column": "id_fondo"
                 },
+                "id_solicitado_por": {
+                  "column": "id_solicitado_por"
+                },
+                "motivo": {
+                  "column": "motivo"
+                },
                 "numero": {
                   "column": "numero"
                 },
@@ -12723,12 +13478,108 @@
                 "pagado_por": {
                   "column": "pagado_por"
                 },
+                "revisado_en": {
+                  "column": "revisado_en"
+                },
+                "revisado_por": {
+                  "column": "revisado_por"
+                },
                 "total": {
                   "column": "total"
                 }
               },
               "namespaceId": "public",
               "table": "caja_rendicion"
+            }
+          },
+          "caja_rendicion_documento": {
+            "fields": {
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_documento_origen": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_empresa": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_rendicion": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "monto": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar"
+                }
+              },
+              "numero_documento": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 20
+                  }
+                }
+              }
+            },
+            "relations": {
+              "rendicion": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_rendicion"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "caja_rendicion",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "id": {
+                  "column": "id"
+                },
+                "id_documento_origen": {
+                  "column": "id_documento_origen"
+                },
+                "id_empresa": {
+                  "column": "id_empresa"
+                },
+                "id_rendicion": {
+                  "column": "id_rendicion"
+                },
+                "monto": {
+                  "column": "monto"
+                },
+                "numero_documento": {
+                  "column": "numero_documento"
+                }
+              },
+              "namespaceId": "public",
+              "table": "caja_rendicion_documento"
             }
           },
           "categoria": {
@@ -13748,6 +14599,13 @@
                   "kind": "scalar"
                 }
               },
+              "especificaciones": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "id": {
                 "nullable": false,
                 "type": {
@@ -13802,6 +14660,21 @@
               }
             },
             "relations": {
+              "archivos": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_cotizacion_detalle"
+                  ]
+                },
+                "to": {
+                  "model": "cotizacion_detalle_archivo",
+                  "namespace": "public"
+                }
+              },
               "cotizacion": {
                 "cardinality": "N:1",
                 "on": {
@@ -13841,6 +14714,9 @@
                 "cotiza": {
                   "column": "cotiza"
                 },
+                "especificaciones": {
+                  "column": "especificaciones"
+                },
                 "id": {
                   "column": "id"
                 },
@@ -13865,6 +14741,128 @@
               },
               "namespaceId": "public",
               "table": "cotizacion_detalle"
+            }
+          },
+          "cotizacion_detalle_archivo": {
+            "fields": {
+              "archivo_url": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 400
+                  }
+                }
+              },
+              "bytes": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "created_at": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_cotizacion_detalle": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "nombre": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 200
+                  }
+                }
+              },
+              "registrado_por": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 255
+                  }
+                }
+              },
+              "tipo": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "tipo_archivo_cotizacion",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              }
+            },
+            "relations": {
+              "detalle": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_cotizacion_detalle"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "cotizacion_detalle",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "archivo_url": {
+                  "column": "archivo_url"
+                },
+                "bytes": {
+                  "column": "bytes"
+                },
+                "created_at": {
+                  "column": "created_at"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "id_cotizacion_detalle": {
+                  "column": "id_cotizacion_detalle"
+                },
+                "nombre": {
+                  "column": "nombre"
+                },
+                "registrado_por": {
+                  "column": "registrado_por"
+                },
+                "tipo": {
+                  "column": "tipo"
+                }
+              },
+              "namespaceId": "public",
+              "table": "cotizacion_detalle_archivo"
             }
           },
           "cuenta_tesoreria": {
@@ -24915,6 +25913,76 @@
               "table": "tipo_categoria"
             }
           },
+          "tipo_obra": {
+            "fields": {
+              "activo": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "nombre": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 80
+                  }
+                }
+              },
+              "orden": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "centrosCosto": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_tipo_obra"
+                  ]
+                },
+                "to": {
+                  "model": "CentroCostos",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "activo": {
+                  "column": "activo"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "nombre": {
+                  "column": "nombre"
+                },
+                "orden": {
+                  "column": "orden"
+                }
+              },
+              "namespaceId": "public",
+              "table": "tipo_obra"
+            }
+          },
           "tipo_plano": {
             "fields": {
               "activo": {
@@ -26513,6 +27581,15 @@
                     "length": 50
                   }
                 },
+                "fecha_creacion": {
+                  "codecId": "pg/date-string@1",
+                  "default": {
+                    "expression": "CURRENT_DATE",
+                    "kind": "function"
+                  },
+                  "nativeType": "date",
+                  "nullable": false
+                },
                 "fecha_fin_prog": {
                   "codecId": "pg/date-string@1",
                   "nativeType": "date",
@@ -26553,6 +27630,11 @@
                   "nullable": true
                 },
                 "id_empresa": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                },
+                "id_tipo_obra": {
                   "codecId": "pg/int4@1",
                   "nativeType": "int4",
                   "nullable": true
@@ -26680,6 +27762,23 @@
                     "namespaceId": "public",
                     "tableName": "tipo_proyecto"
                   }
+                },
+                {
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "id_tipo_obra"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "CentroCostos"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "tipo_obra"
+                  }
                 }
               ],
               "indexes": [
@@ -26705,6 +27804,14 @@
                   ],
                   "name": "CentroCostos_id_empresa_idx_328936e2",
                   "prefix": "CentroCostos_id_empresa_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "id_tipo_obra"
+                  ],
+                  "name": "CentroCostos_id_tipo_obra_idx_ef2464b9",
+                  "prefix": "CentroCostos_id_tipo_obra_idx",
                   "unique": false
                 },
                 {
@@ -29959,6 +31066,11 @@
                   "expression": "\"estado\" IN ('ABIERTO', 'CERRADO')",
                   "name": "caja_fondo_estado_check_f65d2af0",
                   "prefix": "caja_fondo_estado_check"
+                },
+                {
+                  "expression": "\"tipo\" IN ('CAJA_CHICA', 'FONDO_FIJO', 'REEMBOLSO')",
+                  "name": "caja_fondo_tipo_check_171cca8a",
+                  "prefix": "caja_fondo_tipo_check"
                 }
               ],
               "columns": {
@@ -29970,6 +31082,14 @@
                   },
                   "nativeType": "timestamptz",
                   "nullable": false
+                },
+                "emergencia_motivo": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 300
+                  }
                 },
                 "empresa": {
                   "codecId": "sql/varchar@1",
@@ -30008,6 +31128,16 @@
                   "nativeType": "int4",
                   "nullable": false
                 },
+                "id_centro_costo": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                },
+                "id_empresa": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                },
                 "id_trabajador": {
                   "codecId": "pg/int4@1",
                   "nativeType": "int4",
@@ -30025,10 +31155,38 @@
                   "typeParams": {
                     "length": 255
                   }
+                },
+                "tipo": {
+                  "codecId": "pg/text@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": "CAJA_CHICA"
+                  },
+                  "nativeType": "text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "caja_tipo_fondo",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "tope_gasto": {
+                  "codecId": "pg/numeric@1",
+                  "nativeType": "numeric",
+                  "nullable": true
                 }
               },
               "foreignKeys": [],
               "indexes": [
+                {
+                  "columns": [
+                    "id_centro_costo"
+                  ],
+                  "name": "caja_fondo_id_centro_costo_idx_8c84570b",
+                  "prefix": "caja_fondo_id_centro_costo_idx",
+                  "unique": false
+                },
                 {
                   "columns": [
                     "id_trabajador"
@@ -30046,7 +31204,29 @@
               "uniques": []
             },
             "caja_fondo_ajuste": {
+              "checks": [
+                {
+                  "expression": "\"concepto\" IN ('MONTO', 'TOPE')",
+                  "name": "caja_fondo_ajuste_concepto_check_cc597fa7",
+                  "prefix": "caja_fondo_ajuste_concepto_check"
+                }
+              ],
               "columns": {
+                "concepto": {
+                  "codecId": "pg/text@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": "MONTO"
+                  },
+                  "nativeType": "text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "caja_concepto_ajuste",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
                 "created_at": {
                   "codecId": "pg/timestamptz-temporal@1",
                   "default": {
@@ -30133,7 +31313,104 @@
               },
               "uniques": []
             },
+            "caja_fondo_devolucion": {
+              "columns": {
+                "created_at": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "fecha": {
+                  "codecId": "pg/date-string@1",
+                  "nativeType": "date",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "id_fondo": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "monto": {
+                  "codecId": "pg/numeric@1",
+                  "nativeType": "numeric",
+                  "nullable": false
+                },
+                "nro_operacion": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 40
+                  }
+                },
+                "registrado_por": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 255
+                  }
+                }
+              },
+              "foreignKeys": [
+                {
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "id_fondo"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "caja_fondo_devolucion"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "caja_fondo"
+                  }
+                }
+              ],
+              "indexes": [],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "id_fondo"
+                  ]
+                }
+              ]
+            },
             "caja_gasto": {
+              "checks": [
+                {
+                  "expression": "\"medio_pago\" IN ('EFECTIVO', 'YAPE', 'PLIN', 'TARJETA', 'TRANSFERENCIA')",
+                  "name": "caja_gasto_medio_pago_check_07afcc34",
+                  "prefix": "caja_gasto_medio_pago_check"
+                },
+                {
+                  "expression": "\"tipo_comprobante\" IN ('FACTURA', 'BOLETA', 'TICKET', 'RECIBO_HONORARIOS', 'SIN_COMPROBANTE')",
+                  "name": "caja_gasto_tipo_comprobante_check_de257474",
+                  "prefix": "caja_gasto_tipo_comprobante_check"
+                }
+              ],
               "columns": {
                 "adjunto_nombre": {
                   "codecId": "sql/varchar@1",
@@ -30142,6 +31419,11 @@
                   "typeParams": {
                     "length": 200
                   }
+                },
+                "base": {
+                  "codecId": "pg/numeric@1",
+                  "nativeType": "numeric",
+                  "nullable": true
                 },
                 "comprobante": {
                   "codecId": "sql/varchar@1",
@@ -30176,6 +31458,23 @@
                     "length": 160
                   }
                 },
+                "destino_movilidad": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 160
+                  }
+                },
+                "es_movilidad": {
+                  "codecId": "pg/bool@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nativeType": "bool",
+                  "nullable": false
+                },
                 "fecha": {
                   "codecId": "pg/date-string@1",
                   "nativeType": "date",
@@ -30195,20 +31494,59 @@
                   "nativeType": "int4",
                   "nullable": true
                 },
+                "id_empresa": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                },
                 "id_fondo": {
                   "codecId": "pg/int4@1",
                   "nativeType": "int4",
                   "nullable": false
+                },
+                "id_obra_incidencia": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                },
+                "id_proveedor": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
                 },
                 "id_rendicion": {
                   "codecId": "pg/int4@1",
                   "nativeType": "int4",
                   "nullable": true
                 },
+                "igv": {
+                  "codecId": "pg/numeric@1",
+                  "nativeType": "numeric",
+                  "nullable": true
+                },
+                "medio_pago": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "caja_medio_pago",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
                 "monto": {
                   "codecId": "pg/numeric@1",
                   "nativeType": "numeric",
                   "nullable": false
+                },
+                "motivo_movilidad": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 300
+                  }
                 },
                 "nota": {
                   "codecId": "sql/varchar@1",
@@ -30216,6 +31554,38 @@
                   "nullable": true,
                   "typeParams": {
                     "length": 300
+                  }
+                },
+                "nro_operacion": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 40
+                  }
+                },
+                "origen": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 160
+                  }
+                },
+                "proveedor_nombre": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 160
+                  }
+                },
+                "proveedor_ruc": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 11
                   }
                 },
                 "registrado_por": {
@@ -30234,6 +31604,25 @@
                   },
                   "nativeType": "bool",
                   "nullable": false
+                },
+                "sin_evidencia_nota": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 300
+                  }
+                },
+                "tipo_comprobante": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "caja_tipo_comprobante",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
                 }
               },
               "foreignKeys": [
@@ -30301,6 +31690,125 @@
               "primaryKey": {
                 "columns": [
                   "id"
+                ]
+              },
+              "uniques": []
+            },
+            "caja_gasto_archivo": {
+              "columns": {
+                "archivo_url": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 400
+                  }
+                },
+                "bytes": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "created_at": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "id_gasto": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "nombre": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 200
+                  }
+                },
+                "registrado_por": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 255
+                  }
+                }
+              },
+              "foreignKeys": [
+                {
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "id_gasto"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "caja_gasto_archivo"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "caja_gasto"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "id_gasto"
+                  ],
+                  "name": "caja_gasto_archivo_id_gasto_idx_49186d3a",
+                  "prefix": "caja_gasto_archivo_id_gasto_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
+            "caja_parametro": {
+              "columns": {
+                "clave": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 60
+                  }
+                },
+                "valor": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 120
+                  }
+                }
+              },
+              "foreignKeys": [],
+              "indexes": [],
+              "primaryKey": {
+                "columns": [
+                  "clave"
                 ]
               },
               "uniques": []
@@ -30396,6 +31904,19 @@
                   "nativeType": "int4",
                   "nullable": false
                 },
+                "id_solicitado_por": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                },
+                "motivo": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 200
+                  }
+                },
                 "numero": {
                   "codecId": "sql/varchar@1",
                   "nativeType": "character varying",
@@ -30418,6 +31939,19 @@
                   "nullable": true
                 },
                 "pagado_por": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 255
+                  }
+                },
+                "revisado_en": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "nativeType": "timestamptz",
+                  "nullable": true
+                },
+                "revisado_por": {
                   "codecId": "sql/varchar@1",
                   "nativeType": "character varying",
                   "nullable": true,
@@ -30473,6 +32007,88 @@
                 {
                   "columns": [
                     "numero"
+                  ]
+                }
+              ]
+            },
+            "caja_rendicion_documento": {
+              "columns": {
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "id_documento_origen": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "id_empresa": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                },
+                "id_rendicion": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "monto": {
+                  "codecId": "pg/numeric@1",
+                  "nativeType": "numeric",
+                  "nullable": false
+                },
+                "numero_documento": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 20
+                  }
+                }
+              },
+              "foreignKeys": [
+                {
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "id_rendicion"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "caja_rendicion_documento"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "caja_rendicion"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "id_rendicion"
+                  ],
+                  "name": "caja_rendicion_documento_id_rendicion_idx_c4f14894",
+                  "prefix": "caja_rendicion_documento_id_rendicion_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "id_documento_origen"
                   ]
                 }
               ]
@@ -31745,6 +33361,11 @@
                   "nativeType": "bool",
                   "nullable": false
                 },
+                "especificaciones": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
                 "id": {
                   "codecId": "pg/int4@1",
                   "default": {
@@ -31855,6 +33476,115 @@
                   ]
                 }
               ]
+            },
+            "cotizacion_detalle_archivo": {
+              "checks": [
+                {
+                  "expression": "\"tipo\" IN ('FOTO', 'FICHA')",
+                  "name": "cotizacion_detalle_archivo_tipo_check_e145a818",
+                  "prefix": "cotizacion_detalle_archivo_tipo_check"
+                }
+              ],
+              "columns": {
+                "archivo_url": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 400
+                  }
+                },
+                "bytes": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "created_at": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "id_cotizacion_detalle": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "nombre": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 200
+                  }
+                },
+                "registrado_por": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 255
+                  }
+                },
+                "tipo": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "tipo_archivo_cotizacion",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                }
+              },
+              "foreignKeys": [
+                {
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "id_cotizacion_detalle"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "cotizacion_detalle_archivo"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "cotizacion_detalle"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "id_cotizacion_detalle"
+                  ],
+                  "name": "cotizacion_detalle_archivo_id_cotizacion_detalle_idx_10494e5e",
+                  "prefix": "cotizacion_detalle_archivo_id_cotizacion_detalle_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
             },
             "cuenta_tesoreria": {
               "checks": [
@@ -33662,6 +35392,11 @@
                   "nullable": true
                 },
                 "id_cotizacion": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                },
+                "id_empresa": {
                   "codecId": "pg/int4@1",
                   "nativeType": "int4",
                   "nullable": true
@@ -36648,8 +38383,8 @@
             "obra_evento": {
               "checks": [
                 {
-                  "expression": "\"tipo\" IN ('ALTA', 'ESTADO', 'AVANCE', 'PLAZO', 'EQUIPO', 'REPROGRAMACION', 'SITUACION', 'VENCIDO', 'SOBRECARGA')",
-                  "name": "obra_evento_tipo_check_c24c3323",
+                  "expression": "\"tipo\" IN ('ALTA', 'ESTADO', 'AVANCE', 'PLAZO', 'EQUIPO', 'REPROGRAMACION', 'SITUACION', 'VENCIDO', 'SOBRECARGA', 'FONDO_FIJO')",
+                  "name": "obra_evento_tipo_check_96091a67",
                   "prefix": "obra_evento_tipo_check"
                 }
               ],
@@ -44085,6 +45820,59 @@
                 }
               ]
             },
+            "tipo_obra": {
+              "columns": {
+                "activo": {
+                  "codecId": "pg/bool@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": true
+                  },
+                  "nativeType": "bool",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "nombre": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 80
+                  }
+                },
+                "orden": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [],
+              "indexes": [],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "nombre"
+                  ]
+                }
+              ]
+            },
             "tipo_plano": {
               "columns": {
                 "activo": {
@@ -45747,6 +47535,13 @@
                 "ANULAR"
               ]
             },
+            "caja_concepto_ajuste": {
+              "kind": "valueSet",
+              "values": [
+                "MONTO",
+                "TOPE"
+              ]
+            },
             "caja_estado_fondo": {
               "kind": "valueSet",
               "values": [
@@ -45763,6 +47558,34 @@
                 "APROBADA",
                 "PAGADA",
                 "ANULADA"
+              ]
+            },
+            "caja_medio_pago": {
+              "kind": "valueSet",
+              "values": [
+                "EFECTIVO",
+                "YAPE",
+                "PLIN",
+                "TARJETA",
+                "TRANSFERENCIA"
+              ]
+            },
+            "caja_tipo_comprobante": {
+              "kind": "valueSet",
+              "values": [
+                "FACTURA",
+                "BOLETA",
+                "TICKET",
+                "RECIBO_HONORARIOS",
+                "SIN_COMPROBANTE"
+              ]
+            },
+            "caja_tipo_fondo": {
+              "kind": "valueSet",
+              "values": [
+                "CAJA_CHICA",
+                "FONDO_FIJO",
+                "REEMBOLSO"
               ]
             },
             "clase_documento_origen": {
@@ -46050,6 +47873,13 @@
                 "PPTO_ADJUDICACION"
               ]
             },
+            "tipo_archivo_cotizacion": {
+              "kind": "valueSet",
+              "values": [
+                "FOTO",
+                "FICHA"
+              ]
+            },
             "tipo_cuenta_tesoreria": {
               "kind": "valueSet",
               "values": [
@@ -46069,7 +47899,8 @@
                 "REPROGRAMACION",
                 "SITUACION",
                 "VENCIDO",
-                "SOBRECARGA"
+                "SOBRECARGA",
+                "FONDO_FIJO"
               ]
             },
             "tipo_item": {
@@ -46112,7 +47943,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "c428f7ef2513df5914043df8394bc0917865eab0a1a8dbf20b830893e11d3f66"
+    "storageHash": "53a84c9653b3be8def7670b5d1974ce461e3268977a8571eb1ba84cdc8a61649"
   },
   "capabilities": {
     "postgres": {

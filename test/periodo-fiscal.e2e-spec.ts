@@ -15,6 +15,7 @@ describe('Periodo fiscal en centros de costo y presupuestos (e2e)', () => {
   let db: pg.Client;
   const api = () => apiConSesion(app);
   let idCc = 0;
+  let idTipoObra = 0;
 
   beforeAll(async () => {
     db = new pg.Client({ connectionString: process.env['DATABASE_URL'] });
@@ -24,6 +25,7 @@ describe('Periodo fiscal en centros de costo y presupuestos (e2e)', () => {
     app = moduleRef.createNestApplication();
     app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
     await app.init();
+    idTipoObra = (await db.query(`select id from tipo_obra where nombre = 'OBRA'`)).rows[0].id;
   });
 
   afterAll(async () => {
@@ -37,7 +39,7 @@ describe('Periodo fiscal en centros de costo y presupuestos (e2e)', () => {
     await app?.close();
   });
 
-  const nuevoCc = (extra: Record<string, unknown>) => api().post('/centros-costos').send({ CentroCosto: 'E2E-PER-A', CodCliente: 'E2E-PER', Estado: 'ABIERTO', periodo: 2026, FechaIncio: '2026-05-01', ...extra });
+  const nuevoCc = (extra: Record<string, unknown>) => api().post('/centros-costos').send({ CentroCosto: 'E2E-PER-A', CodCliente: 'E2E-PER', Estado: 'ABIERTO', periodo: 2026, FechaIncio: '2026-05-01', id_tipo_obra: idTipoObra, ...extra });
 
   it('rechaza un periodo que no está activo', async () => {
     const res = await nuevoCc({ periodo: 2019, FechaIncio: '2019-03-01' }).expect(400);

@@ -97,3 +97,13 @@ describe('evaluarLiquidacion: costos de Gerencia (plan 18, RN-15)', () => {
     expect(r.requisitos.find((x) => x.codigo === 'COSTOS')?.mensaje).toContain('los meses 2026-10, 2026-11');
   });
 });
+
+describe('requisito del fondo fijo (plan 19, RN-29)', () => {
+  it('sin el dato no se evalúa; con fondos abiertos no se puede liquidar', () => {
+    expect(evaluarLiquidacion(entrada()).requisitos.map((r) => r.codigo)).not.toContain('FONDO_FIJO');
+    expect(evaluarLiquidacion(entrada({ fondosFijosAbiertos: [] })).requisitos.find((r) => r.codigo === 'FONDO_FIJO')).toMatchObject({ cumplido: true });
+    const r = evaluarLiquidacion(entrada({ fondosFijosAbiertos: ['ANA RESIDENTE'] }));
+    expect(r.requisitos.find((x) => x.codigo === 'FONDO_FIJO')).toMatchObject({ cumplido: false });
+    expect(r.puedeLiquidar).toBe(false);
+  });
+});

@@ -1,0 +1,991 @@
+[
+  {
+    "id": "table.caja_gasto_archivo",
+    "label": "Create table \"caja_gasto_archivo\"",
+    "summary": "Creates table \"caja_gasto_archivo\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "caja_gasto_archivo"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"caja_gasto_archivo\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"caja_gasto_archivo\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"caja_gasto_archivo\"",
+        "sql": "CREATE TABLE \"public\".\"caja_gasto_archivo\" (\n  \"archivo_url\" character varying(400) NOT NULL,\n  \"bytes\" int4 NOT NULL,\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"id_gasto\" int4 NOT NULL,\n  \"nombre\" character varying(200) NOT NULL,\n  \"registrado_por\" character varying(255),\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"caja_gasto_archivo\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"caja_gasto_archivo\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.caja_parametro",
+    "label": "Create table \"caja_parametro\"",
+    "summary": "Creates table \"caja_parametro\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "caja_parametro"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"caja_parametro\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"caja_parametro\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"caja_parametro\"",
+        "sql": "CREATE TABLE \"public\".\"caja_parametro\" (\n  \"clave\" character varying(60) NOT NULL,\n  \"valor\" character varying(120) NOT NULL,\n  PRIMARY KEY (\"clave\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"caja_parametro\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"caja_parametro\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.caja_fondo.id_empresa",
+    "label": "Add column \"id_empresa\" to \"caja_fondo\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "id_empresa",
+        "table": "caja_fondo"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"id_empresa\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "caja_fondo",
+          "id_empresa"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"id_empresa\"",
+        "sql": "ALTER TABLE \"public\".\"caja_fondo\" ADD COLUMN \"id_empresa\" int4"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"id_empresa\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "caja_fondo",
+          "id_empresa"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.caja_gasto.base",
+    "label": "Add column \"base\" to \"caja_gasto\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "base",
+        "table": "caja_gasto"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"base\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "caja_gasto",
+          "base"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"base\"",
+        "sql": "ALTER TABLE \"public\".\"caja_gasto\" ADD COLUMN \"base\" numeric"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"base\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "caja_gasto",
+          "base"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.caja_gasto.destino_movilidad",
+    "label": "Add column \"destino_movilidad\" to \"caja_gasto\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "destino_movilidad",
+        "table": "caja_gasto"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"destino_movilidad\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "caja_gasto",
+          "destino_movilidad"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"destino_movilidad\"",
+        "sql": "ALTER TABLE \"public\".\"caja_gasto\" ADD COLUMN \"destino_movilidad\" character varying(160)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"destino_movilidad\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "caja_gasto",
+          "destino_movilidad"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.caja_gasto.es_movilidad",
+    "label": "Add column \"es_movilidad\" to \"caja_gasto\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "es_movilidad",
+        "table": "caja_gasto"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"es_movilidad\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "caja_gasto",
+          "es_movilidad"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"es_movilidad\"",
+        "sql": "ALTER TABLE \"public\".\"caja_gasto\" ADD COLUMN \"es_movilidad\" bool DEFAULT false NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"es_movilidad\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "caja_gasto",
+          "es_movilidad"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.caja_gasto.id_empresa",
+    "label": "Add column \"id_empresa\" to \"caja_gasto\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "id_empresa",
+        "table": "caja_gasto"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"id_empresa\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "caja_gasto",
+          "id_empresa"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"id_empresa\"",
+        "sql": "ALTER TABLE \"public\".\"caja_gasto\" ADD COLUMN \"id_empresa\" int4"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"id_empresa\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "caja_gasto",
+          "id_empresa"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.caja_gasto.id_proveedor",
+    "label": "Add column \"id_proveedor\" to \"caja_gasto\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "id_proveedor",
+        "table": "caja_gasto"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"id_proveedor\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "caja_gasto",
+          "id_proveedor"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"id_proveedor\"",
+        "sql": "ALTER TABLE \"public\".\"caja_gasto\" ADD COLUMN \"id_proveedor\" int4"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"id_proveedor\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "caja_gasto",
+          "id_proveedor"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.caja_gasto.igv",
+    "label": "Add column \"igv\" to \"caja_gasto\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "igv",
+        "table": "caja_gasto"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"igv\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "caja_gasto",
+          "igv"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"igv\"",
+        "sql": "ALTER TABLE \"public\".\"caja_gasto\" ADD COLUMN \"igv\" numeric"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"igv\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "caja_gasto",
+          "igv"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.caja_gasto.medio_pago",
+    "label": "Add column \"medio_pago\" to \"caja_gasto\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "medio_pago",
+        "table": "caja_gasto"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"medio_pago\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "caja_gasto",
+          "medio_pago"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"medio_pago\"",
+        "sql": "ALTER TABLE \"public\".\"caja_gasto\" ADD COLUMN \"medio_pago\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"medio_pago\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "caja_gasto",
+          "medio_pago"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.caja_gasto.motivo_movilidad",
+    "label": "Add column \"motivo_movilidad\" to \"caja_gasto\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "motivo_movilidad",
+        "table": "caja_gasto"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"motivo_movilidad\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "caja_gasto",
+          "motivo_movilidad"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"motivo_movilidad\"",
+        "sql": "ALTER TABLE \"public\".\"caja_gasto\" ADD COLUMN \"motivo_movilidad\" character varying(300)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"motivo_movilidad\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "caja_gasto",
+          "motivo_movilidad"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.caja_gasto.nro_operacion",
+    "label": "Add column \"nro_operacion\" to \"caja_gasto\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "nro_operacion",
+        "table": "caja_gasto"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"nro_operacion\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "caja_gasto",
+          "nro_operacion"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"nro_operacion\"",
+        "sql": "ALTER TABLE \"public\".\"caja_gasto\" ADD COLUMN \"nro_operacion\" character varying(40)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"nro_operacion\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "caja_gasto",
+          "nro_operacion"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.caja_gasto.origen",
+    "label": "Add column \"origen\" to \"caja_gasto\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "origen",
+        "table": "caja_gasto"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"origen\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "caja_gasto",
+          "origen"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"origen\"",
+        "sql": "ALTER TABLE \"public\".\"caja_gasto\" ADD COLUMN \"origen\" character varying(160)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"origen\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "caja_gasto",
+          "origen"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.caja_gasto.proveedor_nombre",
+    "label": "Add column \"proveedor_nombre\" to \"caja_gasto\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "proveedor_nombre",
+        "table": "caja_gasto"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"proveedor_nombre\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "caja_gasto",
+          "proveedor_nombre"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"proveedor_nombre\"",
+        "sql": "ALTER TABLE \"public\".\"caja_gasto\" ADD COLUMN \"proveedor_nombre\" character varying(160)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"proveedor_nombre\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "caja_gasto",
+          "proveedor_nombre"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.caja_gasto.proveedor_ruc",
+    "label": "Add column \"proveedor_ruc\" to \"caja_gasto\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "proveedor_ruc",
+        "table": "caja_gasto"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"proveedor_ruc\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "caja_gasto",
+          "proveedor_ruc"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"proveedor_ruc\"",
+        "sql": "ALTER TABLE \"public\".\"caja_gasto\" ADD COLUMN \"proveedor_ruc\" character varying(11)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"proveedor_ruc\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "caja_gasto",
+          "proveedor_ruc"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.caja_gasto.sin_evidencia_nota",
+    "label": "Add column \"sin_evidencia_nota\" to \"caja_gasto\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "sin_evidencia_nota",
+        "table": "caja_gasto"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"sin_evidencia_nota\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "caja_gasto",
+          "sin_evidencia_nota"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"sin_evidencia_nota\"",
+        "sql": "ALTER TABLE \"public\".\"caja_gasto\" ADD COLUMN \"sin_evidencia_nota\" character varying(300)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"sin_evidencia_nota\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "caja_gasto",
+          "sin_evidencia_nota"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.caja_gasto.tipo_comprobante",
+    "label": "Add column \"tipo_comprobante\" to \"caja_gasto\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "tipo_comprobante",
+        "table": "caja_gasto"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"tipo_comprobante\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "caja_gasto",
+          "tipo_comprobante"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"tipo_comprobante\"",
+        "sql": "ALTER TABLE \"public\".\"caja_gasto\" ADD COLUMN \"tipo_comprobante\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"tipo_comprobante\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "caja_gasto",
+          "tipo_comprobante"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.caja_gasto.caja_gasto_medio_pago_check_07afcc34",
+    "label": "Add check constraint \"caja_gasto_medio_pago_check_07afcc34\" on \"caja_gasto\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "caja_gasto_medio_pago_check_07afcc34",
+        "table": "caja_gasto"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"caja_gasto_medio_pago_check_07afcc34\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "caja_gasto_medio_pago_check_07afcc34",
+          "public",
+          "\"public\".\"caja_gasto\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"caja_gasto_medio_pago_check_07afcc34\"",
+        "sql": "ALTER TABLE \"public\".\"caja_gasto\" ADD CONSTRAINT \"caja_gasto_medio_pago_check_07afcc34\" CHECK (\"medio_pago\" IN ('EFECTIVO', 'YAPE', 'PLIN', 'TARJETA', 'TRANSFERENCIA'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"caja_gasto_medio_pago_check_07afcc34\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "caja_gasto_medio_pago_check_07afcc34",
+          "public",
+          "\"public\".\"caja_gasto\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.caja_gasto.caja_gasto_tipo_comprobante_check_de257474",
+    "label": "Add check constraint \"caja_gasto_tipo_comprobante_check_de257474\" on \"caja_gasto\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "caja_gasto_tipo_comprobante_check_de257474",
+        "table": "caja_gasto"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"caja_gasto_tipo_comprobante_check_de257474\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "caja_gasto_tipo_comprobante_check_de257474",
+          "public",
+          "\"public\".\"caja_gasto\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"caja_gasto_tipo_comprobante_check_de257474\"",
+        "sql": "ALTER TABLE \"public\".\"caja_gasto\" ADD CONSTRAINT \"caja_gasto_tipo_comprobante_check_de257474\" CHECK (\"tipo_comprobante\" IN ('FACTURA', 'BOLETA', 'TICKET', 'RECIBO_HONORARIOS', 'SIN_COMPROBANTE'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"caja_gasto_tipo_comprobante_check_de257474\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "caja_gasto_tipo_comprobante_check_de257474",
+          "public",
+          "\"public\".\"caja_gasto\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.caja_gasto_archivo.caja_gasto_archivo_id_gasto_idx_49186d3a",
+    "label": "Create index \"caja_gasto_archivo_id_gasto_idx_49186d3a\" on \"caja_gasto_archivo\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "caja_gasto_archivo_id_gasto_idx_49186d3a",
+        "table": "caja_gasto_archivo"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"caja_gasto_archivo_id_gasto_idx_49186d3a\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"caja_gasto_archivo_id_gasto_idx_49186d3a\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"caja_gasto_archivo_id_gasto_idx_49186d3a\"",
+        "sql": "CREATE INDEX \"caja_gasto_archivo_id_gasto_idx_49186d3a\" ON \"public\".\"caja_gasto_archivo\" (\"id_gasto\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"caja_gasto_archivo_id_gasto_idx_49186d3a\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"caja_gasto_archivo_id_gasto_idx_49186d3a\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.caja_gasto_archivo.caja_gasto_archivo_id_gasto_fkey",
+    "label": "Add foreign key \"caja_gasto_archivo_id_gasto_fkey\" on \"caja_gasto_archivo\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "caja_gasto_archivo_id_gasto_fkey",
+        "table": "caja_gasto_archivo"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"caja_gasto_archivo_id_gasto_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "caja_gasto_archivo_id_gasto_fkey",
+          "public",
+          "\"public\".\"caja_gasto_archivo\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"caja_gasto_archivo_id_gasto_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"caja_gasto_archivo\"\nADD CONSTRAINT \"caja_gasto_archivo_id_gasto_fkey\"\nFOREIGN KEY (\"id_gasto\")\nREFERENCES \"public\".\"caja_gasto\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"caja_gasto_archivo_id_gasto_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "caja_gasto_archivo_id_gasto_fkey",
+          "public",
+          "\"public\".\"caja_gasto_archivo\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "data.caja-gasto-ampliado.parametros",
+    "label": "Sembrar los parámetros de caja chica",
+    "summary": "Sembrar los parámetros de caja chica",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "caja_parametro"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "Sembrar los parámetros de caja chica",
+        "sql": "INSERT INTO \"public\".\"caja_parametro\" (\"clave\", \"valor\") SELECT p.\"clave\", p.\"valor\" FROM (VALUES ('FONDO_FIJO_MONTO', '300'), ('FONDO_FIJO_TOPE_GASTO', '100'), ('MOVILIDAD_TOPE_DIARIO', ''), ('FORMATO_CODIGO', ''), ('FORMATO_VERSION', '')) AS p(\"clave\", \"valor\") ON CONFLICT (\"clave\") DO NOTHING",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "Sembrar los parámetros de caja chica",
+        "sql": "SELECT NOT EXISTS (SELECT 1 FROM (VALUES ('FONDO_FIJO_MONTO', '300'), ('FONDO_FIJO_TOPE_GASTO', '100'), ('MOVILIDAD_TOPE_DIARIO', ''), ('FORMATO_CODIGO', ''), ('FORMATO_VERSION', '')) AS p(\"clave\", \"valor\") WHERE NOT EXISTS (SELECT 1 FROM \"public\".\"caja_parametro\" x WHERE x.\"clave\" = p.\"clave\")) AS \"result\"",
+        "params": []
+      }
+    ]
+  },
+  {
+    "id": "data.caja-gasto-ampliado.empresa-fondo",
+    "label": "Ligar cada fondo con su empresa del grupo",
+    "summary": "Ligar cada fondo con su empresa del grupo",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "caja_fondo"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "Ligar cada fondo con su empresa del grupo",
+        "sql": "UPDATE \"public\".\"caja_fondo\" f SET \"id_empresa\" = e.\"id_empresa\" FROM \"public\".\"empresas\" e WHERE f.\"id_empresa\" IS NULL AND UPPER(TRIM(e.\"razon_social\")) = UPPER(TRIM(f.\"empresa\"))",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "Ligar cada fondo con su empresa del grupo",
+        "sql": "SELECT NOT EXISTS (SELECT 1 FROM \"public\".\"caja_fondo\" f JOIN \"public\".\"empresas\" e ON UPPER(TRIM(e.\"razon_social\")) = UPPER(TRIM(f.\"empresa\")) WHERE f.\"id_empresa\" IS NULL) AS \"result\"",
+        "params": []
+      }
+    ]
+  },
+  {
+    "id": "data.caja-gasto-ampliado.empresa-gasto",
+    "label": "Poner la empresa de cada gasto",
+    "summary": "Poner la empresa de cada gasto",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "caja_gasto"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "Poner la empresa de cada gasto",
+        "sql": "UPDATE \"public\".\"caja_gasto\" g SET \"id_empresa\" = COALESCE(\n  (SELECT c.\"id_empresa\" FROM \"public\".\"CentroCostos\" c WHERE c.\"id\" = g.\"id_centro_costo\"),\n  (SELECT f.\"id_empresa\" FROM \"public\".\"caja_fondo\" f WHERE f.\"id\" = g.\"id_fondo\")\n) WHERE g.\"id_empresa\" IS NULL",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "Poner la empresa de cada gasto",
+        "sql": "SELECT NOT EXISTS (SELECT 1 FROM \"public\".\"caja_gasto\" g WHERE g.\"id_empresa\" IS NULL AND COALESCE(\n  (SELECT c.\"id_empresa\" FROM \"public\".\"CentroCostos\" c WHERE c.\"id\" = g.\"id_centro_costo\"),\n  (SELECT f.\"id_empresa\" FROM \"public\".\"caja_fondo\" f WHERE f.\"id\" = g.\"id_fondo\")\n) IS NOT NULL) AS \"result\"",
+        "params": []
+      }
+    ]
+  },
+  {
+    "id": "data.caja-gasto-ampliado.sin-comprobante",
+    "label": "Marcar como «sin comprobante» los gastos anteriores que no tienen número",
+    "summary": "Marcar como «sin comprobante» los gastos anteriores que no tienen número",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "caja_gasto"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "Marcar como «sin comprobante» los gastos anteriores que no tienen número",
+        "sql": "UPDATE \"public\".\"caja_gasto\" SET \"tipo_comprobante\" = 'SIN_COMPROBANTE' WHERE \"tipo_comprobante\" IS NULL AND COALESCE(TRIM(\"comprobante\"), '') = ''",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "Marcar como «sin comprobante» los gastos anteriores que no tienen número",
+        "sql": "SELECT NOT EXISTS (SELECT 1 FROM \"public\".\"caja_gasto\" WHERE \"tipo_comprobante\" IS NULL AND COALESCE(TRIM(\"comprobante\"), '') = '') AS \"result\"",
+        "params": []
+      }
+    ]
+  }
+]

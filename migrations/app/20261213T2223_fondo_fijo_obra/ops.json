@@ -1,0 +1,558 @@
+[
+  {
+    "id": "dropCheckConstraint.obra_evento.obra_evento_tipo_check_c24c3323",
+    "label": "Drop check constraint \"obra_evento_tipo_check_c24c3323\" on \"obra_evento\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "obra_evento_tipo_check_c24c3323",
+        "table": "obra_evento"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"obra_evento_tipo_check_c24c3323\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_evento_tipo_check_c24c3323",
+          "public",
+          "\"public\".\"obra_evento\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"obra_evento_tipo_check_c24c3323\"",
+        "sql": "ALTER TABLE \"public\".\"obra_evento\" DROP CONSTRAINT \"obra_evento_tipo_check_c24c3323\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"obra_evento_tipo_check_c24c3323\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_evento_tipo_check_c24c3323",
+          "public",
+          "\"public\".\"obra_evento\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.caja_fondo_devolucion",
+    "label": "Create table \"caja_fondo_devolucion\"",
+    "summary": "Creates table \"caja_fondo_devolucion\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "caja_fondo_devolucion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"caja_fondo_devolucion\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"caja_fondo_devolucion\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"caja_fondo_devolucion\"",
+        "sql": "CREATE TABLE \"public\".\"caja_fondo_devolucion\" (\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"fecha\" date NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"id_fondo\" int4 NOT NULL,\n  \"monto\" numeric NOT NULL,\n  \"nro_operacion\" character varying(40) NOT NULL,\n  \"registrado_por\" character varying(255),\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"caja_fondo_devolucion\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"caja_fondo_devolucion\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.caja_fondo.emergencia_motivo",
+    "label": "Add column \"emergencia_motivo\" to \"caja_fondo\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "emergencia_motivo",
+        "table": "caja_fondo"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"emergencia_motivo\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "caja_fondo",
+          "emergencia_motivo"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"emergencia_motivo\"",
+        "sql": "ALTER TABLE \"public\".\"caja_fondo\" ADD COLUMN \"emergencia_motivo\" character varying(300)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"emergencia_motivo\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "caja_fondo",
+          "emergencia_motivo"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.caja_fondo.id_centro_costo",
+    "label": "Add column \"id_centro_costo\" to \"caja_fondo\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "id_centro_costo",
+        "table": "caja_fondo"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"id_centro_costo\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "caja_fondo",
+          "id_centro_costo"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"id_centro_costo\"",
+        "sql": "ALTER TABLE \"public\".\"caja_fondo\" ADD COLUMN \"id_centro_costo\" int4"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"id_centro_costo\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "caja_fondo",
+          "id_centro_costo"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.caja_fondo.tope_gasto",
+    "label": "Add column \"tope_gasto\" to \"caja_fondo\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "tope_gasto",
+        "table": "caja_fondo"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"tope_gasto\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "caja_fondo",
+          "tope_gasto"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"tope_gasto\"",
+        "sql": "ALTER TABLE \"public\".\"caja_fondo\" ADD COLUMN \"tope_gasto\" numeric"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"tope_gasto\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "caja_fondo",
+          "tope_gasto"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.caja_fondo_ajuste.concepto",
+    "label": "Add column \"concepto\" to \"caja_fondo_ajuste\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "concepto",
+        "table": "caja_fondo_ajuste"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"concepto\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "caja_fondo_ajuste",
+          "concepto"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"concepto\"",
+        "sql": "ALTER TABLE \"public\".\"caja_fondo_ajuste\" ADD COLUMN \"concepto\" text DEFAULT 'MONTO' NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"concepto\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "caja_fondo_ajuste",
+          "concepto"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.caja_gasto.id_obra_incidencia",
+    "label": "Add column \"id_obra_incidencia\" to \"caja_gasto\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "id_obra_incidencia",
+        "table": "caja_gasto"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"id_obra_incidencia\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "caja_gasto",
+          "id_obra_incidencia"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"id_obra_incidencia\"",
+        "sql": "ALTER TABLE \"public\".\"caja_gasto\" ADD COLUMN \"id_obra_incidencia\" int4"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"id_obra_incidencia\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "caja_gasto",
+          "id_obra_incidencia"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.caja_fondo_ajuste.caja_fondo_ajuste_concepto_check_cc597fa7",
+    "label": "Add check constraint \"caja_fondo_ajuste_concepto_check_cc597fa7\" on \"caja_fondo_ajuste\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "caja_fondo_ajuste_concepto_check_cc597fa7",
+        "table": "caja_fondo_ajuste"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"caja_fondo_ajuste_concepto_check_cc597fa7\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "caja_fondo_ajuste_concepto_check_cc597fa7",
+          "public",
+          "\"public\".\"caja_fondo_ajuste\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"caja_fondo_ajuste_concepto_check_cc597fa7\"",
+        "sql": "ALTER TABLE \"public\".\"caja_fondo_ajuste\" ADD CONSTRAINT \"caja_fondo_ajuste_concepto_check_cc597fa7\" CHECK (\"concepto\" IN ('MONTO', 'TOPE'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"caja_fondo_ajuste_concepto_check_cc597fa7\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "caja_fondo_ajuste_concepto_check_cc597fa7",
+          "public",
+          "\"public\".\"caja_fondo_ajuste\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.caja_fondo_devolucion.caja_fondo_devolucion_id_fondo_key",
+    "label": "Add unique constraint on \"caja_fondo_devolucion\" (id_fondo)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "caja_fondo_devolucion_id_fondo_key",
+        "table": "caja_fondo_devolucion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"caja_fondo_devolucion_id_fondo_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "caja_fondo_devolucion_id_fondo_key",
+          "public",
+          "\"public\".\"caja_fondo_devolucion\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"caja_fondo_devolucion_id_fondo_key\"",
+        "sql": "ALTER TABLE \"public\".\"caja_fondo_devolucion\" ADD CONSTRAINT \"caja_fondo_devolucion_id_fondo_key\" UNIQUE (\"id_fondo\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"caja_fondo_devolucion_id_fondo_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "caja_fondo_devolucion_id_fondo_key",
+          "public",
+          "\"public\".\"caja_fondo_devolucion\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.obra_evento.obra_evento_tipo_check_96091a67",
+    "label": "Add check constraint \"obra_evento_tipo_check_96091a67\" on \"obra_evento\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "obra_evento_tipo_check_96091a67",
+        "table": "obra_evento"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"obra_evento_tipo_check_96091a67\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_evento_tipo_check_96091a67",
+          "public",
+          "\"public\".\"obra_evento\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"obra_evento_tipo_check_96091a67\"",
+        "sql": "ALTER TABLE \"public\".\"obra_evento\" ADD CONSTRAINT \"obra_evento_tipo_check_96091a67\" CHECK (\"tipo\" IN ('ALTA', 'ESTADO', 'AVANCE', 'PLAZO', 'EQUIPO', 'REPROGRAMACION', 'SITUACION', 'VENCIDO', 'SOBRECARGA', 'FONDO_FIJO'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"obra_evento_tipo_check_96091a67\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_evento_tipo_check_96091a67",
+          "public",
+          "\"public\".\"obra_evento\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.caja_fondo.caja_fondo_id_centro_costo_idx_8c84570b",
+    "label": "Create index \"caja_fondo_id_centro_costo_idx_8c84570b\" on \"caja_fondo\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "caja_fondo_id_centro_costo_idx_8c84570b",
+        "table": "caja_fondo"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"caja_fondo_id_centro_costo_idx_8c84570b\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"caja_fondo_id_centro_costo_idx_8c84570b\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"caja_fondo_id_centro_costo_idx_8c84570b\"",
+        "sql": "CREATE INDEX \"caja_fondo_id_centro_costo_idx_8c84570b\" ON \"public\".\"caja_fondo\" (\"id_centro_costo\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"caja_fondo_id_centro_costo_idx_8c84570b\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"caja_fondo_id_centro_costo_idx_8c84570b\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.caja_fondo_devolucion.caja_fondo_devolucion_id_fondo_fkey",
+    "label": "Add foreign key \"caja_fondo_devolucion_id_fondo_fkey\" on \"caja_fondo_devolucion\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "caja_fondo_devolucion_id_fondo_fkey",
+        "table": "caja_fondo_devolucion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"caja_fondo_devolucion_id_fondo_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "caja_fondo_devolucion_id_fondo_fkey",
+          "public",
+          "\"public\".\"caja_fondo_devolucion\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"caja_fondo_devolucion_id_fondo_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"caja_fondo_devolucion\"\nADD CONSTRAINT \"caja_fondo_devolucion_id_fondo_fkey\"\nFOREIGN KEY (\"id_fondo\")\nREFERENCES \"public\".\"caja_fondo\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"caja_fondo_devolucion_id_fondo_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "caja_fondo_devolucion_id_fondo_fkey",
+          "public",
+          "\"public\".\"caja_fondo_devolucion\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "data.fondo-fijo.rubro",
+    "label": "Rubro de Gerencia «Fondo fijo»",
+    "summary": "Rubro de Gerencia «Fondo fijo»",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "gerencia_rubro"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "Rubro de Gerencia «Fondo fijo»",
+        "sql": "INSERT INTO \"public\".\"gerencia_rubro\" (\"codigo\", \"nombre\", \"bloque\", \"forma\", \"activo\", \"orden\")\n   SELECT 'FONDO_FIJO', 'FONDO FIJO', 'GG_VARIABLE', 'OBRA', true, COALESCE(MAX(\"orden\"), 0) + 1 FROM \"public\".\"gerencia_rubro\"\n   ON CONFLICT (\"codigo\") DO NOTHING",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "Rubro de Gerencia «Fondo fijo»",
+        "sql": "SELECT EXISTS (SELECT 1 FROM \"public\".\"gerencia_rubro\" WHERE \"codigo\" = 'FONDO_FIJO') AS \"result\"",
+        "params": []
+      }
+    ]
+  },
+  {
+    "id": "data.fondo-fijo.regla",
+    "label": "Regla: los gastos del fondo fijo van al rubro «Fondo fijo»",
+    "summary": "Regla: los gastos del fondo fijo van al rubro «Fondo fijo»",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "gerencia_regla"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "Regla: los gastos del fondo fijo van al rubro «Fondo fijo»",
+        "sql": "INSERT INTO \"public\".\"gerencia_regla\" (\"tipo\", \"valor\", \"id_rubro\", \"activo\", \"creado_por\")\n   SELECT 'CLASE_DOCUMENTO', 'FONDO_FIJO', r.\"id\", true, 'MIGRACION' FROM \"public\".\"gerencia_rubro\" r WHERE r.\"codigo\" = 'FONDO_FIJO'\n   ON CONFLICT (\"tipo\", \"valor\") DO NOTHING",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "Regla: los gastos del fondo fijo van al rubro «Fondo fijo»",
+        "sql": "SELECT EXISTS (SELECT 1 FROM \"public\".\"gerencia_regla\" WHERE \"tipo\" = 'CLASE_DOCUMENTO' AND \"valor\" = 'FONDO_FIJO') AS \"result\"",
+        "params": []
+      }
+    ]
+  }
+]

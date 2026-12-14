@@ -10,6 +10,7 @@ import { DeductivosController } from './deductivos/deductivos.controller.js';
 import { DeductivosHandler } from './deductivos/deductivos.handler.js';
 import { PlanPagosController } from './plan-pagos/plan-pagos.controller.js';
 import { PlanPagosHandler } from './plan-pagos/plan-pagos.handler.js';
+import { ResumenContratoHandler } from './resumen/resumen.handler.js';
 import { ValorizacionController } from './valorizacion/valorizacion.controller.js';
 import { ValorizacionHandler } from './valorizacion/valorizacion.handler.js';
 
@@ -20,6 +21,6 @@ import { ValorizacionHandler } from './valorizacion/valorizacion.handler.js';
 @Module({
   imports: [PrismaModule, AlmacenModule],
   controllers: [ContratosController, ValorizacionController, DeductivosController, ValorizacionesAdministracionController, PlanPagosController],
-  providers: [ContratosHandler, ValorizacionHandler, DeductivosHandler, CondicionesHandler, ConsultaValorizacionesHandler, PlanPagosHandler],
+  providers: [ContratosHandler, ValorizacionHandler, DeductivosHandler, CondicionesHandler, ConsultaValorizacionesHandler, PlanPagosHandler, ResumenContratoHandler],
 })
 export class ValorizacionesModule {}

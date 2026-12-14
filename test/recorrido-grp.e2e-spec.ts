@@ -206,7 +206,7 @@ describe('Recorrido GRP: del presupuesto a la liquidación (e2e)', () => {
 
       const res = await api()
         .post('/centros-costos')
-        .send({ CentroCosto: 'e2e-rec-obra', CodCliente: 'e2e-rec', periodo: 2026, FechaIncio: inicio, FechaFinProg: fin, Estado: 'ABIERTO', id_anexo: cliente, id_tipo_proyecto: tipoProyecto })
+        .send({ CentroCosto: 'e2e-rec-obra', CodCliente: 'e2e-rec', periodo: 2026, FechaIncio: inicio, FechaFinProg: fin, Estado: 'ABIERTO', id_anexo: cliente, id_tipo_proyecto: tipoProyecto, id_tipo_obra: (await db.query(`select id from tipo_obra where nombre = 'OBRA'`)).rows[0].id })
         .expect(201);
       cc = res.body.id;
       expect(res.body.CentroCosto).toBe('E2E-REC-OBRA'); // mayúsculas

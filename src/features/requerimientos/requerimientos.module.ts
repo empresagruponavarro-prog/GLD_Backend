@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { PrismaModule } from '../../prisma/prisma.module.js';
 import { AlmacenModule } from '../almacen/almacen.module.js';
+import { ArchivosCotizacionController } from './cotizaciones/archivos-cotizacion.controller.js';
+import { ArchivosCotizacionHandler } from './cotizaciones/archivos-cotizacion.handler.js';
 import { CotizacionController } from './cotizaciones/cotizacion.controller.js';
 import { CotizacionHandler } from './cotizaciones/cotizacion.handler.js';
 import { FlujoAprobacionController } from './flujo/flujo-aprobacion.controller.js';
@@ -11,8 +13,8 @@ import { RequerimientoHandler } from './requerimiento/requerimiento.handler.js';
 
 @Module({
   imports: [PrismaModule, AlmacenModule],
-  controllers: [RequerimientoController, FlujoController, FlujoAprobacionController, CotizacionController],
-  providers: [RequerimientoHandler, FlujoHandler, CotizacionHandler],
+  controllers: [RequerimientoController, FlujoController, FlujoAprobacionController, CotizacionController, ArchivosCotizacionController],
+  providers: [RequerimientoHandler, FlujoHandler, CotizacionHandler, ArchivosCotizacionHandler],
   exports: [RequerimientoHandler, CotizacionHandler],
 })
 export class RequerimientosModule {}

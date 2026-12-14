@@ -115,10 +115,15 @@ export class AdministracionHandler {
       precio: T,
       monto: T,
       id_requerimiento_detalle: IN,
+      especificaciones: TN,
     })`
       SELECT l.id, l."ProductoCodigo"::text AS codigo, p.descripcion::text AS descripcion, l."TipoProducto"::text AS tipo_producto,
              COALESCE(l."Cantidad", 0)::text AS cantidad, COALESCE(l."Precio", 0)::text AS precio, COALESCE(l.monto, 0)::text AS monto,
-             l.id_requerimiento_detalle
+             l.id_requerimiento_detalle,
+             -- Plan 19 (RN-11): las especificaciones de la cotización con la que se generó la orden.
+             (SELECT x.especificaciones FROM "documentosOrigen" o
+                JOIN cotizacion_detalle x ON x.id_cotizacion = o.id_cotizacion AND x.id_requerimiento_detalle = l.id_requerimiento_detalle
+               WHERE o.id = l.id_orden_compra) AS especificaciones
         FROM "ordenCompraDetalle" l LEFT JOIN producto p ON p.id = l.id_producto
        WHERE l.id_orden_compra = ${id}::int ORDER BY l.id`;
 

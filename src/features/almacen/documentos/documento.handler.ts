@@ -349,16 +349,18 @@ export class DocumentoHandler {
       const [a] = await q.rows<{ id: number }>({ id: I }, tx)`SELECT id FROM almacen WHERE id = ${idAlm}::int AND estado = true`;
       if (!a) throw new BadRequestException(`Almacén ${idAlm} no existe o está inactivo`);
     }
-    const anexos: Array<[number | undefined, string, string]> = [
-      [dto.id_proveedor, 'Proveedor', 'id_proveedor'],
-      [dto.id_recibido_por, 'Trabajador', 'id_recibido_por'],
-      [dto.id_solicitado_por, 'Trabajador', 'id_solicitado_por'],
-      [dto.id_entregado_a, 'Trabajador', 'id_entregado_a'],
+    // Un material de consumo también se entrega a un contratista: de ahí sale la «PECOSA por descontar» de su contrato (plan 19, RN-20).
+    const entregadoA = naturaleza === 'SALIDA' && dto.motivo === 'CONSUMO' ? ['Trabajador', 'Proveedor'] : ['Trabajador'];
+    const anexos: Array<[number | undefined, string[], string]> = [
+      [dto.id_proveedor, ['Proveedor'], 'id_proveedor'],
+      [dto.id_recibido_por, ['Trabajador'], 'id_recibido_por'],
+      [dto.id_solicitado_por, ['Trabajador'], 'id_solicitado_por'],
+      [dto.id_entregado_a, entregadoA, 'id_entregado_a'],
     ];
-    for (const [idAnexo, tipo, campo] of anexos) {
+    for (const [idAnexo, tipos, campo] of anexos) {
       if (!idAnexo) continue;
-      const [a] = await q.rows<{ id: number }>({ id: I }, tx)`SELECT id FROM anexos WHERE id = ${idAnexo}::int AND "tipoAnexo" = ${tipo}`;
-      if (!a) throw new BadRequestException(`${campo} (${idAnexo}) no es un Anexo de tipo ${tipo}`);
+      const [a] = await q.rows<{ tipo: string }>({ tipo: T }, tx)`SELECT "tipoAnexo"::text AS tipo FROM anexos WHERE id = ${idAnexo}::int`;
+      if (!a || !tipos.includes(a.tipo)) throw new BadRequestException(`${campo} (${idAnexo}) no es un Anexo de tipo ${tipos.join(' o ')}`);
     }
     if (dto.id_centro_costo) {
       const [c] = await q.rows<{ id: number }>({ id: I }, tx)`SELECT id FROM "CentroCostos" WHERE id = ${dto.id_centro_costo}::int`;
