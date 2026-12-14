@@ -1,5 +1,6 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsOptional, IsString, Matches, MaxLength } from 'class-validator';
+import { Type } from 'class-transformer';
+import { IsInt, IsOptional, IsString, Matches, MaxLength, Min } from 'class-validator';
 import { FORMATO_FECHA } from '../shared/fechas.js';
 
 const MSG_FECHA = 'La fecha debe tener el formato AAAA-MM-DD';
@@ -20,4 +21,11 @@ export class TableroQueryDto {
   @IsString()
   @MaxLength(255)
   cliente?: string;
+
+  @ApiPropertyOptional({ description: 'Tipo de obra (id del catálogo)' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  id_tipo_obra?: number;
 }

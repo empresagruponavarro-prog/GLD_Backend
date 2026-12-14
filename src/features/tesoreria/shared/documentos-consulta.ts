@@ -39,6 +39,9 @@ export interface DocumentoConsultado {
   numero_oc: string | null;
   clase_documento: string | null;
   estado: string;
+  /** Plan 19: empresa que debe pagarlo (los CCH de caja chica); `null` en los demás. */
+  id_empresa: number | null;
+  empresa: string | null;
   id_anexo: number | null;
   proveedor: string | null;
   ruc: string | null;
@@ -106,6 +109,8 @@ const SPEC = {
   numero_oc: TN,
   clase_documento: TN,
   estado: T,
+  id_empresa: IN,
+  empresa: TN,
   id_anexo: IN,
   proveedor: TN,
   ruc: TN,
@@ -198,7 +203,7 @@ export async function consultarDocumentos(
   const sinInternas = f.sin_internas ?? false;
 
   return q.rows<DocumentoConsultado>(SPEC, tx)`
-    SELECT d.id, d.interna, d.numero_documento, d.numero_oc, d.clase_documento, d.estado, d.id_anexo, d.proveedor, d.ruc,
+    SELECT d.id, d.interna, d.numero_documento, d.numero_oc, d.clase_documento, d.estado, d.id_empresa, d.empresa, d.id_anexo, d.proveedor, d.ruc,
            d.id_centro_costo, d.centro_costo, d.id_centro_costos_principal, d.centro_costo_principal, d.id_area, d.area_nombre,
            d.id_requerimiento, d.numero_requerimiento, d.id_ppto_paquete, d.paquete_codigo, d.paquete_nombre, d.paquete_presupuesto, d.fecha_emision, d.forma_pago, d.moneda_id, d.moneda_simbolo, d.afecto_igv,
            d.monto, d.igv, d.total, d.renta_4ta, d.dscto_compras, d.dscto_intervencion, d.dscto_otros,
@@ -238,7 +243,7 @@ export async function consultarDocumentos(
                    (x.clase_documento = 'ORDEN_COMPRA' AND x.fecha_vencimiento_manual IS NULL AND x.ultima_recepcion IS NULL) AS pendiente_recepcion
               FROM (
                 SELECT o.id, COALESCE(o.interna, false) AS interna, o.numero_documento::text AS numero_documento, o.numero_oc::text AS numero_oc,
-                       o.clase_documento::text AS clase_documento, o.estado::text AS estado, o.id_anexo,
+                       o.clase_documento::text AS clase_documento, o.estado::text AS estado, o.id_empresa, emp.razon_social::text AS empresa, o.id_anexo,
                        COALESCE(a."NombreComercial", a."Anexo")::text AS proveedor, a."NumeroDocIde"::text AS ruc,
                        o.id_centro_costo, cc.centro_costo::text AS centro_costo, cc.id_centro_costos_principal,
                        ccp.descripcion::text AS centro_costo_principal, o.id_area, ar.nombre::text AS area_nombre,
@@ -276,6 +281,7 @@ export async function consultarDocumentos(
                        COALESCE(val.deductivos, 0) AS deductivos_n, COALESCE(val.garantia, 0) AS garantia_n, COALESCE(val.reajuste, 0) AS reajuste_n
                   FROM "documentosOrigen" o
                   LEFT JOIN anexos a ON a.id = o.id_anexo
+                  LEFT JOIN empresas emp ON emp.id_empresa = o.id_empresa
                   LEFT JOIN "CentroCostos" cc ON cc.id = o.id_centro_costo
                   LEFT JOIN centro_costos_principal ccp ON ccp.id = cc.id_centro_costos_principal
                   LEFT JOIN area ar ON ar.id = o.id_area

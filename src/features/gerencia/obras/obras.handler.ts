@@ -17,6 +17,8 @@ export interface ObraResumen {
   estado: string | null;
   fecha_inicio: string | null;
   fecha_fin_real: string | null;
+  id_tipo_obra: number | null;
+  tipo_obra: string | null;
   meta: number;
   comercial: number | null;
   costo_directo: number;

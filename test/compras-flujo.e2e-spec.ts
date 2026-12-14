@@ -5,6 +5,8 @@ import pg from 'pg';
 import { App } from 'supertest/types';
 import { apiConSesion, borrarUsuarioE2E, crearUsuarioE2E } from './helpers/sesion.js';
 import { AppModule } from './../src/app.module.js';
+import { borrarCarpeta } from './../src/platform/archivos/archivos.js';
+import { carpetaCotizacion } from './../src/features/requerimientos/cotizaciones/archivos-cotizacion.js';
 
 /**
  * Flujo de compras contra la BD de DATABASE_URL:
@@ -21,6 +23,7 @@ describe('Compras: FUR, OC y recepción (e2e)', () => {
   let servicioId = 0;
   const requerimientoIds: number[] = [];
   const ocIds: number[] = [];
+  const carpetas: string[] = [];
 
   const api = () => apiConSesion(app);
   const num = (v: string | number) => Number(v);
@@ -154,6 +157,7 @@ describe('Compras: FUR, OC y recepción (e2e)', () => {
     }
     if (productos.length > 0) await db.query('delete from producto where id = any($1)', [productos]);
     await borrarUsuarioE2E(db);
+    for (const c of carpetas) await borrarCarpeta(c);
     await db.end();
     await app?.close();
   });
@@ -558,6 +562,79 @@ describe('Compras: FUR, OC y recepción (e2e)', () => {
       await db.query(`delete from "ppto_Principal" where id_centro_costo = any($1)`, [ccs]);
       await db.query(`delete from "CentroCostos" where id = any($1)`, [ccs]);
     }
+  });
+
+  it('la cotización guarda fotos, ficha y especificaciones por ítem; la OC trae las especificaciones (plan 19)', async () => {
+    const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+    const fur = await crearFur([
+      { id_producto: productoId, cantidad: '2' },
+      { id_producto: servicioId, cantidad: '1' },
+    ]);
+    await api().post(`/requerimientos/${fur.id}/enviar`).send({}).expect(200);
+    const [bien, servicio] = fur.lineas as Array<{ id: number }>;
+    const base = { id_proveedor: proveedorId, fecha: '2026-10-10', moneda_id: 'PEN', moneda_simbolo: 'S/', forma_pago: 'Contado' };
+    const lineaBien = { id_requerimiento_detalle: bien.id, cantidad: '2', precio_unitario: '20', especificaciones: 'i7, 16 GB, SSD 512 GB' };
+    const lineaServicio = { id_requerimiento_detalle: servicio.id, cantidad: '1', precio_unitario: '50', especificaciones: '3 visitas' };
+
+    const descartada = await api().post(`/requerimientos/${fur.id}/cotizaciones`).send({ ...base, lineas: [lineaBien] }).expect(201);
+    const subir = (idCot: number, idDet: number, nombre: string) =>
+      api().post(`/requerimientos/${fur.id}/cotizaciones/${idCot}/detalle/${idDet}/archivos`).attach('archivo', PNG, nombre);
+    const perdida = await subir(descartada.body.id, descartada.body.lineas[0].id, 'vieja.png').expect(201);
+    await api().delete(`/requerimientos/${fur.id}/cotizaciones/${descartada.body.id}`).expect(200);
+    await api().get(`/requerimientos/cotizaciones/archivos/${perdida.body.id}`).expect(404);
+
+    const cot = await api().post(`/requerimientos/${fur.id}/cotizaciones`).send({ ...base, lineas: [lineaBien, lineaServicio] }).expect(201);
+    const idCot: number = cot.body.id;
+    carpetas.push(carpetaCotizacion(descartada.body.id), carpetaCotizacion(idCot));
+    const linea = (body: { lineas: Array<{ id: number; id_requerimiento_detalle: number }> }, idDet: number) =>
+      body.lineas.find((l) => l.id_requerimiento_detalle === idDet)!;
+    const det = linea(cot.body, bien.id).id;
+    expect(linea(cot.body, bien.id)).toMatchObject({ especificaciones: 'I7, 16 GB, SSD 512 GB', tipo_producto: 'PRODUCTO', fotos: [], ficha: null });
+
+    const fotos: number[] = [];
+    for (const n of [1, 2, 3]) fotos.push((await subir(idCot, det, `pc-${n}.png`).expect(201)).body.id);
+    await subir(idCot, det, 'pc-4.png').expect(409);
+    const ficha = await subir(idCot, det, 'ficha.pdf').expect(201);
+    expect(ficha.body.tipo).toBe('FICHA');
+    await subir(idCot, det, 'otra.pdf').expect(409);
+    await subir(idCot, det, 'notas.txt').expect(400);
+    await subir(idCot, linea(cot.body, servicio.id).id, 'servicio.png').expect(409);
+
+    const vista = await api().get(`/requerimientos/cotizaciones/archivos/${fotos[0]}`).expect(200);
+    expect(vista.headers['content-type']).toContain('image/png');
+
+    // Editar la cotización no pierde los archivos de las líneas que siguen.
+    const editada = await api()
+      .patch(`/requerimientos/${fur.id}/cotizaciones/${idCot}`)
+      .send({ lineas: [{ ...lineaBien, precio_unitario: '21' }, lineaServicio] })
+      .expect(200);
+    expect(linea(editada.body, bien.id)).toMatchObject({ id: det, ficha: { nombre: 'ficha.pdf' } });
+    expect((linea(editada.body, bien.id) as unknown as { fotos: unknown[] }).fotos).toHaveLength(3);
+
+    await api().delete(`/requerimientos/${fur.id}/cotizaciones/${idCot}/detalle/${det}/archivos/${fotos[2]}`).expect(200);
+    await api().get(`/requerimientos/cotizaciones/archivos/${fotos[2]}`).expect(404);
+
+    const cuadro = await api().get(`/requerimientos/${fur.id}/cuadro-comparativo`).expect(200);
+    const fila = (idDet: number) => cuadro.body.lineas.find((l: { id_detalle: number }) => l.id_detalle === idDet);
+    expect(fila(bien.id).ofertas[0]).toMatchObject({ especificaciones: 'I7, 16 GB, SSD 512 GB', sin_foto: false });
+    expect(fila(bien.id).ofertas[0].fotos).toHaveLength(2);
+    expect(fila(servicio.id)).toMatchObject({ tipo_producto: 'SERVICIO' });
+    expect(fila(servicio.id).ofertas[0]).toMatchObject({ especificaciones: '3 VISITAS', sin_foto: false, fotos: [] });
+
+    // Cerrado el cuadro, lo que ve el aprobador ya no cambia.
+    await api().post(`/requerimientos/${fur.id}/cerrar-cotizacion`).send({}).expect(200);
+    await subir(idCot, det, 'tarde.png').expect(409);
+    await api().delete(`/requerimientos/${fur.id}/cotizaciones/${idCot}/detalle/${det}/archivos/${fotos[0]}`).expect(409);
+
+    await api().post(`/requerimientos/${fur.id}/aprobar`).send({ id_aprobador: trabajadorId, comentario: 'OK', id_cotizacion_ganadora: idCot }).expect(200);
+    const docs = await db.query(`select id from "documentosOrigen" where id_requerimiento = $1 and estado <> 'ANULADO'`, [fur.id]);
+    const especificaciones: string[] = [];
+    for (const d of docs.rows) {
+      const detalle = await api().get(`/administracion/documentos-origen/${d.id}`).expect(200);
+      especificaciones.push(...detalle.body.lineas.map((l: { especificaciones: string }) => l.especificaciones));
+    }
+    expect(especificaciones.sort()).toEqual(['3 VISITAS', 'I7, 16 GB, SSD 512 GB']);
+    await anularGenerados(fur.id);
   });
 
   it('rechazar, anular y eliminar requerimientos', async () => {

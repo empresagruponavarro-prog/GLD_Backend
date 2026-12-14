@@ -16,9 +16,18 @@ export class CreateFondoDto {
 
   @ApiPropertyOptional({ example: 'RAD 415' }) @IsOptional() @IsString() @MaxLength(120)
   empresa?: string;
+
+  @ApiPropertyOptional({ description: 'Empresa del grupo; si no se envía se busca por el texto de `empresa`' }) @IsOptional() @IsInt() @Min(1)
+  id_empresa?: number;
 }
 
 /** Subir o bajar el monto del fondo en lugar de pagar la reposición; queda en el historial con su motivo. */
+/** Abre (o devuelve) el fondo de reembolso de quien pagó con su dinero. */
+export class ReembolsoDto {
+  @ApiProperty({ description: '`anexos.id` del trabajador' }) @IsInt() @Min(1)
+  id_trabajador: number;
+}
+
 export class AjustarFondoDto {
   @ApiProperty({ example: 3500 }) @IsNumber({ maxDecimalPlaces: 2 }) @Min(0.01)
   monto: number;

@@ -41,7 +41,7 @@ describe('Textos en mayúsculas (e2e)', () => {
   it('el texto libre se guarda en mayúsculas', async () => {
     const res = await api()
       .post('/centros-costos')
-      .send({ CentroCosto: 'e2e-may-obra norte', CodCliente: 'e2e-may', periodo: 2026, FechaIncio: '2026-05-01', Estado: 'ABIERTO' })
+      .send({ CentroCosto: 'e2e-may-obra norte', CodCliente: 'e2e-may', periodo: 2026, FechaIncio: '2026-05-01', Estado: 'ABIERTO', id_tipo_obra: (await db.query(`select id from tipo_obra where nombre = 'OBRA'`)).rows[0].id })
       .expect(201);
     idCc = res.body.id;
     expect(res.body.CentroCosto).toBe('E2E-MAY-OBRA NORTE');

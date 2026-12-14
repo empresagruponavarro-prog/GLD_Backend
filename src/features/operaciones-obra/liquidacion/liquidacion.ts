@@ -8,7 +8,7 @@ import type { ResumenPlanos } from '../planos-requeridos/planos-requeridos.js';
 export const ESTADO_POR_LIQUIDAR = 'POR LIQUIDAR';
 export const ESTADO_CERRADO = 'CERRADO';
 
-export type CodigoRequisito = 'ESTADO' | 'AVANCE' | 'FIN_REAL' | 'PLANOS' | 'VALORIZACIONES' | 'COSTOS';
+export type CodigoRequisito = 'ESTADO' | 'AVANCE' | 'FIN_REAL' | 'PLANOS' | 'VALORIZACIONES' | 'COSTOS' | 'FONDO_FIJO';
 
 export interface Requisito {
   codigo: CodigoRequisito;
@@ -31,6 +31,11 @@ export interface EntradaLiquidacion {
    * con `[]` se muestra cumplido.
    */
   costosPendientes?: string[];
+  /**
+   * Responsables de los fondos fijos de la obra que siguen abiertos (plan 19, RN-29). Sin este dato el requisito no se evalúa; con `[]`
+   * se muestra cumplido.
+   */
+  fondosFijosAbiertos?: string[];
 }
 
 export interface SituacionLiquidacion {
@@ -88,6 +93,17 @@ export function evaluarLiquidacion(e: EntradaLiquidacion): SituacionLiquidacion 
       codigo: 'COSTOS',
       cumplido: meses.length === 0,
       mensaje: meses.length === 0 ? 'Los costos de todos los meses de la obra están cerrados' : `Falta cerrar los costos de ${meses.length === 1 ? 'el mes' : 'los meses'} ${meses.join(', ')} (Gerencia · Cierre mensual)`,
+    });
+  }
+  if (e.fondosFijosAbiertos !== undefined) {
+    const abiertos = e.fondosFijosAbiertos;
+    requisitos.push({
+      codigo: 'FONDO_FIJO',
+      cumplido: abiertos.length === 0,
+      mensaje:
+        abiertos.length === 0
+          ? 'La obra no tiene un fondo fijo abierto'
+          : `El fondo fijo sigue abierto (a cargo de ${abiertos.join(', ')}): rinda sus gastos, registre la devolución del saldo y ciérrelo`,
     });
   }
   return { liquidada, puedeLiquidar: !liquidada && requisitos.every((r) => r.cumplido), requisitos };

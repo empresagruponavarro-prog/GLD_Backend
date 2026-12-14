@@ -10,6 +10,9 @@ export interface ObraFila {
   estado: string | null;
   fecha_inicio: string | null;
   fecha_fin_real: string | null;
+  /** Tipo de obra del centro de costos (plan 19), para filtrar y agrupar. */
+  id_tipo_obra: number | null;
+  tipo_obra: string | null;
   /** Costo directo Meta de los presupuestos aprobados (Principal + adicionales). */
   meta: number;
   /** Comercial vigente (lo escribe Gerencia); `null` = pendiente. */
@@ -23,11 +26,13 @@ const COLUMNAS = {
   estado: TN,
   fecha_inicio: TN,
   fecha_fin_real: TN,
+  id_tipo_obra: IN,
+  tipo_obra: TN,
   meta: T,
   comercial: TN,
 } as const;
 
-type Fila = { id: number; centro_costo: string; principal: string | null; estado: string | null; fecha_inicio: string | null; fecha_fin_real: string | null; meta: string; comercial: string | null };
+type Fila = { id: number; centro_costo: string; principal: string | null; estado: string | null; fecha_inicio: string | null; fecha_fin_real: string | null; id_tipo_obra: number | null; tipo_obra: string | null; meta: string; comercial: string | null };
 
 const aObra = (f: Fila): ObraFila => ({
   id_centro_costo: f.id,
@@ -36,6 +41,8 @@ const aObra = (f: Fila): ObraFila => ({
   estado: f.estado,
   fecha_inicio: f.fecha_inicio,
   fecha_fin_real: f.fecha_fin_real,
+  id_tipo_obra: f.id_tipo_obra,
+  tipo_obra: f.tipo_obra,
   meta: Number(f.meta),
   comercial: f.comercial === null ? null : Number(f.comercial),
 });
@@ -46,9 +53,11 @@ export async function listarObras(sql: AlmacenSql): Promise<ObraFila[]> {
   const filas = await q.rows<Fila>(COLUMNAS)`
     SELECT cc.id, COALESCE(cc.centro_costo, '')::text AS centro_costo, cp.centro_costo_principal::text AS principal, cc.estado::text AS estado,
            cc.fecha_inicio::text AS fecha_inicio, cc.fecha_fin_real::text AS fecha_fin_real,
+           cc.id_tipo_obra, t.nombre::text AS tipo_obra,
            COALESCE(cc.presupuesto_monto, 0)::text AS meta, gc.monto::text AS comercial
       FROM "CentroCostos" cc
       LEFT JOIN centro_costos_principal cp ON cp.id = cc.id_centro_costos_principal
+      LEFT JOIN tipo_obra t ON t.id = cc.id_tipo_obra
       LEFT JOIN gerencia_comercial gc ON gc.id_centro_costo = cc.id AND gc.vigente IS TRUE
      WHERE EXISTS (SELECT 1 FROM "ppto_Principal" p WHERE p.id_centro_costo = cc.id AND p.estado_ppto::text IN ('APROBADO', 'ENTREGADO', 'LIQUIDADO'))
      ORDER BY cc.centro_costo, cc.id`;

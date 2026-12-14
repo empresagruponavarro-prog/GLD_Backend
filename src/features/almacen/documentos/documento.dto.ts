@@ -114,7 +114,7 @@ export class CreateDocumentoDto {
   @Min(1)
   id_solicitado_por?: number;
 
-  @ApiPropertyOptional({ description: 'Anexo tipo Trabajador' })
+  @ApiPropertyOptional({ description: 'Anexo tipo Trabajador; en una salida por CONSUMO también un Proveedor (contratista)' })
   @IsOptional()
   @IsInt()
   @Min(1)

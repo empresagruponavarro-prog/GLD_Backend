@@ -4,6 +4,7 @@ import { Accion, Modulo } from '../../../platform/auth/decorators/permisos.decor
 import { CurrentUser } from '../../../platform/auth/decorators/current-user.decorator.js';
 import type { AuthUser } from '../../../platform/auth/jwt/auth-user.js';
 import { ConsultaQueryDto, ConsultaValorizacionesHandler } from '../consulta/consulta.handler.js';
+import { ResumenContratoHandler } from '../resumen/resumen.handler.js';
 import { ContratosHandler } from './contratos.handler.js';
 import { CreateContratoDto, ListContratosQueryDto, UpdateContratoDto } from './contratos.dto.js';
 
@@ -15,6 +16,7 @@ export class ContratosController {
   constructor(
     private readonly handler: ContratosHandler,
     private readonly consulta: ConsultaValorizacionesHandler,
+    private readonly resumenes: ResumenContratoHandler,
   ) {}
 
   @Get('contratos')
@@ -29,6 +31,16 @@ export class ContratosController {
   @ApiNotFoundResponse({ description: 'No existe' })
   obtener(@Param('id', ParseIntPipe) id: number) {
     return this.handler.obtener(id);
+  }
+
+  @Get('contratos/:id/resumen')
+  @ApiOperation({
+    summary: 'Cuadro de montos del contrato: contratado, acumulado, descuentos, pagado y saldo, por valorización y en conjunto',
+    description: 'Con `hasta` (id de una valorización) sale al cierre de esa valorización, sin PECOSA ni descuentos por aplicar',
+  })
+  @ApiNotFoundResponse({ description: 'No existe el contrato o la valorización no es suya' })
+  resumen(@Param('id', ParseIntPipe) id: number, @Query('hasta', new ParseIntPipe({ optional: true })) hasta?: number) {
+    return this.resumenes.resumen(id, hasta);
   }
 
   @Post('contratos')

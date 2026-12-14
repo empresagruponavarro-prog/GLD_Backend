@@ -12,6 +12,8 @@ export const CLASES_DOCUMENTO = [
   'PLANILLA_PERSONAL',
   'PLANILLA_OBRA',
   'CAJA_CHICA',
+  // Gastos del fondo fijo de una obra (plan 19): no es un documento, así los marca Gerencia al leerlos.
+  'FONDO_FIJO',
   'GASTO_FINANCIERO',
   'PAGO_SERVICIO',
   'OTRO',

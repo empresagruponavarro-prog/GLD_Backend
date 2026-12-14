@@ -13,6 +13,12 @@ export class ArmarRendicionDto {
 
   @ApiProperty({ example: '2026-11-27' }) @Matches(FECHA_REGEX)
   hasta: string;
+
+  @ApiProperty({ maxLength: 200, description: 'Motivo o proyecto, p. ej. «Visita técnica a tiendas»' }) @IsString() @MinLength(3) @MaxLength(200)
+  motivo: string;
+
+  @ApiProperty({ description: 'Jefe que ordenó el gasto (`anexos.id` de un trabajador)' }) @IsInt() @Min(1)
+  id_solicitado_por: number;
 }
 
 /** Devuelve la rendición al auxiliar con el motivo de la observación. */

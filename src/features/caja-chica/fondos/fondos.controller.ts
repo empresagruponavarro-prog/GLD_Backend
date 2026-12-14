@@ -3,7 +3,7 @@ import { ApiConflictResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Accion, Modulo } from '../../../platform/auth/decorators/permisos.decorator.js';
 import { CurrentUser } from '../../../platform/auth/decorators/current-user.decorator.js';
 import type { AuthUser } from '../../../platform/auth/jwt/auth-user.js';
-import { AjustarFondoDto, CreateFondoDto } from './fondos.dto.js';
+import { AjustarFondoDto, CreateFondoDto, ReembolsoDto } from './fondos.dto.js';
 import { FondosHandler } from './fondos.handler.js';
 
 /** Fondos de caja chica. Constituir, ajustar y cerrar los hace quien tiene «aprobar» (Administración). */
@@ -15,8 +15,8 @@ export class FondosController {
 
   @Get()
   @ApiOperation({ summary: 'Fondos con su saldo y el historial de ajustes' })
-  listar() {
-    return this.handler.listar();
+  listar(@CurrentUser() user?: AuthUser) {
+    return this.handler.listar(user);
   }
 
   @Get('responsables')
@@ -37,6 +37,13 @@ export class FondosController {
   @ApiConflictResponse({ description: 'El responsable ya tiene un fondo abierto' })
   crear(@Body() dto: CreateFondoDto, @CurrentUser() user?: AuthUser) {
     return this.handler.crear(dto, user);
+  }
+
+  @Post('reembolso')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Fondo de reembolso del trabajador, para registrar gastos pagados con su dinero' })
+  reembolso(@Body() dto: ReembolsoDto, @CurrentUser() user?: AuthUser) {
+    return this.handler.reembolso(dto.id_trabajador, user);
   }
 
   @Accion('aprobar')

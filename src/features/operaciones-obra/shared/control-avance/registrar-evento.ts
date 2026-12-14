@@ -1,7 +1,7 @@
 import { toVarchar } from '../../../../platform/db/varchar-helpers.js';
 import type { OrmObra } from './orm.js';
 
-export const TIPOS_EVENTO_OBRA = ['ALTA', 'ESTADO', 'AVANCE', 'PLAZO', 'EQUIPO', 'REPROGRAMACION', 'SITUACION', 'VENCIDO', 'SOBRECARGA'] as const;
+export const TIPOS_EVENTO_OBRA = ['ALTA', 'ESTADO', 'AVANCE', 'PLAZO', 'EQUIPO', 'REPROGRAMACION', 'SITUACION', 'VENCIDO', 'SOBRECARGA', 'FONDO_FIJO'] as const;
 export type TipoEventoObra = (typeof TIPOS_EVENTO_OBRA)[number];
 export type SeveridadEvento = 'info' | 'good' | 'warn' | 'crit';
 

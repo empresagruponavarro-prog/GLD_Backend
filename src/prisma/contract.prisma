@@ -63,6 +63,8 @@ enum tipo_evento_obra {
   SITUACION
   VENCIDO
   SOBRECARGA
+  // Plan 19 (RN-26): una semana cerrada con gastos del fondo fijo sin rendir.
+  FONDO_FIJO
 }
 
 enum estado_requerimiento {
@@ -841,6 +843,10 @@ model CentroCostos {
   tipoProyecto                  tipo_proyecto?          @relation(fields: [id_tipo_proyecto], references: [id], onDelete: SetNull)
   fecha_liquidacion             DateString?
   liquidado_por                 VarChar(255)?
+  // Plan 19: dia en que se creo el centro de costos (lo pone el servidor). `fecha_inicio` es el inicio de la obra y puede faltar.
+  fecha_creacion                DateString              @default(dbgenerated("CURRENT_DATE"))
+  id_tipo_obra                  Int?
+  tipoObra                      tipo_obra?              @relation(fields: [id_tipo_obra], references: [id], onDelete: Restrict)
 
   almacenMovimientos     AlmacenMovimientos[]
   cajaEgresosRetail      CajaEgresosRetail[]
@@ -868,6 +874,7 @@ model CentroCostos {
   planosRequeridos       obra_plano_requerido[]
 
   @@index([id_centro_costos_principal])
+  @@index([id_tipo_obra])
   @@map("CentroCostos")
 }
 
@@ -1238,6 +1245,8 @@ model OrdenCompra {
   deductivos            deductivo_proveedor[]
   // Plan 18: orden interna (el taller propio). Cuenta como costo de la obra, pero Tesoreria no la lista ni se paga.
   interna               Boolean @default(false)
+  // Plan 19: empresa que paga el documento; solo la llenan los CCH de caja chica (sin FK).
+  id_empresa            Int?
   repartoCc             documento_reparto_cc[]
   @@index([id_requerimiento])
   @@index([id_ppto_paquete])
@@ -2254,10 +2263,33 @@ model cotizacion_detalle {
   plazo_entrega_dias       Int?
   marca_modelo             VarChar(100)?
   observaciones            String?
+  // Plan 19 (AJ-2): medidas, material, etc. de lo que ofrece el proveedor.
+  especificaciones         String?
   cotizacion               cotizacion @relation(fields:[id_cotizacion], references:[id], onDelete: Cascade)
   requerimientoDetalle     requerimiento_detalle @relation(fields:[id_requerimiento_detalle], references:[id], onDelete: Restrict)
+  archivos                 cotizacion_detalle_archivo[]
   @@unique([id_cotizacion, id_requerimiento_detalle])
   @@map("cotizacion_detalle")
+}
+
+// Fotos y ficha técnica de una línea cotizada (plan 19, AJ-2). Solo en productos.
+model cotizacion_detalle_archivo {
+  id                    Int                     @id @default(autoincrement())
+  id_cotizacion_detalle Int
+  tipo                  tipo_archivo_cotizacion
+  archivo_url           VarChar(400)
+  nombre                VarChar(200)
+  bytes                 Int
+  registrado_por        VarChar(255)?
+  created_at            DateTime                @default(now())
+  detalle               cotizacion_detalle      @relation(fields: [id_cotizacion_detalle], references: [id], onDelete: Cascade)
+  @@index([id_cotizacion_detalle])
+  @@map("cotizacion_detalle_archivo")
+}
+
+enum tipo_archivo_cotizacion {
+  FOTO
+  FICHA
 }
 
 model cuenta_tesoreria {
@@ -2529,6 +2561,16 @@ model tipo_proyecto {
   centrosCosto  CentroCostos[]
   planos        tipo_proyecto_plano[]
   @@map("tipo_proyecto")
+}
+
+// Plan 19: clase de trabajo de la obra (obra, reforzamiento, implementacion). Es otro dato que el tipo de proyecto, que define los planos.
+model tipo_obra {
+  id            Int      @id @default(autoincrement())
+  nombre        VarChar(80) @unique
+  activo        Boolean  @default(true)
+  orden         Int      @default(0)
+  centrosCosto  CentroCostos[]
+  @@map("tipo_obra")
 }
 
 // Tipo de plano (arquitectura, estructuras, eléctrico…).
@@ -2972,6 +3014,29 @@ enum caja_estado_fondo {
   CERRADO
 }
 
+// Plan 19: caja chica de una persona, fondo fijo de una obra (F4) o reembolso de gastos sin fondo (RN-33).
+enum caja_tipo_fondo {
+  CAJA_CHICA
+  FONDO_FIJO
+  REEMBOLSO
+}
+
+enum caja_tipo_comprobante {
+  FACTURA
+  BOLETA
+  TICKET
+  RECIBO_HONORARIOS
+  SIN_COMPROBANTE
+}
+
+enum caja_medio_pago {
+  EFECTIVO
+  YAPE
+  PLIN
+  TARJETA
+  TRANSFERENCIA
+}
+
 enum caja_estado_rendicion {
   BORRADOR
   EN_REVISION
@@ -2981,11 +3046,25 @@ enum caja_estado_rendicion {
   ANULADA
 }
 
+enum caja_concepto_ajuste {
+  MONTO
+  TOPE
+}
+
 model caja_fondo {
   id              Int               @id @default(autoincrement())
   // Trabajador (anexo) a cargo del fondo: es tambien el beneficiario del documento CCH de sus rendiciones.
   id_trabajador   Int
   empresa         VarChar(120)
+  // Plan 19: empresa del grupo (empresas.id_empresa, sin FK); `empresa` se conserva como texto para lo anterior.
+  id_empresa      Int?
+  // Plan 19: un fondo REEMBOLSO no entrega dinero: se crea al primer uso, uno por trabajador.
+  tipo            caja_tipo_fondo   @default(CAJA_CHICA)
+  // Plan 19 (AJ-4): solo en FONDO_FIJO, su obra (CentroCostos.id, sin FK), el tope por gasto y, si se constituyo antes de la
+  // ejecucion, el motivo de la emergencia. A lo sumo uno abierto por obra (se cuida al constituir, con la fila del CC bloqueada).
+  id_centro_costo Int?
+  tope_gasto      Decimal?
+  emergencia_motivo VarChar(300)?
   monto_entregado Decimal
   fecha           DateString
   estado          caja_estado_fondo @default(ABIERTO)
@@ -2994,13 +3073,16 @@ model caja_fondo {
   ajustes         caja_fondo_ajuste[]
   gastos          caja_gasto[]
   rendiciones     caja_rendicion[]
+  devoluciones    caja_fondo_devolucion[]
   @@index([id_trabajador])
+  @@index([id_centro_costo])
   @@map("caja_fondo")
 }
 
 model caja_fondo_ajuste {
   id             Int        @id @default(autoincrement())
   id_fondo       Int
+  concepto       caja_concepto_ajuste @default(MONTO)
   monto_anterior Decimal
   monto_nuevo    Decimal
   motivo         VarChar(300)
@@ -3009,6 +3091,20 @@ model caja_fondo_ajuste {
   fondo          caja_fondo @relation(fields: [id_fondo], references: [id], onDelete: Cascade)
   @@index([id_fondo])
   @@map("caja_fondo_ajuste")
+}
+
+// Plan 19 (RN-29): el saldo del fondo fijo que se devuelve al terminar la obra, con lo que se cierra el fondo.
+model caja_fondo_devolucion {
+  id             Int        @id @default(autoincrement())
+  id_fondo       Int
+  fecha          DateString
+  monto          Decimal
+  nro_operacion  VarChar(40)
+  registrado_por VarChar(255)?
+  created_at     DateTime   @default(now())
+  fondo          caja_fondo @relation(fields: [id_fondo], references: [id], onDelete: Cascade)
+  @@unique([id_fondo])
+  @@map("caja_fondo_devolucion")
 }
 
 model caja_rendicion {
@@ -3025,14 +3121,35 @@ model caja_rendicion {
   aprobado_en    DateTime?
   pagado_por     VarChar(255)?
   pagado_en      DateTime?
-  // Documento CCH que nace al aprobar: Tesorería lo programa y lo paga en su circuito (documentosOrigen.id, sin FK).
+  // Plan 19 (RN-35): motivo o proyecto y el jefe (anexo de un trabajador) que ordenó el gasto.
+  motivo            VarChar(200)?
+  id_solicitado_por Int?
+  // Plan 19 (RN-36): Administración verifica las boletas antes de que se apruebe.
+  revisado_por      VarChar(255)?
+  revisado_en       DateTime?
+  // Anterior al plan 19 (un solo CCH): desde entonces los documentos están en caja_rendicion_documento.
   id_documento_origen Int?
   numero_documento    VarChar(20)?
   created_at     DateTime              @default(now())
   fondo          caja_fondo            @relation(fields: [id_fondo], references: [id], onDelete: Restrict)
   gastos         caja_gasto[]
+  documentos     caja_rendicion_documento[]
   @@index([id_fondo])
   @@map("caja_rendicion")
+}
+
+// Plan 19 (RN-40): al aprobar nace un documento CCH por empresa; Tesorería paga cada uno.
+model caja_rendicion_documento {
+  id                  Int            @id @default(autoincrement())
+  id_rendicion        Int
+  id_empresa          Int?
+  id_documento_origen Int
+  numero_documento    VarChar(20)
+  monto               Decimal
+  rendicion           caja_rendicion @relation(fields: [id_rendicion], references: [id], onDelete: Cascade)
+  @@unique([id_documento_origen])
+  @@index([id_rendicion])
+  @@map("caja_rendicion_documento")
 }
 
 model caja_gasto {
@@ -3046,8 +3163,29 @@ model caja_gasto {
   id_centro_costo Int?
   destino         VarChar(160)
   nota            VarChar(300)?
-  // Nombre del archivo (foto o PDF) de la boleta; por ahora solo se guarda el nombre.
+  // Sin uso desde el plan 19 (las evidencias se guardan en caja_gasto_archivo).
   adjunto_nombre  VarChar(200)?
+  // Plan 19 (AJ-5): datos del formato de rendición. Los ids de empresa y proveedor no llevan FK: la caja chica es autónoma.
+  id_empresa        Int?
+  // NULL solo en gastos anteriores al plan 19 con comprobante («sin clasificar»).
+  tipo_comprobante  caja_tipo_comprobante?
+  medio_pago        caja_medio_pago?
+  nro_operacion     VarChar(40)?
+  id_proveedor      Int?
+  proveedor_ruc     VarChar(11)?
+  proveedor_nombre  VarChar(160)?
+  // Base e IGV sin redondeos raros: solo en facturas, y base + igv = monto.
+  base              Decimal?
+  igv               Decimal?
+  es_movilidad      Boolean         @default(false)
+  origen            VarChar(160)?
+  destino_movilidad VarChar(160)?
+  motivo_movilidad  VarChar(300)?
+  // Administración autoriza rendir el gasto sin evidencia (RN-42).
+  sin_evidencia_nota VarChar(300)?
+  // Plan 19 (RN-31): incidencia de la obra a la que se enlaza un gasto del fondo fijo (obra_incidencias_rfi.id, sin FK).
+  id_obra_incidencia Int?
+  archivos          caja_gasto_archivo[]
   repuesto        Boolean         @default(false)
   registrado_por  VarChar(255)?
   created_at      DateTime        @default(now())
@@ -3057,4 +3195,25 @@ model caja_gasto {
   @@index([id_rendicion])
   @@index([id_centro_costo])
   @@map("caja_gasto")
+}
+
+// Evidencias del gasto (fotos y PDF). La clave es `caja-chica/gastos/<id_gasto>/<archivo>`.
+model caja_gasto_archivo {
+  id             Int        @id @default(autoincrement())
+  id_gasto       Int
+  archivo_url    VarChar(400)
+  nombre         VarChar(200)
+  bytes          Int
+  registrado_por VarChar(255)?
+  created_at     DateTime   @default(now())
+  gasto          caja_gasto @relation(fields: [id_gasto], references: [id], onDelete: Cascade)
+  @@index([id_gasto])
+  @@map("caja_gasto_archivo")
+}
+
+// Parámetros de caja chica y fondo fijo que indica Contabilidad (plan 19). Vacío = sin definir.
+model caja_parametro {
+  clave VarChar(60)  @id
+  valor VarChar(120)
+  @@map("caja_parametro")
 }

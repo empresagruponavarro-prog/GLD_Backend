@@ -29,8 +29,12 @@ export class LiquidacionHandler {
     const [avance, items] = await Promise.all([cargarAvanceObra(orm, idCentroCosto, hoy), cargarPlanosRequeridos(orm, idCentroCosto)]);
     const planos = resumenPlanos(items);
     const fechaFinReal = cc.fecha_fin_real ? readDateOnly(cc.fecha_fin_real) : null;
-    const [contratosAbiertos, costosPendientes] = await Promise.all([this.contratosAbiertos(idCentroCosto), this.gerencia.costosPendientes(idCentroCosto)]);
-    const s = evaluarLiquidacion({ estadoCc: cc.estado ?? null, fechaFinReal, avance, planos, contratosAbiertos, costosPendientes });
+    const [contratosAbiertos, costosPendientes, fondosFijosAbiertos] = await Promise.all([
+      this.contratosAbiertos(idCentroCosto),
+      this.gerencia.costosPendientes(idCentroCosto),
+      this.fondosFijosAbiertos(idCentroCosto),
+    ]);
+    const s = evaluarLiquidacion({ estadoCc: cc.estado ?? null, fechaFinReal, avance, planos, contratosAbiertos, costosPendientes, fondosFijosAbiertos });
     return {
       id_centro_costo: idCentroCosto,
       estado_cc: cc.estado ?? null,
@@ -53,6 +57,15 @@ export class LiquidacionHandler {
         FROM contrato_valorizacion c JOIN "documentosOrigen" o ON o.id = c.id_documento_origen
        WHERE o.id_centro_costo = ${idCentroCosto}::int AND c.estado::text IN ('BORRADOR', 'VIGENTE') ORDER BY o.id`;
     return filas.map((f) => f.numero);
+  }
+
+  /** Responsables de los fondos fijos de la obra sin cerrar (cerrarlos exige la devolución del saldo). */
+  private async fondosFijosAbiertos(idCentroCosto: number): Promise<string[]> {
+    const filas = await sqlTag(this.sql).rows<{ nombre: string }>({ nombre: T })`
+      SELECT COALESCE(a."Anexo", 'Trabajador ' || f.id_trabajador::text)::text AS nombre
+        FROM caja_fondo f LEFT JOIN anexos a ON a.id = f.id_trabajador
+       WHERE f.id_centro_costo = ${idCentroCosto}::int AND f.tipo::text = 'FONDO_FIJO' AND f.estado::text = 'ABIERTO' ORDER BY f.id`;
+    return filas.map((f) => f.nombre);
   }
 
   /**

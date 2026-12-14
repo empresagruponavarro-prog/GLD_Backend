@@ -1,0 +1,516 @@
+[
+  {
+    "id": "table.caja_rendicion_documento",
+    "label": "Create table \"caja_rendicion_documento\"",
+    "summary": "Creates table \"caja_rendicion_documento\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "caja_rendicion_documento"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"caja_rendicion_documento\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"caja_rendicion_documento\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"caja_rendicion_documento\"",
+        "sql": "CREATE TABLE \"public\".\"caja_rendicion_documento\" (\n  \"id\" SERIAL NOT NULL,\n  \"id_documento_origen\" int4 NOT NULL,\n  \"id_empresa\" int4,\n  \"id_rendicion\" int4 NOT NULL,\n  \"monto\" numeric NOT NULL,\n  \"numero_documento\" character varying(20) NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"caja_rendicion_documento\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"caja_rendicion_documento\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.caja_fondo.tipo",
+    "label": "Add column \"tipo\" to \"caja_fondo\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "tipo",
+        "table": "caja_fondo"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"tipo\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "caja_fondo",
+          "tipo"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"tipo\"",
+        "sql": "ALTER TABLE \"public\".\"caja_fondo\" ADD COLUMN \"tipo\" text DEFAULT 'CAJA_CHICA' NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"tipo\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "caja_fondo",
+          "tipo"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.caja_rendicion.id_solicitado_por",
+    "label": "Add column \"id_solicitado_por\" to \"caja_rendicion\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "id_solicitado_por",
+        "table": "caja_rendicion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"id_solicitado_por\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "caja_rendicion",
+          "id_solicitado_por"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"id_solicitado_por\"",
+        "sql": "ALTER TABLE \"public\".\"caja_rendicion\" ADD COLUMN \"id_solicitado_por\" int4"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"id_solicitado_por\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "caja_rendicion",
+          "id_solicitado_por"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.caja_rendicion.motivo",
+    "label": "Add column \"motivo\" to \"caja_rendicion\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "motivo",
+        "table": "caja_rendicion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"motivo\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "caja_rendicion",
+          "motivo"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"motivo\"",
+        "sql": "ALTER TABLE \"public\".\"caja_rendicion\" ADD COLUMN \"motivo\" character varying(200)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"motivo\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "caja_rendicion",
+          "motivo"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.caja_rendicion.revisado_en",
+    "label": "Add column \"revisado_en\" to \"caja_rendicion\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "revisado_en",
+        "table": "caja_rendicion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"revisado_en\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "caja_rendicion",
+          "revisado_en"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"revisado_en\"",
+        "sql": "ALTER TABLE \"public\".\"caja_rendicion\" ADD COLUMN \"revisado_en\" timestamptz"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"revisado_en\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "caja_rendicion",
+          "revisado_en"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.caja_rendicion.revisado_por",
+    "label": "Add column \"revisado_por\" to \"caja_rendicion\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "revisado_por",
+        "table": "caja_rendicion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"revisado_por\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "caja_rendicion",
+          "revisado_por"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"revisado_por\"",
+        "sql": "ALTER TABLE \"public\".\"caja_rendicion\" ADD COLUMN \"revisado_por\" character varying(255)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"revisado_por\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "caja_rendicion",
+          "revisado_por"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.documentosOrigen.id_empresa",
+    "label": "Add column \"id_empresa\" to \"documentosOrigen\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "id_empresa",
+        "table": "documentosOrigen"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"id_empresa\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "documentosOrigen",
+          "id_empresa"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"id_empresa\"",
+        "sql": "ALTER TABLE \"public\".\"documentosOrigen\" ADD COLUMN \"id_empresa\" int4"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"id_empresa\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "documentosOrigen",
+          "id_empresa"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.caja_fondo.caja_fondo_tipo_check_171cca8a",
+    "label": "Add check constraint \"caja_fondo_tipo_check_171cca8a\" on \"caja_fondo\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "caja_fondo_tipo_check_171cca8a",
+        "table": "caja_fondo"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"caja_fondo_tipo_check_171cca8a\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "caja_fondo_tipo_check_171cca8a",
+          "public",
+          "\"public\".\"caja_fondo\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"caja_fondo_tipo_check_171cca8a\"",
+        "sql": "ALTER TABLE \"public\".\"caja_fondo\" ADD CONSTRAINT \"caja_fondo_tipo_check_171cca8a\" CHECK (\"tipo\" IN ('CAJA_CHICA', 'FONDO_FIJO', 'REEMBOLSO'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"caja_fondo_tipo_check_171cca8a\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "caja_fondo_tipo_check_171cca8a",
+          "public",
+          "\"public\".\"caja_fondo\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.caja_rendicion_documento.caja_rendicion_documento_id_documento_origen_key",
+    "label": "Add unique constraint on \"caja_rendicion_documento\" (id_documento_origen)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "caja_rendicion_documento_id_documento_origen_key",
+        "table": "caja_rendicion_documento"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"caja_rendicion_documento_id_documento_origen_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "caja_rendicion_documento_id_documento_origen_key",
+          "public",
+          "\"public\".\"caja_rendicion_documento\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"caja_rendicion_documento_id_documento_origen_key\"",
+        "sql": "ALTER TABLE \"public\".\"caja_rendicion_documento\" ADD CONSTRAINT \"caja_rendicion_documento_id_documento_origen_key\" UNIQUE (\"id_documento_origen\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"caja_rendicion_documento_id_documento_origen_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "caja_rendicion_documento_id_documento_origen_key",
+          "public",
+          "\"public\".\"caja_rendicion_documento\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.caja_rendicion_documento.caja_rendicion_documento_id_rendicion_idx_c4f14894",
+    "label": "Create index \"caja_rendicion_documento_id_rendicion_idx_c4f14894\" on \"caja_rendicion_documento\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "caja_rendicion_documento_id_rendicion_idx_c4f14894",
+        "table": "caja_rendicion_documento"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"caja_rendicion_documento_id_rendicion_idx_c4f14894\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"caja_rendicion_documento_id_rendicion_idx_c4f14894\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"caja_rendicion_documento_id_rendicion_idx_c4f14894\"",
+        "sql": "CREATE INDEX \"caja_rendicion_documento_id_rendicion_idx_c4f14894\" ON \"public\".\"caja_rendicion_documento\" (\"id_rendicion\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"caja_rendicion_documento_id_rendicion_idx_c4f14894\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"caja_rendicion_documento_id_rendicion_idx_c4f14894\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.caja_rendicion_documento.caja_rendicion_documento_id_rendicion_fkey",
+    "label": "Add foreign key \"caja_rendicion_documento_id_rendicion_fkey\" on \"caja_rendicion_documento\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "caja_rendicion_documento_id_rendicion_fkey",
+        "table": "caja_rendicion_documento"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"caja_rendicion_documento_id_rendicion_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "caja_rendicion_documento_id_rendicion_fkey",
+          "public",
+          "\"public\".\"caja_rendicion_documento\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"caja_rendicion_documento_id_rendicion_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"caja_rendicion_documento\"\nADD CONSTRAINT \"caja_rendicion_documento_id_rendicion_fkey\"\nFOREIGN KEY (\"id_rendicion\")\nREFERENCES \"public\".\"caja_rendicion\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"caja_rendicion_documento_id_rendicion_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "caja_rendicion_documento_id_rendicion_fkey",
+          "public",
+          "\"public\".\"caja_rendicion_documento\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "data.caja-rendicion-empresas.documentos",
+    "label": "Pasar el CCH de cada rendición a la tabla de documentos",
+    "summary": "Pasar el CCH de cada rendición a la tabla de documentos",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "caja_rendicion_documento"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "Pasar el CCH de cada rendición a la tabla de documentos",
+        "sql": "INSERT INTO \"public\".\"caja_rendicion_documento\" (\"id_rendicion\", \"id_empresa\", \"id_documento_origen\", \"numero_documento\", \"monto\")\n   SELECT r.\"id\",\n          COALESCE((SELECT CASE WHEN COUNT(DISTINCT g.\"id_empresa\") = 1 THEN MAX(g.\"id_empresa\") END FROM \"public\".\"caja_gasto\" g WHERE g.\"id_rendicion\" = r.\"id\"),\n                   (SELECT f.\"id_empresa\" FROM \"public\".\"caja_fondo\" f WHERE f.\"id\" = r.\"id_fondo\")),\n          d.\"id\", COALESCE(r.\"numero_documento\", d.\"numero_documento\", ''), d.\"total\"\n     FROM \"public\".\"caja_rendicion\" r JOIN \"public\".\"documentosOrigen\" d ON d.\"id\" = r.\"id_documento_origen\" WHERE NOT EXISTS (SELECT 1 FROM \"public\".\"caja_rendicion_documento\" x WHERE x.\"id_documento_origen\" = r.\"id_documento_origen\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "Pasar el CCH de cada rendición a la tabla de documentos",
+        "sql": "SELECT NOT EXISTS (SELECT 1 FROM \"public\".\"caja_rendicion\" r JOIN \"public\".\"documentosOrigen\" d ON d.\"id\" = r.\"id_documento_origen\" WHERE NOT EXISTS (SELECT 1 FROM \"public\".\"caja_rendicion_documento\" x WHERE x.\"id_documento_origen\" = r.\"id_documento_origen\")) AS \"result\"",
+        "params": []
+      }
+    ]
+  },
+  {
+    "id": "data.caja-rendicion-empresas.empresa-documento",
+    "label": "Poner la empresa en los CCH anteriores",
+    "summary": "Poner la empresa en los CCH anteriores",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "documentosOrigen"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "Poner la empresa en los CCH anteriores",
+        "sql": "UPDATE \"public\".\"documentosOrigen\" d SET \"id_empresa\" = x.\"id_empresa\" FROM \"public\".\"caja_rendicion_documento\" x WHERE x.\"id_documento_origen\" = d.\"id\" AND x.\"id_empresa\" IS NOT NULL AND d.\"id_empresa\" IS NULL",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "Poner la empresa en los CCH anteriores",
+        "sql": "SELECT NOT EXISTS (SELECT 1 FROM \"public\".\"documentosOrigen\" d, \"public\".\"caja_rendicion_documento\" x WHERE x.\"id_documento_origen\" = d.\"id\" AND x.\"id_empresa\" IS NOT NULL AND d.\"id_empresa\" IS NULL) AS \"result\"",
+        "params": []
+      }
+    ]
+  }
+]
