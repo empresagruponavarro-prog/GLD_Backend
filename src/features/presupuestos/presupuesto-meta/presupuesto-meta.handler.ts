@@ -61,6 +61,7 @@ interface ItemRow {
   pu_meta: string | null;
   total_base: string;
   total_meta: string;
+  categoria: string | null;
 }
 
 /**
@@ -319,14 +320,15 @@ export class PresupuestoMetaHandler {
         FROM "ppto_DetalleFasesCate" c
        WHERE c."IdPresupuesto" = ${codigo}::text
        ORDER BY c.id`;
-    const items = await q.rows<ItemRow>({ id: I, sub: I, numero: TN, codigo: T, descripcion: T, unidad: T, cantidad: T, pu_base: T, pu_meta: TN, total_base: T, total_meta: T })`
+    const items = await q.rows<ItemRow>({ id: I, sub: I, numero: TN, codigo: T, descripcion: T, unidad: T, cantidad: T, pu_base: T, pu_meta: TN, total_base: T, total_meta: T, categoria: TN })`
       SELECT i.id, i.id_detalle_categoria AS sub, i."Item"::text AS numero, p.codigo::text AS codigo, p.descripcion::text AS descripcion,
              COALESCE(u.simbolo, u.codigo)::text AS unidad, i."Cantidad"::text AS cantidad,
              i."CostoUnitario"::text AS pu_base, i."CostoUnitarioMeta"::text AS pu_meta,
-             i."CostoTotal"::text AS total_base, i."CostoTotalMeta"::text AS total_meta
+             i."CostoTotal"::text AS total_base, i."CostoTotalMeta"::text AS total_meta, cat.descripcion::text AS categoria
         FROM "ppto_DetalleItems" i
         JOIN producto p ON p.id = i.id_producto
         JOIN unidad_medida u ON u.id = i.id_unidad_medida
+        LEFT JOIN categoria cat ON cat.id = p.id_categoria
        WHERE i."IdPresupuesto" = ${codigo}::text
        ORDER BY i.id_detalle_categoria, i."Orden", i.id`;
 
@@ -360,6 +362,7 @@ export class PresupuestoMetaHandler {
                 pu_meta_propio: puPropio !== null,
                 total_base: f2(Number(i.total_base)),
                 total_meta: f2(Number(i.total_meta)),
+                categoria: i.categoria,
               };
             }),
           };
