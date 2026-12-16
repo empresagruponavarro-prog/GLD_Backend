@@ -159,7 +159,7 @@ export async function insertarDocumentoOrigen(
   ledger: InventarioLedger,
   tx: Tx,
   d: NuevoDocumentoOrigen,
-): Promise<{ id: number; numero_documento: string }> {
+): Promise<{ id: number; numero_documento: string; total: number }> {
   const q = sqlTag(sql);
   const numero = await ledger.siguienteNumero(tx, SERIE_POR_CLASE[d.clase]);
   const { monto, igv, total, trib } = await calcularMontosDocumento(sql, tx, d);
@@ -193,5 +193,5 @@ export async function insertarDocumentoOrigen(
     RETURNING id`;
 
   await insertarLineasDocumento(sql, tx, doc.id, d.lineas);
-  return { id: doc.id, numero_documento: numero };
+  return { id: doc.id, numero_documento: numero, total };
 }

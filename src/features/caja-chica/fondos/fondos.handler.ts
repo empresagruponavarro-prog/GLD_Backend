@@ -3,6 +3,7 @@ import type { AuthUser } from '../../../platform/auth/jwt/auth-user.js';
 import { DB, type Database } from '../../../prisma/prisma.module.js';
 import { AlmacenSql, I, IN, T, TN, sqlTag, type Tx } from '../../almacen/shared/almacen-sql.js';
 import { AccesoCajaService, type Identidad } from '../shared/acceso-caja.service.js';
+import { insertarFondoCajaChica } from '../shared/crear-fondo.js';
 import {
   errorAjuste,
   errorCierre,
@@ -166,25 +167,16 @@ export class FondosHandler {
 
   async crear(dto: CreateFondoDto, user?: AuthUser): Promise<FondoDto> {
     const quien = user?.usuario ?? 'SISTEMA';
-    const id = await this.db.transaction(async (tx) => {
-      const q = sqlTag(this.sql);
-      const [u] = await q.rows<{ id: number; nombre: string }>({ id: I, nombre: T }, tx)`
-        SELECT a.id, a."Anexo"::text AS nombre FROM anexos a WHERE a.id = ${dto.id_trabajador}::int AND a."tipoAnexo"::text = 'Trabajador' AND a.estado`;
-      if (!u) throw new BadRequestException('El responsable no es un trabajador activo');
-      if (dto.fecha > hoyLima()) throw new BadRequestException('La fecha de entrega no puede ser futura');
-      const [abierto] = await q.rows<{ id: number }>({ id: I }, tx)`SELECT id FROM caja_fondo WHERE id_trabajador = ${dto.id_trabajador}::int AND estado::text = 'ABIERTO' AND tipo::text = 'CAJA_CHICA'`;
-      if (abierto) throw new ConflictException(`${u.nombre} ya tiene un fondo abierto. Ciérrelo antes de constituir otro.`);
-      const empresa = dto.empresa?.trim() || 'RAD 415';
-      const [fila] = await q.rows<{ id: number }>({ id: I }, tx)`
-        INSERT INTO caja_fondo (id_trabajador, empresa, id_empresa, monto_entregado, fecha, registrado_por)
-        VALUES (${dto.id_trabajador}::int, ${empresa}::text,
-                (SELECT id_empresa FROM empresas
-                  WHERE id_empresa = ${dto.id_empresa ?? 0}::int OR (${dto.id_empresa ?? 0}::int = 0 AND UPPER(TRIM(razon_social)) = UPPER(${empresa}::text))
-                  ORDER BY id_empresa LIMIT 1),
-                ${String(dto.monto)}::numeric, ${dto.fecha}::date, ${quien}::text)
-        RETURNING id`;
-      return fila.id;
-    });
+    const id = await this.db.transaction((tx) =>
+      insertarFondoCajaChica(this.sql, tx, {
+        idTrabajador: dto.id_trabajador,
+        monto: dto.monto,
+        fecha: dto.fecha,
+        empresa: dto.empresa,
+        idEmpresa: dto.id_empresa,
+        registradoPor: quien,
+      }),
+    );
     return this.obtener(id);
   }
 

@@ -75,6 +75,7 @@ describe('Caja chica (e2e)', () => {
       await db.query('delete from pago where id_documento_origen = $1', [d.id]);
       await db.query('delete from "documentosOrigen" where id = $1', [d.id]);
     }
+    await db.query('delete from "documentosOrigen" where id_anexo = $1', [idTrabajador]);
     const fondos = `(select id from caja_fondo where id_trabajador = $1)`;
     const gastos = await db.query(`select id from caja_gasto where id_fondo in ${fondos}`, [idTrabajador]);
     for (const g of gastos.rows) await rm(join(UPLOADS_ROOT, 'caja-chica', 'gastos', String(g.id)), { recursive: true, force: true });
@@ -364,5 +365,45 @@ describe('Caja chica (e2e)', () => {
     expect(doc.comentarios).toMatch(/^Reembolso de gastos/);
     const det = (await admin().get(`/caja-chica/rendiciones/${r.id}`).expect(200)).body;
     expect(det.formato.titulo).toBe('REEMBOLSO DE GASTOS');
+  });
+
+  it('crear un documento directo de CAJA_CHICA también constituye el fondo en Caja chica y bloquea si ya tiene uno abierto', async () => {
+    const doc = (
+      await admin()
+        .post('/administracion/documentos-origen/directo')
+        .send({
+          clase_documento: 'CAJA_CHICA',
+          id_anexo: idTrabajador,
+          concepto: 'ENTREGA CAJA CHICA E2E',
+          monto: '350.00',
+          fecha_emision: '2026-11-27',
+          afecto_igv: false,
+          id_centro_costo: idObra,
+        })
+        .expect(201)
+    ).body;
+    expect(doc.clase_documento).toBe('CAJA_CHICA');
+
+    const fondos = (await admin().get('/caja-chica/fondos').expect(200)).body;
+    const fondoCreado = fondos.find((f: { id_trabajador: number; tipo: string; estado: string }) => f.id_trabajador === idTrabajador && f.tipo === 'CAJA_CHICA' && f.estado === 'ABIERTO');
+    expect(fondoCreado).toBeDefined();
+    expect(fondoCreado.monto_entregado).toBe('350.00');
+    expect(fondoCreado.fecha).toBe('2026-11-27');
+
+    // Si el trabajador ya tiene un fondo abierto, no deja crear otro documento directo ni otro fondo.
+    const dup = await admin()
+      .post('/administracion/documentos-origen/directo')
+      .send({
+        clase_documento: 'CAJA_CHICA',
+        id_anexo: idTrabajador,
+        concepto: 'SEGUNDA CAJA CHICA E2E',
+        monto: '100.00',
+        fecha_emision: '2026-11-27',
+        afecto_igv: false,
+      })
+      .expect(409);
+    expect(dup.body.message).toMatch(/ya tiene un fondo abierto/);
+    const docsRestantes = (await db.query(`select count(*)::int as n from "documentosOrigen" where id_anexo = $1 and comentarios = 'SEGUNDA CAJA CHICA E2E'`, [idTrabajador])).rows[0].n;
+    expect(docsRestantes).toBe(0);
   });
 });
