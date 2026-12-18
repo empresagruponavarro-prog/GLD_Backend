@@ -1,7 +1,9 @@
 import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import type { AuthUser } from '../../../platform/auth/jwt/auth-user.js';
 import { DB, type Database } from '../../../prisma/prisma.module.js';
-import { AlmacenSql, I, T, sqlTag, type Tx } from '../../almacen/shared/almacen-sql.js';
+import { AlmacenSql, I, T, TN, sqlTag, type Tx } from '../../almacen/shared/almacen-sql.js';
+import { actualizarComprobante, crearComprobante, ultimoDeCuota } from '../../documentos/comprobantes/comprobantes.core.js';
+import { separarNumero } from '../../documentos/comprobantes/comprobantes.reglas.js';
 import { InventarioLedger } from '../../almacen/shared/inventario-ledger.js';
 import { aDia, deDia, lunesDe } from '../../operaciones-obra/shared/control-avance/calendario.js';
 import { registrarEvento } from '../../operaciones-obra/shared/control-avance/registrar-evento.js';
@@ -204,8 +206,13 @@ export class ValorizacionHandler {
 
   /** Abre el borrador de la próxima valorización del contrato, calculada con el avance al corte. */
   async crear(idContrato: number, dto: CrearCuotaDto, user?: AuthUser) {
-    const quien = user?.usuario ?? 'SISTEMA';
-    const id = await this.db.transaction(async (tx) => {
+    const id = await this.db.transaction((tx) => this.crearEnTx(tx, idContrato, dto, user?.usuario ?? 'SISTEMA'));
+    return this.obtener(id);
+  }
+
+  /** `crear` dentro de la transacción de quien llama (la conformidad del servicio cierra el contrato en una sola). */
+  async crearEnTx(tx: Tx, idContrato: number, dto: CrearCuotaDto, quien: string): Promise<number> {
+    {
       const contrato = await this.bloquear(tx, idContrato);
       this.exigirVigente(contrato);
       const cuotas = await leerCuotas(this.sql, idContrato, tx);
@@ -221,8 +228,7 @@ export class ValorizacionHandler {
         RETURNING id`;
       await this.escribir(tx, fila.id, calc, this.datos(dto, null), avancesManuales);
       return fila.id;
-    });
-    return this.obtener(id);
+    }
   }
 
   /** Cambia el borrador (fecha de corte, monto, avance manual, deductivos, factura) y lo recalcula. */
@@ -246,8 +252,13 @@ export class ValorizacionHandler {
 
   /** Aprueba la valorización: recalcula en el servidor, congela los montos, numera (`VAL-`) y, si agotó lo pendiente, liquida el contrato. */
   async aprobar(id: number, user?: AuthUser) {
-    const quien = user?.usuario ?? 'SISTEMA';
-    await this.db.transaction(async (tx) => {
+    await this.db.transaction((tx) => this.aprobarEnTx(tx, id, user?.usuario ?? 'SISTEMA'));
+    return this.obtener(id);
+  }
+
+  /** `aprobar` dentro de la transacción de quien llama. Devuelve si la aprobación liquidó el contrato. */
+  async aprobarEnTx(tx: Tx, id: number, quien: string): Promise<{ liquidado: boolean }> {
+    {
       const q = sqlTag(this.sql);
       const cuota0 = await this.cuotaPorId(id, tx);
       const contrato = await this.bloquear(tx, cuota0.id_contrato);
@@ -290,22 +301,46 @@ export class ValorizacionHandler {
           usuario: quien,
         });
       }
-    });
-    return this.obtener(id);
+      return { liquidado: agotado };
+    }
   }
 
   /** Anota la factura de una cuota ya aprobada (el adelanto o una valorización). Se puede cambiar mientras el contrato siga abierto o liquidado. */
-  async registrarFactura(id: number, dto: RegistrarFacturaDto) {
+  async registrarFactura(id: number, dto: RegistrarFacturaDto, usuario?: string) {
     await this.db.transaction(async (tx) => {
       const cuota0 = await this.cuotaPorId(id, tx);
-      await this.bloquear(tx, cuota0.id_contrato);
+      const contrato = await this.bloquear(tx, cuota0.id_contrato);
       const cuota = await this.cuotaPorId(id, tx);
       if (cuota.estado !== 'APROBADA' || cuota.tipoBD === 'GARANTIA') throw new ConflictException('Solo se factura una cuota aprobada (el adelanto o una valorización)');
       const q = sqlTag(this.sql);
-      await q.run(tx)`
-        UPDATE valorizacion SET factura_numero = ${dto.factura_numero.trim()}::text, factura_fecha = NULLIF(${dto.factura_fecha ?? ''}::text, '')::date,
-               factura_url = NULLIF(${dto.factura_url ?? ''}::text, '')
-         WHERE id = ${id}::int`;
+      // El comprobante es único (plan 20, RN-18): se corrige la factura vigente de la cuota o se registra una nueva; el número y la fecha
+      // de la cuota se actualizan solos a partir de él.
+      const { serie, numero } = separarNumero(dto.factura_numero);
+      const fecha = dto.factura_fecha ?? hoyLima();
+      const vigente = await ultimoDeCuota(this.sql, tx, id, 'FACTURA');
+      if (vigente) {
+        const [c] = await q.rows<{ importe: string | null; observaciones: string | null }>({ importe: TN, observaciones: TN }, tx)`
+          SELECT importe::text AS importe, observaciones FROM comprobante WHERE id = ${vigente}::int`;
+        await actualizarComprobante(this.sql, tx, vigente, {
+          tipo: 'FACTURA',
+          serie,
+          numero,
+          fechaEmision: fecha,
+          importe: c?.importe === null || c?.importe === undefined ? null : Number(c.importe),
+          observaciones: c?.observaciones ?? null,
+        });
+      } else {
+        await crearComprobante(this.sql, tx, {
+          idDocumentoOrigen: contrato.id_documento_origen,
+          idValorizacion: id,
+          tipo: 'FACTURA',
+          serie,
+          numero,
+          fechaEmision: fecha,
+          registradoPor: usuario ?? 'SISTEMA',
+        });
+      }
+      await q.run(tx)`UPDATE valorizacion SET factura_url = NULLIF(${dto.factura_url ?? ''}::text, '') WHERE id = ${id}::int`;
     });
     return this.obtener(id);
   }

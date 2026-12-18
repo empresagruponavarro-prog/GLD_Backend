@@ -548,6 +548,7 @@ model almacen_documento {
   ordenCompra          OrdenCompra?         @relation(fields:[id_orden_compra], references:[id], onDelete: Restrict)
   detalles             almacen_documento_detalle[]
   kardex               almacen_kardex[]
+  comprobantes         comprobante[]
   @@index([id_orden_compra])
   @@index([id_obra_envio])
   @@index([naturaleza, fecha])
@@ -1300,6 +1301,12 @@ model OrdenCompra {
   adicionales           OrdenCompra[] @relation("OrdenAdicional")
   horasAdicionales      orden_hora_adicional[] @relation("HoraAdicionalBase")
   horaAdicionalOrigen   orden_hora_adicional? @relation("HoraAdicionalOrden")
+  // Plan 20 (F6): comprobantes de sustento, conformidad del servicio y autorizacion de recibir sin guia (RN-69).
+  comprobantes          comprobante[]
+  conformidad           conformidad_servicio?
+  recepcion_sin_guia_motivo String?
+  recepcion_sin_guia_por    VarChar(255)?
+  recepcion_sin_guia_en     DateTime?
   @@index([id_requerimiento])
   @@index([id_ppto_paquete])
   @@index([id_orden_base])
@@ -2889,6 +2896,7 @@ model valorizacion {
   lineas           valorizacion_linea[]
   deductivos       valorizacion_deductivo[]
   programaciones   pago_programado[]
+  comprobantes     comprobante[]
   @@unique([id_contrato, tipo, numero, vigente])
   @@index([id_contrato])
   @@map("valorizacion")
@@ -3546,4 +3554,83 @@ model obra_envio_detalle {
   salidas          almacen_documento_detalle[] @relation("EnvioDetalleSalidas")
   @@unique([id_envio, id_producto])
   @@map("obra_envio_detalle")
+}
+
+// Plan 20 (F6, RN-13 a RN-19): registro unico de comprobantes de sustento. El de una recepcion, un ingreso o una cuota de valorizacion es el
+// mismo registro. No se borra: se anula con motivo. El unico parcial (proveedor, tipo, serie, numero vigentes) esta en la migracion.
+enum tipo_comprobante {
+  FACTURA
+  BOLETA
+  RECIBO_HONORARIOS
+  NOTA_CREDITO
+  GUIA_REMISION
+  GUIA_TRANSPORTISTA
+}
+
+enum estado_comprobante {
+  VIGENTE
+  ANULADO
+}
+
+model comprobante {
+  id                   Int                 @id @default(autoincrement())
+  id_documento_origen  Int
+  id_almacen_documento Int?
+  id_valorizacion      Int?
+  // Sin FK: el proveedor de la orden, para no repetir el comprobante (RN-17).
+  id_proveedor         Int?
+  tipo                 tipo_comprobante
+  serie                VarChar(20)         @default("")
+  numero               VarChar(30)
+  fecha_emision        DateString
+  // Sale de la fecha de emision (RN-15).
+  anio                 Int
+  // Sin importe en las guias y en lo copiado de los campos anteriores; la nota de credito resta.
+  importe              Decimal?
+  estado               estado_comprobante  @default(VIGENTE)
+  observaciones        String?
+  motivo_anulacion     String?
+  anulado_por          VarChar(255)?
+  anulado_en           DateTime?
+  registrado_por       VarChar(255)
+  created_at           DateTime            @default(now())
+  orden                OrdenCompra         @relation(fields: [id_documento_origen], references: [id], onDelete: Cascade)
+  almacenDocumento     almacen_documento?  @relation(fields: [id_almacen_documento], references: [id], onDelete: SetNull)
+  valorizacion         valorizacion?       @relation(fields: [id_valorizacion], references: [id], onDelete: SetNull)
+  archivos             comprobante_archivo[]
+  @@index([id_documento_origen])
+  @@index([id_almacen_documento])
+  @@index([id_valorizacion])
+  @@index([fecha_emision])
+  @@map("comprobante")
+}
+
+// Archivos del comprobante (JPG, PNG o PDF de hasta 10 MB; hasta 5). La clave es `comprobantes/<id>/<archivo>`.
+model comprobante_archivo {
+  id              Int         @id @default(autoincrement())
+  id_comprobante  Int
+  archivo_url     VarChar(400)
+  nombre          VarChar(200)
+  bytes           Int
+  registrado_por  VarChar(255)?
+  created_at      DateTime    @default(now())
+  comprobante     comprobante @relation(fields: [id_comprobante], references: [id], onDelete: Cascade)
+  @@index([id_comprobante])
+  @@map("comprobante_archivo")
+}
+
+// Plan 20 (F6, RN-09 a RN-12): conformidad de una orden de servicio. No mueve stock. Una por orden.
+model conformidad_servicio {
+  id                  Int         @id @default(autoincrement())
+  numero              VarChar(20) @unique
+  id_documento_origen Int         @unique
+  fecha               DateString
+  dada_por            VarChar(255)
+  id_trabajador       Int?
+  observacion         String?
+  // En una OS de pago simple al 100 % la conformidad cierra su contrato (RN-11).
+  cerro_contrato      Boolean     @default(false)
+  created_at          DateTime    @default(now())
+  orden               OrdenCompra @relation(fields: [id_documento_origen], references: [id], onDelete: Cascade)
+  @@map("conformidad_servicio")
 }

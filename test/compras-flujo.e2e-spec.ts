@@ -7,6 +7,7 @@ import { apiConSesion, borrarUsuarioE2E, crearUsuarioE2E } from './helpers/sesio
 import { AppModule } from './../src/app.module.js';
 import { borrarCarpeta } from './../src/platform/archivos/archivos.js';
 import { carpetaCotizacion } from './../src/features/requerimientos/cotizaciones/archivos-cotizacion.js';
+import { guiaUnica } from './helpers/comprobantes.js';
 
 /**
  * Flujo de compras contra la BD de DATABASE_URL:
@@ -312,7 +313,7 @@ describe('Compras: FUR, OC y recepción (e2e)', () => {
     const recibir = (cantidad: string, idLinea = ocLineaP.id, extra: Record<string, unknown> = {}, idOc = oc1.body.id) =>
       api()
         .post('/almacen/recepciones')
-        .send({ id_orden_compra: idOc, id_almacen: 1, fecha: '2026-10-11', guia_remision: 'T001-00000001', lineas: [{ id_orden_compra_detalle: idLinea, cantidad }], ...extra });
+        .send({ id_orden_compra: idOc, id_almacen: 1, fecha: '2026-10-11', guia_remision: guiaUnica(), lineas: [{ id_orden_compra_detalle: idLinea, cantidad }], ...extra });
 
     expect((await recibir('1', ocLineaS.id)).status).toBe(400); // servicio
     expect((await recibir('6')).status).toBe(400); // supera el saldo
@@ -374,7 +375,7 @@ describe('Compras: FUR, OC y recepción (e2e)', () => {
     expect(oc.body.id_requerimiento).toBeNull();
     expect(oc.body.numero_requerimiento).toBeNull();
     const linea = oc.body.detalles[0];
-    const base = { id_orden_compra: oc.body.id, id_almacen: 1, fecha: '2026-10-12', guia_remision: 'T001-00000001', lineas: [{ id_orden_compra_detalle: linea.id, cantidad: '2' }] };
+    const base = { id_orden_compra: oc.body.id, id_almacen: 1, fecha: '2026-10-12', guia_remision: guiaUnica(), lineas: [{ id_orden_compra_detalle: linea.id, cantidad: '2' }] };
 
     const info = await api().get(`/almacen/recepciones/orden-compra/${oc.body.id}`).expect(200);
     expect(info.body.es_soles).toBe(false);
@@ -392,7 +393,7 @@ describe('Compras: FUR, OC y recepción (e2e)', () => {
     expect(ocServicio.body.estado_recepcion).toBe('SIN_BIENES');
     await api()
       .post('/almacen/recepciones')
-      .send({ id_orden_compra: ocServicio.body.id, id_almacen: 1, fecha: '2026-10-12', guia_remision: 'T001-00000001', lineas: [{ id_orden_compra_detalle: ocServicio.body.detalles[0].id, cantidad: '1' }] })
+      .send({ id_orden_compra: ocServicio.body.id, id_almacen: 1, fecha: '2026-10-12', guia_remision: guiaUnica(), lineas: [{ id_orden_compra_detalle: ocServicio.body.detalles[0].id, cantidad: '1' }] })
       .expect(400);
   });
 
@@ -421,7 +422,7 @@ describe('Compras: FUR, OC y recepción (e2e)', () => {
     const linea = oc.body.detalles[0];
     const r = await api()
       .post('/almacen/recepciones')
-      .send({ id_orden_compra: oc.body.id, id_almacen: 1, fecha: '2026-10-12', guia_remision: 'T001-00000001', lineas: [{ id_orden_compra_detalle: linea.id, cantidad: '1' }] })
+      .send({ id_orden_compra: oc.body.id, id_almacen: 1, fecha: '2026-10-12', guia_remision: guiaUnica(), lineas: [{ id_orden_compra_detalle: linea.id, cantidad: '1' }] })
       .expect(201);
     expect(r.body.numero_oc).toBe(oc.body.numero_oc);
     expect(r.body.documento_referencia).toBe(oc.body.numero_oc);
@@ -435,8 +436,8 @@ describe('Compras: FUR, OC y recepción (e2e)', () => {
     const stockAntes = await stockProducto(productoId);
 
     // Sin guía (o en blanco o demasiado larga) no se recibe y no se mueve el stock.
-    await api().post('/almacen/recepciones').send(base).expect(400);
-    await api().post('/almacen/recepciones').send({ ...base, guia_remision: '   ' }).expect(400);
+    expect((await api().post('/almacen/recepciones').send(base).expect(409)).body.codigo).toBe('GUIA_REQUERIDA');
+    await api().post('/almacen/recepciones').send({ ...base, guia_remision: '   ' }).expect(409);
     await api().post('/almacen/recepciones').send({ ...base, guia_remision: 'T'.repeat(31) }).expect(400);
     await api().post('/almacen/recepciones').send({ ...base, guia_remision: 'T001-1', factura_fecha: '12/10/2026' }).expect(400);
     expect(await stockProducto(productoId)).toBe(stockAntes);
@@ -496,7 +497,7 @@ describe('Compras: FUR, OC y recepción (e2e)', () => {
     const recepcion = () =>
       api()
         .post('/almacen/recepciones')
-        .send({ id_orden_compra: oc.body.id, id_almacen: 1, fecha: '2026-10-13', guia_remision: 'T001-00000001', lineas: [{ id_orden_compra_detalle: ocLinea.id, cantidad: '2' }] });
+        .send({ id_orden_compra: oc.body.id, id_almacen: 1, fecha: '2026-10-13', guia_remision: guiaUnica(), lineas: [{ id_orden_compra_detalle: ocLinea.id, cantidad: '2' }] });
     const recepciones = await Promise.all([recepcion(), recepcion()]);
     expect(recepciones.map((r) => r.status).sort()).toEqual([201, 400]);
     expect(await stockProducto(productoId)).toBe(antes + 2);

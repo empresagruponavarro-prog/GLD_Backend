@@ -3,6 +3,8 @@ import { PrismaModule } from '../../prisma/prisma.module.js';
 import { AlmacenModule } from '../almacen/almacen.module.js';
 import { ValorizacionesAdministracionController } from './administracion/administracion.controller.js';
 import { CondicionesHandler } from './condiciones/condiciones.handler.js';
+import { ConformidadController } from './conformidad/conformidad.controller.js';
+import { ConformidadHandler } from './conformidad/conformidad.handler.js';
 import { ConsultaValorizacionesHandler } from './consulta/consulta.handler.js';
 import { ContratosController } from './contratos/contratos.controller.js';
 import { ContratosHandler } from './contratos/contratos.handler.js';
@@ -20,7 +22,7 @@ import { ValorizacionHandler } from './valorizacion/valorizacion.handler.js';
  */
 @Module({
   imports: [PrismaModule, AlmacenModule],
-  controllers: [ContratosController, ValorizacionController, DeductivosController, ValorizacionesAdministracionController, PlanPagosController],
-  providers: [ContratosHandler, ValorizacionHandler, DeductivosHandler, CondicionesHandler, ConsultaValorizacionesHandler, PlanPagosHandler, ResumenContratoHandler],
+  controllers: [ContratosController, ValorizacionController, DeductivosController, ValorizacionesAdministracionController, PlanPagosController, ConformidadController],
+  providers: [ContratosHandler, ValorizacionHandler, DeductivosHandler, CondicionesHandler, ConsultaValorizacionesHandler, PlanPagosHandler, ResumenContratoHandler, ConformidadHandler],
 })
 export class ValorizacionesModule {}

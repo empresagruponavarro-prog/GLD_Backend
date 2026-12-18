@@ -3,6 +3,7 @@ import { Type } from 'class-transformer';
 import {
   ArrayMinSize,
   IsArray,
+  IsBooleanString,
   IsIn,
   IsInt,
   IsOptional,
@@ -139,6 +140,11 @@ export class CreateDocumentoDto {
 }
 
 export class ListDocumentoQueryDto extends PaginationQueryDto {
+  @ApiPropertyOptional({ description: 'true = solo los ingresos de compra recibidos sin guía por autorización de Gerencia y todavía sin guía (RN-69)' })
+  @IsOptional()
+  @IsBooleanString()
+  por_regularizar?: string;
+
   @ApiPropertyOptional({ example: '2026-10-01' })
   @IsOptional()
   @Matches(FECHA_REGEX)
@@ -227,6 +233,7 @@ export class DocumentoResponseDto {
   @ApiPropertyOptional({ example: 'T001-00001234', description: 'Guía de remisión del proveedor (ingresos de compra)' }) guia_remision: string | null;
   @ApiPropertyOptional({ example: 'F001-00004567', description: 'Factura del proveedor; puede anotarse después de recibir' }) factura_numero: string | null;
   @ApiPropertyOptional({ example: '2026-10-12' }) factura_fecha: string | null;
+  @ApiProperty({ description: 'Ingreso de compra recibido sin guía con autorización de Gerencia y todavía sin guía (RN-69)' }) por_regularizar: boolean;
   @ApiPropertyOptional() id_proveedor: number | null;
   @ApiPropertyOptional() proveedor: string | null;
   @ApiPropertyOptional() id_centro_costo: number | null;

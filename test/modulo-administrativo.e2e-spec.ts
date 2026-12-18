@@ -5,6 +5,7 @@ import pg from 'pg';
 import { App } from 'supertest/types';
 import { apiConSesion, borrarUsuarioE2E, crearUsuarioE2E } from './helpers/sesion.js';
 import { AppModule } from './../src/app.module.js';
+import { guiaUnica } from './helpers/comprobantes.js';
 
 /**
  * Modulo administrativo contra la BD de DATABASE_URL (plan 06):
@@ -270,7 +271,7 @@ describe('Módulo administrativo: cotizaciones, documentos de origen y pagos (e2
     // Solo los productos pueden recibirse; el vencimiento corre desde la última recepción (15 días).
     const lineaOc = (await api().get(`/administracion/documentos-origen/${oc.id}`).expect(200)).body.lineas[0];
     expect(lineaOc.tipo_producto).toBe('PRODUCTO');
-    await api().post('/almacen/recepciones').send({ id_orden_compra: oc.id, id_almacen: 1, fecha: '2026-10-12', guia_remision: 'T001-00000001', lineas: [{ id_orden_compra_detalle: lineaOc.id, cantidad: '10' }] }).expect(201);
+    await api().post('/almacen/recepciones').send({ id_orden_compra: oc.id, id_almacen: 1, fecha: '2026-10-12', guia_remision: guiaUnica(), lineas: [{ id_orden_compra_detalle: lineaOc.id, cantidad: '10' }] }).expect(201);
     const ocRecibida = (await api().get(`/administracion/documentos-origen/${oc.id}`).expect(200)).body;
     expect(ocRecibida.vencimiento).toBe('2026-10-27');
     expect(ocRecibida.pendiente_recepcion).toBe(false);

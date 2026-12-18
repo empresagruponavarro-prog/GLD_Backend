@@ -164,8 +164,20 @@
       "model": "centro_costos_principal",
       "namespace": "public"
     },
+    "comprobante": {
+      "model": "comprobante",
+      "namespace": "public"
+    },
+    "comprobante_archivo": {
+      "model": "comprobante_archivo",
+      "namespace": "public"
+    },
     "condicion_servicio": {
       "model": "condicion_servicio",
+      "namespace": "public"
+    },
+    "conformidad_servicio": {
+      "model": "conformidad_servicio",
       "namespace": "public"
     },
     "contrataciones": {
@@ -950,6 +962,19 @@
               }
             ]
           },
+          "estado_comprobante": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "VIGENTE",
+                "value": "VIGENTE"
+              },
+              {
+                "name": "ANULADO",
+                "value": "ANULADO"
+              }
+            ]
+          },
           "estado_contrato_val": {
             "codecId": "pg/text@1",
             "members": [
@@ -1573,6 +1598,35 @@
               {
                 "name": "FICHA",
                 "value": "FICHA"
+              }
+            ]
+          },
+          "tipo_comprobante": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "FACTURA",
+                "value": "FACTURA"
+              },
+              {
+                "name": "BOLETA",
+                "value": "BOLETA"
+              },
+              {
+                "name": "RECIBO_HONORARIOS",
+                "value": "RECIBO_HONORARIOS"
+              },
+              {
+                "name": "NOTA_CREDITO",
+                "value": "NOTA_CREDITO"
+              },
+              {
+                "name": "GUIA_REMISION",
+                "value": "GUIA_REMISION"
+              },
+              {
+                "name": "GUIA_TRANSPORTISTA",
+                "value": "GUIA_TRANSPORTISTA"
               }
             ]
           },
@@ -8444,6 +8498,30 @@
                   }
                 }
               },
+              "recepcion_sin_guia_en": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "kind": "scalar"
+                }
+              },
+              "recepcion_sin_guia_motivo": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "recepcion_sin_guia_por": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 255
+                  }
+                }
+              },
               "renta_4ta": {
                 "nullable": true,
                 "type": {
@@ -8598,6 +8676,36 @@
                 },
                 "to": {
                   "model": "CentroCostos",
+                  "namespace": "public"
+                }
+              },
+              "comprobantes": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_documento_origen"
+                  ]
+                },
+                "to": {
+                  "model": "comprobante",
+                  "namespace": "public"
+                }
+              },
+              "conformidad": {
+                "cardinality": "1:1",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_documento_origen"
+                  ]
+                },
+                "to": {
+                  "model": "conformidad_servicio",
                   "namespace": "public"
                 }
               },
@@ -8912,6 +9020,15 @@
                 },
                 "periodo": {
                   "column": "periodo"
+                },
+                "recepcion_sin_guia_en": {
+                  "column": "recepcion_sin_guia_en"
+                },
+                "recepcion_sin_guia_motivo": {
+                  "column": "recepcion_sin_guia_motivo"
+                },
+                "recepcion_sin_guia_por": {
+                  "column": "recepcion_sin_guia_por"
                 },
                 "renta_4ta": {
                   "column": "renta_4ta"
@@ -11458,6 +11575,21 @@
                 },
                 "to": {
                   "model": "CentroCostos",
+                  "namespace": "public"
+                }
+              },
+              "comprobantes": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_almacen_documento"
+                  ]
+                },
+                "to": {
+                  "model": "comprobante",
                   "namespace": "public"
                 }
               },
@@ -14565,6 +14697,388 @@
               "table": "centro_costos_principal"
             }
           },
+          "comprobante": {
+            "fields": {
+              "anio": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "anulado_en": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "kind": "scalar"
+                }
+              },
+              "anulado_por": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 255
+                  }
+                }
+              },
+              "created_at": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "kind": "scalar"
+                }
+              },
+              "estado": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "estado_comprobante",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "fecha_emision": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_almacen_documento": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_documento_origen": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_proveedor": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_valorizacion": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "importe": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar"
+                }
+              },
+              "motivo_anulacion": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "numero": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 30
+                  }
+                }
+              },
+              "observaciones": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "registrado_por": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 255
+                  }
+                }
+              },
+              "serie": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 20
+                  }
+                }
+              },
+              "tipo": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "tipo_comprobante",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              }
+            },
+            "relations": {
+              "almacenDocumento": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_almacen_documento"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "almacen_documento",
+                  "namespace": "public"
+                }
+              },
+              "archivos": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_comprobante"
+                  ]
+                },
+                "to": {
+                  "model": "comprobante_archivo",
+                  "namespace": "public"
+                }
+              },
+              "orden": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_documento_origen"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "OrdenCompra",
+                  "namespace": "public"
+                }
+              },
+              "valorizacion": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_valorizacion"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "valorizacion",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "anio": {
+                  "column": "anio"
+                },
+                "anulado_en": {
+                  "column": "anulado_en"
+                },
+                "anulado_por": {
+                  "column": "anulado_por"
+                },
+                "created_at": {
+                  "column": "created_at"
+                },
+                "estado": {
+                  "column": "estado"
+                },
+                "fecha_emision": {
+                  "column": "fecha_emision"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "id_almacen_documento": {
+                  "column": "id_almacen_documento"
+                },
+                "id_documento_origen": {
+                  "column": "id_documento_origen"
+                },
+                "id_proveedor": {
+                  "column": "id_proveedor"
+                },
+                "id_valorizacion": {
+                  "column": "id_valorizacion"
+                },
+                "importe": {
+                  "column": "importe"
+                },
+                "motivo_anulacion": {
+                  "column": "motivo_anulacion"
+                },
+                "numero": {
+                  "column": "numero"
+                },
+                "observaciones": {
+                  "column": "observaciones"
+                },
+                "registrado_por": {
+                  "column": "registrado_por"
+                },
+                "serie": {
+                  "column": "serie"
+                },
+                "tipo": {
+                  "column": "tipo"
+                }
+              },
+              "namespaceId": "public",
+              "table": "comprobante"
+            }
+          },
+          "comprobante_archivo": {
+            "fields": {
+              "archivo_url": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 400
+                  }
+                }
+              },
+              "bytes": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "created_at": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_comprobante": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "nombre": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 200
+                  }
+                }
+              },
+              "registrado_por": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 255
+                  }
+                }
+              }
+            },
+            "relations": {
+              "comprobante": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_comprobante"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "comprobante",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "archivo_url": {
+                  "column": "archivo_url"
+                },
+                "bytes": {
+                  "column": "bytes"
+                },
+                "created_at": {
+                  "column": "created_at"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "id_comprobante": {
+                  "column": "id_comprobante"
+                },
+                "nombre": {
+                  "column": "nombre"
+                },
+                "registrado_por": {
+                  "column": "registrado_por"
+                }
+              },
+              "namespaceId": "public",
+              "table": "comprobante_archivo"
+            }
+          },
           "condicion_servicio": {
             "fields": {
               "adelanto_porcentaje": {
@@ -14713,6 +15227,129 @@
               },
               "namespaceId": "public",
               "table": "condicion_servicio"
+            }
+          },
+          "conformidad_servicio": {
+            "fields": {
+              "cerro_contrato": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "created_at": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "kind": "scalar"
+                }
+              },
+              "dada_por": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 255
+                  }
+                }
+              },
+              "fecha": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_documento_origen": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_trabajador": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "numero": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 20
+                  }
+                }
+              },
+              "observacion": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "orden": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_documento_origen"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "OrdenCompra",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "cerro_contrato": {
+                  "column": "cerro_contrato"
+                },
+                "created_at": {
+                  "column": "created_at"
+                },
+                "dada_por": {
+                  "column": "dada_por"
+                },
+                "fecha": {
+                  "column": "fecha"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "id_documento_origen": {
+                  "column": "id_documento_origen"
+                },
+                "id_trabajador": {
+                  "column": "id_trabajador"
+                },
+                "numero": {
+                  "column": "numero"
+                },
+                "observacion": {
+                  "column": "observacion"
+                }
+              },
+              "namespaceId": "public",
+              "table": "conformidad_servicio"
             }
           },
           "contrato_valorizacion": {
@@ -29817,6 +30454,21 @@
               }
             },
             "relations": {
+              "comprobantes": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_valorizacion"
+                  ]
+                },
+                "to": {
+                  "model": "comprobante",
+                  "namespace": "public"
+                }
+              },
               "contrato": {
                 "cardinality": "N:1",
                 "on": {
@@ -35231,6 +35883,336 @@
                 }
               ]
             },
+            "comprobante": {
+              "checks": [
+                {
+                  "expression": "\"estado\" IN ('VIGENTE', 'ANULADO')",
+                  "name": "comprobante_estado_check_7c7f68a9",
+                  "prefix": "comprobante_estado_check"
+                },
+                {
+                  "expression": "\"tipo\" IN ('FACTURA', 'BOLETA', 'RECIBO_HONORARIOS', 'NOTA_CREDITO', 'GUIA_REMISION', 'GUIA_TRANSPORTISTA')",
+                  "name": "comprobante_tipo_check_0501160a",
+                  "prefix": "comprobante_tipo_check"
+                }
+              ],
+              "columns": {
+                "anio": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "anulado_en": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "nativeType": "timestamptz",
+                  "nullable": true
+                },
+                "anulado_por": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 255
+                  }
+                },
+                "created_at": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "estado": {
+                  "codecId": "pg/text@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": "VIGENTE"
+                  },
+                  "nativeType": "text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "estado_comprobante",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "fecha_emision": {
+                  "codecId": "pg/date-string@1",
+                  "nativeType": "date",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "id_almacen_documento": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                },
+                "id_documento_origen": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "id_proveedor": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                },
+                "id_valorizacion": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                },
+                "importe": {
+                  "codecId": "pg/numeric@1",
+                  "nativeType": "numeric",
+                  "nullable": true
+                },
+                "motivo_anulacion": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
+                "numero": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 30
+                  }
+                },
+                "observaciones": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
+                "registrado_por": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 255
+                  }
+                },
+                "serie": {
+                  "codecId": "sql/varchar@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": ""
+                  },
+                  "nativeType": "character varying",
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 20
+                  }
+                },
+                "tipo": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "tipo_comprobante",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                }
+              },
+              "foreignKeys": [
+                {
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "id_documento_origen"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "comprobante"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "documentosOrigen"
+                  }
+                },
+                {
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "id_almacen_documento"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "comprobante"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "almacen_documento"
+                  }
+                },
+                {
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "id_valorizacion"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "comprobante"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "valorizacion"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "fecha_emision"
+                  ],
+                  "name": "comprobante_fecha_emision_idx_eda9ce3d",
+                  "prefix": "comprobante_fecha_emision_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "id_almacen_documento"
+                  ],
+                  "name": "comprobante_id_almacen_documento_idx_f96a9f1b",
+                  "prefix": "comprobante_id_almacen_documento_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "id_documento_origen"
+                  ],
+                  "name": "comprobante_id_documento_origen_idx_90e8b67c",
+                  "prefix": "comprobante_id_documento_origen_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "id_valorizacion"
+                  ],
+                  "name": "comprobante_id_valorizacion_idx_5f92de6f",
+                  "prefix": "comprobante_id_valorizacion_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
+            "comprobante_archivo": {
+              "columns": {
+                "archivo_url": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 400
+                  }
+                },
+                "bytes": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "created_at": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "id_comprobante": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "nombre": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 200
+                  }
+                },
+                "registrado_por": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 255
+                  }
+                }
+              },
+              "foreignKeys": [
+                {
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "id_comprobante"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "comprobante_archivo"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "comprobante"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "id_comprobante"
+                  ],
+                  "name": "comprobante_archivo_id_comprobante_idx_75da8077",
+                  "prefix": "comprobante_archivo_id_comprobante_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
             "condicion_servicio": {
               "columns": {
                 "adelanto_porcentaje": {
@@ -35354,6 +36336,110 @@
                 {
                   "columns": [
                     "id_categoria"
+                  ]
+                }
+              ]
+            },
+            "conformidad_servicio": {
+              "columns": {
+                "cerro_contrato": {
+                  "codecId": "pg/bool@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nativeType": "bool",
+                  "nullable": false
+                },
+                "created_at": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "dada_por": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 255
+                  }
+                },
+                "fecha": {
+                  "codecId": "pg/date-string@1",
+                  "nativeType": "date",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "id_documento_origen": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "id_trabajador": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                },
+                "numero": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 20
+                  }
+                },
+                "observacion": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                }
+              },
+              "foreignKeys": [
+                {
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "id_documento_origen"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "conformidad_servicio"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "documentosOrigen"
+                  }
+                }
+              ],
+              "indexes": [],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "numero"
+                  ]
+                },
+                {
+                  "columns": [
+                    "id_documento_origen"
                   ]
                 }
               ]
@@ -38479,6 +39565,24 @@
                   }
                 },
                 "periodo": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 255
+                  }
+                },
+                "recepcion_sin_guia_en": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "nativeType": "timestamptz",
+                  "nullable": true
+                },
+                "recepcion_sin_guia_motivo": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
+                "recepcion_sin_guia_por": {
                   "codecId": "sql/varchar@1",
                   "nativeType": "character varying",
                   "nullable": true,
@@ -52243,6 +53347,13 @@
                 "DE_BAJA"
               ]
             },
+            "estado_comprobante": {
+              "kind": "valueSet",
+              "values": [
+                "VIGENTE",
+                "ANULADO"
+              ]
+            },
             "estado_contrato_val": {
               "kind": "valueSet",
               "values": [
@@ -52512,6 +53623,17 @@
                 "FICHA"
               ]
             },
+            "tipo_comprobante": {
+              "kind": "valueSet",
+              "values": [
+                "FACTURA",
+                "BOLETA",
+                "RECIBO_HONORARIOS",
+                "NOTA_CREDITO",
+                "GUIA_REMISION",
+                "GUIA_TRANSPORTISTA"
+              ]
+            },
             "tipo_cuenta_tesoreria": {
               "kind": "valueSet",
               "values": [
@@ -52584,7 +53706,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "0cb0ae2e331a22cccb6160ce314340c858ba75c664c8e7aa00abfb06842edcfe"
+    "storageHash": "f9519fdf7b7c3a7caeb91638a9f5c17157ad8a7ea878eb4b25a1ec50aef1b238"
   },
   "capabilities": {
     "postgres": {

@@ -58,6 +58,8 @@ export interface DocumentoConsultado {
   paquete_nombre: string | null;
   /** Plan 20 (RN-03): el paquete es de pago simple o es la OS adicional de horas extra: se programa y paga cualquier día. */
   pago_simple: boolean;
+  /** Plan 20 (RN-19): la orden no tiene factura, boleta ni recibo por honorarios vigente. Es un aviso: no bloquea programar ni pagar. */
+  sin_comprobante: boolean;
   /** Presupuesto del paquete: dos versiones repiten el código. */
   paquete_presupuesto: string | null;
   fecha_emision: string | null;
@@ -128,6 +130,7 @@ const SPEC = {
   paquete_codigo: TN,
   paquete_nombre: TN,
   pago_simple: B,
+  sin_comprobante: B,
   paquete_presupuesto: TN,
   fecha_emision: TN,
   forma_pago: TN,
@@ -208,7 +211,7 @@ export async function consultarDocumentos(
   return q.rows<DocumentoConsultado>(SPEC, tx)`
     SELECT d.id, d.interna, d.numero_documento, d.numero_oc, d.clase_documento, d.estado, d.id_empresa, d.empresa, d.id_anexo, d.proveedor, d.ruc,
            d.id_centro_costo, d.centro_costo, d.id_centro_costos_principal, d.centro_costo_principal, d.id_area, d.area_nombre,
-           d.id_requerimiento, d.numero_requerimiento, d.id_ppto_paquete, d.paquete_codigo, d.paquete_nombre, d.pago_simple, d.paquete_presupuesto, d.fecha_emision, d.forma_pago, d.moneda_id, d.moneda_simbolo, d.afecto_igv,
+           d.id_requerimiento, d.numero_requerimiento, d.id_ppto_paquete, d.paquete_codigo, d.paquete_nombre, d.pago_simple, d.sin_comprobante, d.paquete_presupuesto, d.fecha_emision, d.forma_pago, d.moneda_id, d.moneda_simbolo, d.afecto_igv,
            d.monto, d.igv, d.total, d.renta_4ta, d.dscto_compras, d.dscto_intervencion, d.dscto_otros,
            d.detraccion_porcentaje, d.detraccion_monto, d.retencion_porcentaje, d.retencion_monto, d.retencion_manual, d.comentarios,
            d.dias_credito, d.fecha_vencimiento_manual, d.ultima_recepcion, d.vencimiento, d.pendiente_recepcion,
@@ -253,6 +256,8 @@ export async function consultarDocumentos(
                        o.id_requerimiento, r.numero::text AS numero_requerimiento, o.fecha_emision::date::text AS fecha_emision,
                        o.id_ppto_paquete, pq.codigo::text AS paquete_codigo, pq.nombre::text AS paquete_nombre,
                        (COALESCE(pq.pago_simple, false) OR o.id_orden_base IS NOT NULL) AS pago_simple,
+                       NOT EXISTS (SELECT 1 FROM comprobante cp WHERE cp.id_documento_origen = o.id AND cp.estado::text = 'VIGENTE'
+                                      AND cp.tipo::text IN ('FACTURA', 'BOLETA', 'RECIBO_HONORARIOS')) AS sin_comprobante,
                        pqp."IdPresupuesto"::text AS paquete_presupuesto,
                        o.forma_pago::text AS forma_pago, o.moneda_id::text AS moneda_id, o.moneda_simbolo::text AS moneda_simbolo,
                        o.afecto_igv, COALESCE(o.monto, 0)::text AS monto, COALESCE(o.igv, 0)::text AS igv,

@@ -4,6 +4,8 @@ import { type Paginated } from '../../../platform/db/pagination.js';
 import { DocumentoHandler } from './documento.handler.js';
 import { AnotarFacturaDto, CreateDocumentoDto, DocumentoResponseDto, ListDocumentoQueryDto } from './documento.dto.js';
 import { Accion, Modulo } from '../../../platform/auth/decorators/permisos.decorator.js';
+import { CurrentUser } from '../../../platform/auth/decorators/current-user.decorator.js';
+import type { AuthUser } from '../../../platform/auth/jwt/auth-user.js';
 
 @ApiTags('almacen/ingresos')
 @Controller('almacen/ingresos')
@@ -39,13 +41,13 @@ export class IngresosController {
   @Patch(':id/factura')
   @ApiOperation({
     summary: 'Anotar o corregir la factura de un ingreso de compra',
-    description: 'La factura suele llegar días después de la mercadería. No mueve stock ni costos.',
+    description: 'La factura suele llegar días después de la mercadería. No mueve stock ni costos. Escribe en el registro único de comprobantes (plan 20, RN-18).',
   })
   @ApiOkResponse({ type: DocumentoResponseDto })
   @ApiNotFoundResponse({ description: 'No existe' })
   @ApiConflictResponse({ description: 'No es un ingreso de compra o está anulado' })
-  anotarFactura(@Param('id', ParseIntPipe) id: number, @Body() dto: AnotarFacturaDto): Promise<DocumentoResponseDto> {
-    return this.handler.anotarFactura(id, dto);
+  anotarFactura(@Param('id', ParseIntPipe) id: number, @Body() dto: AnotarFacturaDto, @CurrentUser() user?: AuthUser): Promise<DocumentoResponseDto> {
+    return this.handler.anotarFactura(id, dto, user?.usuario);
   }
 
   @Accion('anular')

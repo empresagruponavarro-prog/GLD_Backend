@@ -4,7 +4,7 @@ import { and, or } from '@prisma/orm-postgres/orm-client';
 import type { CodecTypes, Varchar } from '@prisma/orm-postgres/target/codec-types';
 import { pageParams, toPaginated, type Paginated } from '../../../platform/db/pagination.js';
 import { DB, type Database } from '../../../prisma/prisma.module.js';
-import { AlmacenSql, I, T, sqlTag, type Tx } from '../../almacen/shared/almacen-sql.js';
+import { AlmacenSql, B, I, T, sqlTag, type Tx } from '../../almacen/shared/almacen-sql.js';
 import { InventarioLedger } from '../../almacen/shared/inventario-ledger.js';
 import { SERIE_POR_CLASE } from '../../tesoreria/shared/tributos.js';
 import { contratoDeDocumento } from '../../valorizaciones/shared/datos.js';
@@ -695,6 +695,12 @@ export class DocumentosOrigenHandler {
       if (await contratoDeDocumento(this.sql, id, tx)) {
         throw new ConflictException('La orden tiene un contrato de valorización: anúlela en lugar de eliminarla');
       }
+      // Plan 20 (F6): los comprobantes y la conformidad son historial de la orden; se anulan, no se llevan con ella al eliminar.
+      const [hist] = await sqlTag(this.sql).rows<{ comprobantes: boolean; conformidad: boolean }>({ comprobantes: B, conformidad: B }, tx)`
+        SELECT EXISTS (SELECT 1 FROM comprobante WHERE id_documento_origen = ${id}::int) AS comprobantes,
+               EXISTS (SELECT 1 FROM conformidad_servicio WHERE id_documento_origen = ${id}::int) AS conformidad`;
+      if (hist.comprobantes) throw new ConflictException({ codigo: 'ORDEN_CON_COMPROBANTES', message: 'La orden tiene comprobantes registrados (aunque estén anulados): anúlela en lugar de eliminarla' });
+      if (hist.conformidad) throw new ConflictException({ codigo: 'ORDEN_CON_CONFORMIDAD', message: 'La orden de servicio ya tiene su conformidad: anúlela en lugar de eliminarla' });
       const orm = tx.orm.public as unknown as Orm;
       // Primero eliminar el detalle (FK); al borrar la OC se libera el saldo del requerimiento.
       await orm.OrdenCompraDetalle.where((d) => d.id_orden_compra.eq(id)).delete();
