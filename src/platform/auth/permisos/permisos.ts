@@ -67,6 +67,8 @@ export const CLAVES_MODULO = [
   'operaciones.logistica',
   // 50.º: Documentos › Comprobantes (migración 20261218T1210_comprobantes_conformidad; plan 20, F6).
   'documentos.comprobantes',
+  // 51.º: Operaciones › Documentos por obra (migración 20261218T1242_documentos_obra_control; plan 20, F7).
+  'obra.documentos',
 ] as const;
 
 export type ClaveModulo = (typeof CLAVES_MODULO)[number];
@@ -207,6 +209,9 @@ export const MODULOS_ESTRICTOS_ENVIOS: readonly ClaveModulo[] = ['requerimientos
 /** Comprobantes (plan 20, F6): sustento de los pagos; siempre en estricto y sin permisos por defecto. */
 export const MODULOS_ESTRICTOS_COMPROBANTES: readonly ClaveModulo[] = ['documentos.comprobantes'];
 
+/** Documentos por obra (plan 20, F7): lo que cada cliente exige y su control; siempre en estricto y sin permisos por defecto. */
+export const MODULOS_ESTRICTOS_DOCUMENTOS_OBRA: readonly ClaveModulo[] = ['obra.documentos'];
+
 /**
  * Grupo "Administración": en la API se aplica SIEMPRE en modo estricto, también en modo auditoría
  * (plan §7.2), porque antes de la etapa C ya estaba restringido al Administrador.
@@ -229,7 +234,7 @@ export function esModuloSinFiltroDeArea(clave: string): boolean {
 
 /** ¿La API aplica este módulo siempre en estricto? (Administración, los de valorizaciones, Procura y Gerencia). */
 export function esModuloEstricto(clave: string): boolean {
-  return [MODULOS_ADMINISTRACION, MODULOS_ESTRICTOS_VALORIZACIONES, MODULOS_ESTRICTOS_PROCURA, MODULOS_ESTRICTOS_GERENCIA, MODULOS_ESTRICTOS_CAJA_CHICA, MODULOS_ESTRICTOS_ENVIOS, MODULOS_ESTRICTOS_COMPROBANTES].some((m) =>
+  return [MODULOS_ADMINISTRACION, MODULOS_ESTRICTOS_VALORIZACIONES, MODULOS_ESTRICTOS_PROCURA, MODULOS_ESTRICTOS_GERENCIA, MODULOS_ESTRICTOS_CAJA_CHICA, MODULOS_ESTRICTOS_ENVIOS, MODULOS_ESTRICTOS_COMPROBANTES, MODULOS_ESTRICTOS_DOCUMENTOS_OBRA].some((m) =>
     m.some((c) => c === clave),
   );
 }

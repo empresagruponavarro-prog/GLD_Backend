@@ -7,6 +7,11 @@ export class RequisitoLiquidacionDto {
   @ApiProperty() mensaje: string;
 }
 
+export class AvisoLiquidacionDto {
+  @ApiProperty({ enum: ['DOCUMENTOS'] }) codigo: string;
+  @ApiProperty() mensaje: string;
+}
+
 export class LiquidacionObraDto {
   @ApiProperty() id_centro_costo: number;
   @ApiPropertyOptional({ nullable: true, example: 'POR LIQUIDAR' }) estado_cc: string | null;
@@ -17,6 +22,7 @@ export class LiquidacionObraDto {
   @ApiPropertyOptional({ nullable: true, description: 'Avance real (0-100); nulo si la obra no está en el control de avance' }) avance_real: number | null;
   @ApiProperty() puede_liquidar: boolean;
   @ApiProperty({ type: RequisitoLiquidacionDto, isArray: true }) requisitos: RequisitoLiquidacionDto[];
+  @ApiProperty({ type: AvisoLiquidacionDto, isArray: true, description: 'Avisan, pero no impiden liquidar (documentos por obra, RN-66)' }) avisos: AvisoLiquidacionDto[];
   @ApiProperty({ type: ResumenPlanosDto }) planos: ResumenPlanosDto;
 }
 

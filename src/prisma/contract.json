@@ -248,6 +248,10 @@
       "model": "DocVentaDetalle",
       "namespace": "public"
     },
+    "documento_exigido": {
+      "model": "documento_exigido",
+      "namespace": "public"
+    },
     "documento_reparto_cc": {
       "model": "documento_reparto_cc",
       "namespace": "public"
@@ -366,6 +370,14 @@
     },
     "obra_datos_generales": {
       "model": "obra_datos_generales",
+      "namespace": "public"
+    },
+    "obra_documento_control": {
+      "model": "obra_documento_control",
+      "namespace": "public"
+    },
+    "obra_documento_evento": {
+      "model": "obra_documento_evento",
       "namespace": "public"
     },
     "obra_documentos_actas": {
@@ -1026,6 +1038,31 @@
               }
             ]
           },
+          "estado_documento_obra": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "PENDIENTE",
+                "value": "PENDIENTE"
+              },
+              {
+                "name": "ENVIADO",
+                "value": "ENVIADO"
+              },
+              {
+                "name": "OBSERVADO",
+                "value": "OBSERVADO"
+              },
+              {
+                "name": "APROBADO",
+                "value": "APROBADO"
+              },
+              {
+                "name": "NO_APLICA",
+                "value": "NO_APLICA"
+              }
+            ]
+          },
           "estado_documento_origen": {
             "codecId": "pg/text@1",
             "members": [
@@ -1585,6 +1622,35 @@
               {
                 "name": "ENVIO_OBRA",
                 "value": "ENVIO_OBRA"
+              }
+            ]
+          },
+          "regla_plazo_documento": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "DIAS_DESDE_INICIO",
+                "value": "DIAS_DESDE_INICIO"
+              },
+              {
+                "name": "DIAS_DESPUES_ENTREGA",
+                "value": "DIAS_DESPUES_ENTREGA"
+              },
+              {
+                "name": "ANTES_ENTREGA",
+                "value": "ANTES_ENTREGA"
+              },
+              {
+                "name": "PRE_ENTREGA",
+                "value": "PRE_ENTREGA"
+              },
+              {
+                "name": "MANUAL",
+                "value": "MANUAL"
+              },
+              {
+                "name": "SIN_PLAZO",
+                "value": "SIN_PLAZO"
               }
             ]
           },
@@ -2574,6 +2640,36 @@
                   "namespace": "public"
                 }
               },
+              "documentosExigidos": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_cliente"
+                  ]
+                },
+                "to": {
+                  "model": "documento_exigido",
+                  "namespace": "public"
+                }
+              },
+              "documentosObraResp": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_responsable"
+                  ]
+                },
+                "to": {
+                  "model": "obra_documento_control",
+                  "namespace": "public"
+                }
+              },
               "envioLineas": {
                 "cardinality": "1:N",
                 "on": {
@@ -2657,6 +2753,21 @@
                   ],
                   "targetFields": [
                     "id_jefe_proyecto"
+                  ]
+                },
+                "to": {
+                  "model": "obra_datos_generales",
+                  "namespace": "public"
+                }
+              },
+              "obraComoOficinaTecnica": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_resp_oficina_tecnica"
                   ]
                 },
                 "to": {
@@ -4172,6 +4283,21 @@
                 },
                 "to": {
                   "model": "DocVenta",
+                  "namespace": "public"
+                }
+              },
+              "documentosControl": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_centro_costo"
+                  ]
+                },
+                "to": {
+                  "model": "obra_documento_control",
                   "namespace": "public"
                 }
               },
@@ -16810,6 +16936,153 @@
               "table": "distrito"
             }
           },
+          "documento_exigido": {
+            "fields": {
+              "activo": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "codigo": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 40
+                  }
+                }
+              },
+              "descripcion": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 200
+                  }
+                }
+              },
+              "dias": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_cliente": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "nombre": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 120
+                  }
+                }
+              },
+              "orden": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "regla": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "regla_plazo_documento",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              }
+            },
+            "relations": {
+              "cliente": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_cliente"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Anexos",
+                  "namespace": "public"
+                }
+              },
+              "controles": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_documento_exigido"
+                  ]
+                },
+                "to": {
+                  "model": "obra_documento_control",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "activo": {
+                  "column": "activo"
+                },
+                "codigo": {
+                  "column": "codigo"
+                },
+                "descripcion": {
+                  "column": "descripcion"
+                },
+                "dias": {
+                  "column": "dias"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "id_cliente": {
+                  "column": "id_cliente"
+                },
+                "nombre": {
+                  "column": "nombre"
+                },
+                "orden": {
+                  "column": "orden"
+                },
+                "regla": {
+                  "column": "regla"
+                }
+              },
+              "namespaceId": "public",
+              "table": "documento_exigido"
+            }
+          },
           "documento_reparto_cc": {
             "fields": {
               "id": {
@@ -19175,6 +19448,13 @@
                   "kind": "scalar"
                 }
               },
+              "id_resp_oficina_tecnica": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
               "id_resp_presupuesto": {
                 "nullable": true,
                 "type": {
@@ -19366,6 +19646,21 @@
                   "namespace": "public"
                 }
               },
+              "respOficinaTecnica": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_resp_oficina_tecnica"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Anexos",
+                  "namespace": "public"
+                }
+              },
               "respPresupuesto": {
                 "cardinality": "N:1",
                 "on": {
@@ -19459,6 +19754,9 @@
                 "id_residente": {
                   "column": "id_residente"
                 },
+                "id_resp_oficina_tecnica": {
+                  "column": "id_resp_oficina_tecnica"
+                },
                 "id_resp_presupuesto": {
                   "column": "id_resp_presupuesto"
                 },
@@ -19498,6 +19796,380 @@
               },
               "namespaceId": "public",
               "table": "obra_datos_generales"
+            }
+          },
+          "obra_documento_control": {
+            "fields": {
+              "actualizado_por": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 255
+                  }
+                }
+              },
+              "codigo": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 40
+                  }
+                }
+              },
+              "dias": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "enlace": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 500
+                  }
+                }
+              },
+              "estado": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "estado_documento_obra",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "fecha_estado": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "fecha_limite_manual": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_centro_costo": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_documento_exigido": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_responsable": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "motivo_no_aplica": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 200
+                  }
+                }
+              },
+              "nombre": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 120
+                  }
+                }
+              },
+              "orden": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "regla": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "regla_plazo_documento",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "updated_at": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "centroCosto": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_centro_costo"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "CentroCostos",
+                  "namespace": "public"
+                }
+              },
+              "eventos": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_control"
+                  ]
+                },
+                "to": {
+                  "model": "obra_documento_evento",
+                  "namespace": "public"
+                }
+              },
+              "exigido": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_documento_exigido"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "documento_exigido",
+                  "namespace": "public"
+                }
+              },
+              "responsable": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_responsable"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Anexos",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "actualizado_por": {
+                  "column": "actualizado_por"
+                },
+                "codigo": {
+                  "column": "codigo"
+                },
+                "dias": {
+                  "column": "dias"
+                },
+                "enlace": {
+                  "column": "enlace"
+                },
+                "estado": {
+                  "column": "estado"
+                },
+                "fecha_estado": {
+                  "column": "fecha_estado"
+                },
+                "fecha_limite_manual": {
+                  "column": "fecha_limite_manual"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "id_centro_costo": {
+                  "column": "id_centro_costo"
+                },
+                "id_documento_exigido": {
+                  "column": "id_documento_exigido"
+                },
+                "id_responsable": {
+                  "column": "id_responsable"
+                },
+                "motivo_no_aplica": {
+                  "column": "motivo_no_aplica"
+                },
+                "nombre": {
+                  "column": "nombre"
+                },
+                "orden": {
+                  "column": "orden"
+                },
+                "regla": {
+                  "column": "regla"
+                },
+                "updated_at": {
+                  "column": "updated_at"
+                }
+              },
+              "namespaceId": "public",
+              "table": "obra_documento_control"
+            }
+          },
+          "obra_documento_evento": {
+            "fields": {
+              "comentario": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 500
+                  }
+                }
+              },
+              "created_at": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "kind": "scalar"
+                }
+              },
+              "estado_anterior": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "estado_documento_obra",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "estado_nuevo": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "estado_documento_obra",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_control": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "usuario": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 255
+                  }
+                }
+              }
+            },
+            "relations": {
+              "control": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_control"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "obra_documento_control",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "comentario": {
+                  "column": "comentario"
+                },
+                "created_at": {
+                  "column": "created_at"
+                },
+                "estado_anterior": {
+                  "column": "estado_anterior"
+                },
+                "estado_nuevo": {
+                  "column": "estado_nuevo"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "id_control": {
+                  "column": "id_control"
+                },
+                "usuario": {
+                  "column": "usuario"
+                }
+              },
+              "namespaceId": "public",
+              "table": "obra_documento_evento"
             }
           },
           "obra_documentos_actas": {
@@ -39206,6 +39878,135 @@
               },
               "uniques": []
             },
+            "documento_exigido": {
+              "checks": [
+                {
+                  "expression": "\"regla\" IN ('DIAS_DESDE_INICIO', 'DIAS_DESPUES_ENTREGA', 'ANTES_ENTREGA', 'PRE_ENTREGA', 'MANUAL', 'SIN_PLAZO')",
+                  "name": "documento_exigido_regla_check_077d8221",
+                  "prefix": "documento_exigido_regla_check"
+                }
+              ],
+              "columns": {
+                "activo": {
+                  "codecId": "pg/bool@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": true
+                  },
+                  "nativeType": "bool",
+                  "nullable": false
+                },
+                "codigo": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 40
+                  }
+                },
+                "descripcion": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 200
+                  }
+                },
+                "dias": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "id_cliente": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "nombre": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 120
+                  }
+                },
+                "orden": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "regla": {
+                  "codecId": "pg/text@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": "SIN_PLAZO"
+                  },
+                  "nativeType": "text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "regla_plazo_documento",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                }
+              },
+              "foreignKeys": [
+                {
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "id_cliente"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "documento_exigido"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "anexos"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "id_cliente"
+                  ],
+                  "name": "documento_exigido_id_cliente_idx_87686a70",
+                  "prefix": "documento_exigido_id_cliente_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "id_cliente",
+                    "codigo"
+                  ]
+                }
+              ]
+            },
             "documento_reparto_cc": {
               "columns": {
                 "id": {
@@ -42451,6 +43252,11 @@
                   "nativeType": "int4",
                   "nullable": true
                 },
+                "id_resp_oficina_tecnica": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                },
                 "id_resp_presupuesto": {
                   "codecId": "pg/int4@1",
                   "nativeType": "int4",
@@ -42671,6 +43477,23 @@
                   "onDelete": "setNull",
                   "source": {
                     "columns": [
+                      "id_resp_oficina_tecnica"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "obra_datos_generales"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "anexos"
+                  }
+                },
+                {
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
                       "id_presupuesto_origen"
                     ],
                     "namespaceId": "public",
@@ -42736,6 +43559,14 @@
                 },
                 {
                   "columns": [
+                    "id_resp_oficina_tecnica"
+                  ],
+                  "name": "obra_datos_generales_id_resp_oficina_tecnica_idx_dfceb27c",
+                  "prefix": "obra_datos_generales_id_resp_oficina_tecnica_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
                     "id_resp_presupuesto"
                   ],
                   "name": "obra_datos_generales_id_resp_presupuesto_idx_a1ae10e3",
@@ -42768,6 +43599,353 @@
                   ]
                 }
               ]
+            },
+            "obra_documento_control": {
+              "checks": [
+                {
+                  "expression": "\"estado\" IN ('PENDIENTE', 'ENVIADO', 'OBSERVADO', 'APROBADO', 'NO_APLICA')",
+                  "name": "obra_documento_control_estado_check_5797fe1f",
+                  "prefix": "obra_documento_control_estado_check"
+                },
+                {
+                  "expression": "\"regla\" IN ('DIAS_DESDE_INICIO', 'DIAS_DESPUES_ENTREGA', 'ANTES_ENTREGA', 'PRE_ENTREGA', 'MANUAL', 'SIN_PLAZO')",
+                  "name": "obra_documento_control_regla_check_077d8221",
+                  "prefix": "obra_documento_control_regla_check"
+                }
+              ],
+              "columns": {
+                "actualizado_por": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 255
+                  }
+                },
+                "codigo": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 40
+                  }
+                },
+                "dias": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                },
+                "enlace": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 500
+                  }
+                },
+                "estado": {
+                  "codecId": "pg/text@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": "PENDIENTE"
+                  },
+                  "nativeType": "text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "estado_documento_obra",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "fecha_estado": {
+                  "codecId": "pg/date-string@1",
+                  "nativeType": "date",
+                  "nullable": true
+                },
+                "fecha_limite_manual": {
+                  "codecId": "pg/date-string@1",
+                  "nativeType": "date",
+                  "nullable": true
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "id_centro_costo": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "id_documento_exigido": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                },
+                "id_responsable": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                },
+                "motivo_no_aplica": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 200
+                  }
+                },
+                "nombre": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 120
+                  }
+                },
+                "orden": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "regla": {
+                  "codecId": "pg/text@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": "SIN_PLAZO"
+                  },
+                  "nativeType": "text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "regla_plazo_documento",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "updated_at": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "id_centro_costo"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "obra_documento_control"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "CentroCostos"
+                  }
+                },
+                {
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "id_documento_exigido"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "obra_documento_control"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "documento_exigido"
+                  }
+                },
+                {
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "id_responsable"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "obra_documento_control"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "anexos"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "id_centro_costo"
+                  ],
+                  "name": "obra_documento_control_id_centro_costo_idx_8c84570b",
+                  "prefix": "obra_documento_control_id_centro_costo_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "id_documento_exigido"
+                  ],
+                  "name": "obra_documento_control_id_documento_exigido_idx_489d0d71",
+                  "prefix": "obra_documento_control_id_documento_exigido_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "id_responsable"
+                  ],
+                  "name": "obra_documento_control_id_responsable_idx_f28b2d33",
+                  "prefix": "obra_documento_control_id_responsable_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "id_centro_costo",
+                    "codigo"
+                  ]
+                }
+              ]
+            },
+            "obra_documento_evento": {
+              "checks": [
+                {
+                  "expression": "\"estado_anterior\" IN ('PENDIENTE', 'ENVIADO', 'OBSERVADO', 'APROBADO', 'NO_APLICA')",
+                  "name": "obra_documento_evento_estado_anterior_check_3cf7b709",
+                  "prefix": "obra_documento_evento_estado_anterior_check"
+                },
+                {
+                  "expression": "\"estado_nuevo\" IN ('PENDIENTE', 'ENVIADO', 'OBSERVADO', 'APROBADO', 'NO_APLICA')",
+                  "name": "obra_documento_evento_estado_nuevo_check_976eea7c",
+                  "prefix": "obra_documento_evento_estado_nuevo_check"
+                }
+              ],
+              "columns": {
+                "comentario": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 500
+                  }
+                },
+                "created_at": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "estado_anterior": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "estado_documento_obra",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "estado_nuevo": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "estado_documento_obra",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "id_control": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "usuario": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 255
+                  }
+                }
+              },
+              "foreignKeys": [
+                {
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "id_control"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "obra_documento_evento"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "obra_documento_control"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "id_control"
+                  ],
+                  "name": "obra_documento_evento_id_control_idx_0819f8ca",
+                  "prefix": "obra_documento_evento_id_control_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
             },
             "obra_documentos_actas": {
               "columns": {
@@ -53378,6 +54556,16 @@
                 "ANULADO"
               ]
             },
+            "estado_documento_obra": {
+              "kind": "valueSet",
+              "values": [
+                "PENDIENTE",
+                "ENVIADO",
+                "OBSERVADO",
+                "APROBADO",
+                "NO_APLICA"
+              ]
+            },
             "estado_documento_origen": {
               "kind": "valueSet",
               "values": [
@@ -53616,6 +54804,17 @@
                 "ENVIO_OBRA"
               ]
             },
+            "regla_plazo_documento": {
+              "kind": "valueSet",
+              "values": [
+                "DIAS_DESDE_INICIO",
+                "DIAS_DESPUES_ENTREGA",
+                "ANTES_ENTREGA",
+                "PRE_ENTREGA",
+                "MANUAL",
+                "SIN_PLAZO"
+              ]
+            },
             "tipo_archivo_cotizacion": {
               "kind": "valueSet",
               "values": [
@@ -53706,7 +54905,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "f9519fdf7b7c3a7caeb91638a9f5c17157ad8a7ea878eb4b25a1ec50aef1b238"
+    "storageHash": "7f79188b95868d68db460ce57d17d2c368b24513800768e449ae53ba8b0641c7"
   },
   "capabilities": {
     "postgres": {

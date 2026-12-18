@@ -123,3 +123,18 @@ describe('requisitos de envíos y retornos (plan 20, RN-47 y RN-78)', () => {
     expect(r.puedeLiquidar).toBe(false);
   });
 });
+
+describe('aviso de documentos por obra (plan 20, RN-66)', () => {
+  it('sin el dato o sin pendientes no hay aviso', () => {
+    expect(evaluarLiquidacion(entrada()).avisos).toEqual([]);
+    expect(evaluarLiquidacion(entrada({ documentosPendientes: [] })).avisos).toEqual([]);
+  });
+
+  it('con documentos pendientes avisa, pero no impide liquidar ni agrega un requisito', () => {
+    const r = evaluarLiquidacion(entrada({ documentosPendientes: ['INDECI (pendiente)', 'DOSSIER DIGITAL (observado)'] }));
+    expect(r.avisos).toHaveLength(1);
+    expect(r.avisos[0]).toMatchObject({ codigo: 'DOCUMENTOS', mensaje: expect.stringContaining('INDECI (pendiente)') });
+    expect(r.puedeLiquidar).toBe(true);
+    expect(r.requisitos.map((x) => x.codigo)).not.toContain('DOCUMENTOS');
+  });
+});

@@ -46,6 +46,17 @@ export interface EntradaLiquidacion {
    * «PRE-… (n por destinar)». Sin este dato el requisito no se evalúa; con `[]` se muestra cumplido.
    */
   retornosPendientes?: string[];
+  /**
+   * Documentos por obra que siguen Pendientes u Observados (plan 20, RN-66), en la forma «nombre (pendiente)». Solo avisa: no bloquea la
+   * liquidación. Sin este dato (la obra no activó el control) no hay aviso.
+   */
+  documentosPendientes?: string[];
+}
+
+/** Lo que se avisa pero no impide liquidar (plan 20, RN-66). */
+export interface AvisoLiquidacion {
+  codigo: 'DOCUMENTOS';
+  mensaje: string;
 }
 
 export interface SituacionLiquidacion {
@@ -53,6 +64,7 @@ export interface SituacionLiquidacion {
   liquidada: boolean;
   puedeLiquidar: boolean;
   requisitos: Requisito[];
+  avisos: AvisoLiquidacion[];
 }
 
 export function evaluarLiquidacion(e: EntradaLiquidacion): SituacionLiquidacion {
@@ -138,5 +150,9 @@ export function evaluarLiquidacion(e: EntradaLiquidacion): SituacionLiquidacion 
           : `Falta dar destino a lo prestado: ${pendientes.join(', ')}`,
     });
   }
-  return { liquidada, puedeLiquidar: !liquidada && requisitos.every((r) => r.cumplido), requisitos };
+  const avisos: AvisoLiquidacion[] = [];
+  if (e.documentosPendientes !== undefined && e.documentosPendientes.length > 0) {
+    avisos.push({ codigo: 'DOCUMENTOS', mensaje: `Hay ${e.documentosPendientes.length} documento(s) sin enviar: ${e.documentosPendientes.join(', ')}. No impide liquidar` });
+  }
+  return { liquidada, puedeLiquidar: !liquidada && requisitos.every((r) => r.cumplido), requisitos, avisos };
 }

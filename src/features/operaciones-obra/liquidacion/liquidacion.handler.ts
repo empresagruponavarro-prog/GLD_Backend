@@ -4,6 +4,7 @@ import { toDateOnly } from '../shared/obra-shared.js';
 import { toVarchar } from '../../../platform/db/varchar-helpers.js';
 import { DB, type Database } from '../../../prisma/prisma.module.js';
 import { AlmacenSql, T, sqlTag } from '../../almacen/shared/almacen-sql.js';
+import { DocumentosControlHandler } from '../documentos-control/documentos-control.handler.js';
 import { EnviosHandler } from '../envios/envios.handler.js';
 import { envioAbierto } from '../envios/shared/estado-envio.js';
 import { GerenciaPublico } from '../../gerencia/publico.js';
@@ -23,6 +24,7 @@ export class LiquidacionHandler {
     private readonly sql: AlmacenSql,
     private readonly gerencia: GerenciaPublico,
     private readonly envios: EnviosHandler,
+    private readonly documentos: DocumentosControlHandler,
   ) {}
 
   /** Requisitos de la liquidación y su estado actual. */
@@ -32,14 +34,15 @@ export class LiquidacionHandler {
     const [avance, items] = await Promise.all([cargarAvanceObra(orm, idCentroCosto, hoy), cargarPlanosRequeridos(orm, idCentroCosto)]);
     const planos = resumenPlanos(items);
     const fechaFinReal = cc.fecha_fin_real ? readDateOnly(cc.fecha_fin_real) : null;
-    const [contratosAbiertos, costosPendientes, fondosFijosAbiertos, enviosAbiertos, retornosPendientes] = await Promise.all([
+    const [contratosAbiertos, costosPendientes, fondosFijosAbiertos, enviosAbiertos, retornosPendientes, documentosPendientes] = await Promise.all([
       this.contratosAbiertos(idCentroCosto),
       this.gerencia.costosPendientes(idCentroCosto),
       this.fondosFijosAbiertos(idCentroCosto),
       this.enviosSinAtender(idCentroCosto),
       this.retornosPendientes(idCentroCosto),
+      this.documentos.pendientesParaLiquidar(idCentroCosto),
     ]);
-    const s = evaluarLiquidacion({ estadoCc: cc.estado ?? null, fechaFinReal, avance, planos, contratosAbiertos, costosPendientes, fondosFijosAbiertos, enviosAbiertos, retornosPendientes });
+    const s = evaluarLiquidacion({ estadoCc: cc.estado ?? null, fechaFinReal, avance, planos, contratosAbiertos, costosPendientes, fondosFijosAbiertos, enviosAbiertos, retornosPendientes, documentosPendientes });
     return {
       id_centro_costo: idCentroCosto,
       estado_cc: cc.estado ?? null,
@@ -50,6 +53,7 @@ export class LiquidacionHandler {
       avance_real: avance.configurada ? Math.round(avance.real * 10) / 10 : null,
       puede_liquidar: s.puedeLiquidar,
       requisitos: s.requisitos,
+      avisos: s.avisos,
       planos,
     };
   }

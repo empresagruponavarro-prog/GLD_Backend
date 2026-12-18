@@ -23,6 +23,9 @@ import { AvanceHandler } from './avance/avance.handler.js';
 import { EnviosController } from './envios/envios.controller.js';
 import { EnviosHandler } from './envios/envios.handler.js';
 import { LogisticaController } from './logistica/logistica.controller.js';
+import { DocumentosControlController } from './documentos-control/documentos-control.controller.js';
+import { DocumentosControlHandler } from './documentos-control/documentos-control.handler.js';
+import { ImportarDocumentosHandler } from './documentos-control/importar-documentos.handler.js';
 import { LogisticaHandler } from './logistica/logistica.handler.js';
 import { EnviosPreciosController } from './envios/envios-precios.controller.js';
 import { EnviosIngresoController, EnviosPrestamoController, EnviosSalidaController } from './envios/envios-despacho.controller.js';
@@ -59,6 +62,7 @@ import { ReprogramacionesHandler } from './reprogramaciones/reprogramaciones.han
     ResidentesController,
     PlanosController,
     DocumentosObraController,
+    DocumentosControlController,
     IncidenciasObraController,
     // Control de avance (Dashboard de Operaciones)
     EstadoController,
@@ -90,6 +94,8 @@ import { ReprogramacionesHandler } from './reprogramaciones/reprogramaciones.han
     ResidentesHandler,
     PlanosHandler,
     DocumentosHandler,
+    DocumentosControlHandler,
+    ImportarDocumentosHandler,
     ObraIncidenciasHandler,
     EstadoHandler,
     PartidasHandler,

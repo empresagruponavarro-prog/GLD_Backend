@@ -763,6 +763,9 @@ model Anexos {
   obraComoResidente   obra_datos_generales[] @relation("ObraResidenteFicha")
   obraComoRespPpto    obra_datos_generales[] @relation("ObraRespPresupuesto")
   obraComoRespProcura obra_datos_generales[] @relation("ObraRespProcura")
+  obraComoOficinaTecnica obra_datos_generales[] @relation("ObraOficinaTecnica")
+  documentosExigidos     documento_exigido[]     @relation("DocumentoExigidoCliente")
+  documentosObraResp     obra_documento_control[] @relation("DocumentoObraResponsable")
   fichaTrabajador     trabajador?
   pptoCotizaciones    ppto_cotizacion[] @relation("PptoCotizacionProveedor")
   contratosSupervisados contrato_valorizacion[] @relation("ContratoSupervisor")
@@ -917,6 +920,7 @@ model CentroCostos {
   obraActividades        obra_actividad[]
   envios                 obra_envio[]           @relation("EnvioCentroCosto")
   hitosLogistica         obra_hito_logistica[]  @relation("HitoLogisticaCentroCosto")
+  documentosControl      obra_documento_control[] @relation("DocumentoControlCentroCosto")
   obraPaqueteActividades obra_paquete_actividad[]
   planosRequeridos       obra_plano_requerido[]
 
@@ -1764,6 +1768,8 @@ model obra_datos_generales {
   id_residente              Int?
   id_resp_presupuesto       Int?
   id_resp_procura           Int?
+  // Plan 20 (F7, RN-62): Oficina Tecnica de la obra, responsable por defecto de sus documentos.
+  id_resp_oficina_tecnica   Int?
   avance_general            Decimal?
   comentario                VarChar(200)?
   fecha_cierre_postventa    DateString?
@@ -1776,6 +1782,7 @@ model obra_datos_generales {
   residente                 Anexos?        @relation("ObraResidenteFicha", fields: [id_residente], references: [id], onDelete: SetNull)
   respPresupuesto           Anexos?        @relation("ObraRespPresupuesto", fields: [id_resp_presupuesto], references: [id], onDelete: SetNull)
   respProcura               Anexos?        @relation("ObraRespProcura", fields: [id_resp_procura], references: [id], onDelete: SetNull)
+  respOficinaTecnica        Anexos?        @relation("ObraOficinaTecnica", fields: [id_resp_oficina_tecnica], references: [id], onDelete: SetNull)
   presupuestoOrigen         ppto_Principal? @relation("ObraPresupuestoOrigen", fields: [id_presupuesto_origen], references: [id], onDelete: SetNull)
   @@index([estado_obra])
   @@index([id_distrito])
@@ -3633,4 +3640,77 @@ model conformidad_servicio {
   created_at          DateTime    @default(now())
   orden               OrdenCompra @relation(fields: [id_documento_origen], references: [id], onDelete: Cascade)
   @@map("conformidad_servicio")
+}
+
+// Plan 20 (F7): documentos que cada cliente exige a sus obras (RN-59) y su control por obra.
+enum regla_plazo_documento {
+  DIAS_DESDE_INICIO
+  DIAS_DESPUES_ENTREGA
+  ANTES_ENTREGA
+  PRE_ENTREGA
+  MANUAL
+  SIN_PLAZO
+}
+
+enum estado_documento_obra {
+  PENDIENTE
+  ENVIADO
+  OBSERVADO
+  APROBADO
+  NO_APLICA
+}
+
+model documento_exigido {
+  id          Int                   @id @default(autoincrement())
+  id_cliente  Int
+  codigo      VarChar(40)
+  nombre      VarChar(120)
+  descripcion VarChar(200)?
+  regla       regla_plazo_documento @default(SIN_PLAZO)
+  dias        Int?
+  orden       Int                   @default(0)
+  activo      Boolean               @default(true)
+  cliente     Anexos                @relation("DocumentoExigidoCliente", fields:[id_cliente], references:[id], onDelete: Restrict)
+  controles   obra_documento_control[]
+  @@unique([id_cliente, codigo])
+  @@map("documento_exigido")
+}
+
+model obra_documento_control {
+  id                   Int                   @id @default(autoincrement())
+  id_centro_costo      Int
+  id_documento_exigido Int?
+  codigo               VarChar(40)
+  nombre               VarChar(120)
+  regla                regla_plazo_documento @default(SIN_PLAZO)
+  dias                 Int?
+  orden                Int                   @default(0)
+  estado               estado_documento_obra @default(PENDIENTE)
+  fecha_limite_manual  DateString?
+  motivo_no_aplica     VarChar(200)?
+  id_responsable       Int?
+  enlace               VarChar(500)?
+  fecha_estado         DateString?
+  actualizado_por      VarChar(255)?
+  updated_at           DateTime              @default(now())
+  centroCosto          CentroCostos          @relation("DocumentoControlCentroCosto", fields:[id_centro_costo], references:[id], onDelete: Cascade)
+  exigido              documento_exigido?    @relation(fields:[id_documento_exigido], references:[id], onDelete: SetNull)
+  responsable          Anexos?               @relation("DocumentoObraResponsable", fields:[id_responsable], references:[id], onDelete: SetNull)
+  eventos              obra_documento_evento[]
+  @@unique([id_centro_costo, codigo])
+  @@index([id_centro_costo])
+  @@map("obra_documento_control")
+}
+
+model obra_documento_evento {
+  id              Int                    @id @default(autoincrement())
+  id_control      Int
+  estado_anterior estado_documento_obra?
+  estado_nuevo    estado_documento_obra
+  comentario      VarChar(500)?
+  usuario         VarChar(255)
+  created_at      DateTime               @default(now())
+  control         obra_documento_control @relation(fields:[id_control], references:[id], onDelete: Cascade)
+  @@index([id_control])
+  @@map("obra_documento_evento")
 }
