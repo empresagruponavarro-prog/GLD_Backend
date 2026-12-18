@@ -20,6 +20,10 @@ import { AvanceController } from './avance/avance.controller.js';
 import { AlmacenModule } from '../almacen/almacen.module.js';
 import { GerenciaModule } from '../gerencia/publico.js';
 import { AvanceHandler } from './avance/avance.handler.js';
+import { LookAheadController } from './look-ahead/look-ahead.controller.js';
+import { LookAheadHandler } from './look-ahead/look-ahead.handler.js';
+import { AvanceActividadesController } from './avance-actividades/avance-actividades.controller.js';
+import { AvanceActividadesHandler } from './avance-actividades/avance-actividades.handler.js';
 import { AvancePaquetesController } from './avance-paquetes/avance-paquetes.controller.js';
 import { AvancePaquetesHandler } from './avance-paquetes/avance-paquetes.handler.js';
 import { ControlController } from './control/control.controller.js';
@@ -54,10 +58,12 @@ import { ReprogramacionesHandler } from './reprogramaciones/reprogramaciones.han
     PartidasController,
     AvanceController,
     AvancePaquetesController,
+    AvanceActividadesController,
     ReprogramacionesController,
     ControlController,
     // Dashboard de Operaciones: vistas con todas las obras (módulo de permisos `operaciones`)
     PortafolioController,
+    LookAheadController,
     AvisosController,
     ImportacionController,
     // GRP: lista de verificación de planos de la obra
@@ -77,9 +83,11 @@ import { ReprogramacionesHandler } from './reprogramaciones/reprogramaciones.han
     ImportarPresupuestoHandler,
     AvanceHandler,
     AvancePaquetesHandler,
+    AvanceActividadesHandler,
     ReprogramacionesHandler,
     ControlHandler,
     PortafolioHandler,
+    LookAheadHandler,
     AvisosHandler,
     ImportacionHandler,
     PlanosRequeridosHandler,

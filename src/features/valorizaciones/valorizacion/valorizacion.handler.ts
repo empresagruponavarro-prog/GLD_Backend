@@ -134,6 +134,8 @@ export class ValorizacionHandler {
           monto: m2(l.monto),
           avance_obra: l.avanceObra,
           origen_avance: l.origenAvance,
+          actividades: l.actividades,
+          actividad_compartida: l.actividadCompartida,
           avance_acumulado: l.avanceAcumulado,
           avance_manual: l.avanceManual,
           monto_anterior: m2(l.montoAnterior),

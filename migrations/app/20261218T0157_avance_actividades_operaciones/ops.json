@@ -1,0 +1,1430 @@
+[
+  {
+    "id": "table.actividad_equivalencia",
+    "label": "Create table \"actividad_equivalencia\"",
+    "summary": "Creates table \"actividad_equivalencia\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "actividad_equivalencia"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"actividad_equivalencia\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"actividad_equivalencia\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"actividad_equivalencia\"",
+        "sql": "CREATE TABLE \"public\".\"actividad_equivalencia\" (\n  \"id\" SERIAL NOT NULL,\n  \"id_actividad\" int4 NOT NULL,\n  \"id_categoria\" int4 NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"actividad_equivalencia\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"actividad_equivalencia\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.actividad_operacion",
+    "label": "Create table \"actividad_operacion\"",
+    "summary": "Creates table \"actividad_operacion\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "actividad_operacion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"actividad_operacion\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"actividad_operacion\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"actividad_operacion\"",
+        "sql": "CREATE TABLE \"public\".\"actividad_operacion\" (\n  \"activo\" bool DEFAULT true NOT NULL,\n  \"codigo\" character varying(30) NOT NULL,\n  \"de_cuadro\" bool DEFAULT false NOT NULL,\n  \"de_terceros\" bool DEFAULT false NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"nombre\" character varying(80) NOT NULL,\n  \"orden\" int4 DEFAULT 0 NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"actividad_operacion\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"actividad_operacion\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.actividad_paquete_general",
+    "label": "Create table \"actividad_paquete_general\"",
+    "summary": "Creates table \"actividad_paquete_general\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "actividad_paquete_general"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"actividad_paquete_general\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"actividad_paquete_general\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"actividad_paquete_general\"",
+        "sql": "CREATE TABLE \"public\".\"actividad_paquete_general\" (\n  \"id\" SERIAL NOT NULL,\n  \"id_actividad\" int4 NOT NULL,\n  \"id_categoria\" int4 NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"actividad_paquete_general\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"actividad_paquete_general\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.obra_actividad",
+    "label": "Create table \"obra_actividad\"",
+    "summary": "Creates table \"obra_actividad\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "obra_actividad"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"obra_actividad\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"obra_actividad\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"obra_actividad\"",
+        "sql": "CREATE TABLE \"public\".\"obra_actividad\" (\n  \"fecha_fin\" date,\n  \"fecha_inicio\" date,\n  \"id\" SERIAL NOT NULL,\n  \"id_actividad\" int4 NOT NULL,\n  \"id_centro_costo\" int4 NOT NULL,\n  \"peso\" numeric DEFAULT '1'::numeric NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"obra_actividad\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"obra_actividad\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.obra_actividad_semana",
+    "label": "Create table \"obra_actividad_semana\"",
+    "summary": "Creates table \"obra_actividad_semana\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "obra_actividad_semana"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"obra_actividad_semana\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"obra_actividad_semana\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"obra_actividad_semana\"",
+        "sql": "CREATE TABLE \"public\".\"obra_actividad_semana\" (\n  \"actividades_a_realizar\" text,\n  \"avance\" numeric,\n  \"id\" SERIAL NOT NULL,\n  \"id_obra_actividad\" int4 NOT NULL,\n  \"motivo_correccion\" text,\n  \"numero_semana\" int4 NOT NULL,\n  \"registrado_en\" timestamptz,\n  \"registrado_por\" character varying(255),\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"obra_actividad_semana\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"obra_actividad_semana\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.obra_paquete_actividad",
+    "label": "Create table \"obra_paquete_actividad\"",
+    "summary": "Creates table \"obra_paquete_actividad\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "obra_paquete_actividad"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"obra_paquete_actividad\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"obra_paquete_actividad\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"obra_paquete_actividad\"",
+        "sql": "CREATE TABLE \"public\".\"obra_paquete_actividad\" (\n  \"id\" SERIAL NOT NULL,\n  \"id_actividad\" int4 NOT NULL,\n  \"id_centro_costo\" int4 NOT NULL,\n  \"id_paquete\" int4 NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"obra_paquete_actividad\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"obra_paquete_actividad\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.obra_datos_generales.modo_avance",
+    "label": "Add column \"modo_avance\" to \"obra_datos_generales\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "modo_avance",
+        "table": "obra_datos_generales"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"modo_avance\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "obra_datos_generales",
+          "modo_avance"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"modo_avance\"",
+        "sql": "ALTER TABLE \"public\".\"obra_datos_generales\" ADD COLUMN \"modo_avance\" text DEFAULT 'PARTIDAS' NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"modo_avance\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "obra_datos_generales",
+          "modo_avance"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.actividad_equivalencia.actividad_equivalencia_id_categoria_key",
+    "label": "Add unique constraint on \"actividad_equivalencia\" (id_categoria)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "actividad_equivalencia_id_categoria_key",
+        "table": "actividad_equivalencia"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"actividad_equivalencia_id_categoria_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "actividad_equivalencia_id_categoria_key",
+          "public",
+          "\"public\".\"actividad_equivalencia\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"actividad_equivalencia_id_categoria_key\"",
+        "sql": "ALTER TABLE \"public\".\"actividad_equivalencia\" ADD CONSTRAINT \"actividad_equivalencia_id_categoria_key\" UNIQUE (\"id_categoria\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"actividad_equivalencia_id_categoria_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "actividad_equivalencia_id_categoria_key",
+          "public",
+          "\"public\".\"actividad_equivalencia\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.actividad_operacion.actividad_operacion_codigo_key",
+    "label": "Add unique constraint on \"actividad_operacion\" (codigo)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "actividad_operacion_codigo_key",
+        "table": "actividad_operacion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"actividad_operacion_codigo_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "actividad_operacion_codigo_key",
+          "public",
+          "\"public\".\"actividad_operacion\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"actividad_operacion_codigo_key\"",
+        "sql": "ALTER TABLE \"public\".\"actividad_operacion\" ADD CONSTRAINT \"actividad_operacion_codigo_key\" UNIQUE (\"codigo\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"actividad_operacion_codigo_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "actividad_operacion_codigo_key",
+          "public",
+          "\"public\".\"actividad_operacion\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.actividad_paquete_general.actividad_paquete_general_id_actividad_id_categoria_key",
+    "label": "Add unique constraint on \"actividad_paquete_general\" (id_actividad, id_categoria)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "actividad_paquete_general_id_actividad_id_categoria_key",
+        "table": "actividad_paquete_general"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"actividad_paquete_general_id_actividad_id_categoria_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "actividad_paquete_general_id_actividad_id_categoria_key",
+          "public",
+          "\"public\".\"actividad_paquete_general\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"actividad_paquete_general_id_actividad_id_categoria_key\"",
+        "sql": "ALTER TABLE \"public\".\"actividad_paquete_general\" ADD CONSTRAINT \"actividad_paquete_general_id_actividad_id_categoria_key\" UNIQUE (\"id_actividad\", \"id_categoria\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"actividad_paquete_general_id_actividad_id_categoria_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "actividad_paquete_general_id_actividad_id_categoria_key",
+          "public",
+          "\"public\".\"actividad_paquete_general\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.obra_actividad.obra_actividad_id_centro_costo_id_actividad_key",
+    "label": "Add unique constraint on \"obra_actividad\" (id_centro_costo, id_actividad)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "obra_actividad_id_centro_costo_id_actividad_key",
+        "table": "obra_actividad"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"obra_actividad_id_centro_costo_id_actividad_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_actividad_id_centro_costo_id_actividad_key",
+          "public",
+          "\"public\".\"obra_actividad\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"obra_actividad_id_centro_costo_id_actividad_key\"",
+        "sql": "ALTER TABLE \"public\".\"obra_actividad\" ADD CONSTRAINT \"obra_actividad_id_centro_costo_id_actividad_key\" UNIQUE (\"id_centro_costo\", \"id_actividad\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"obra_actividad_id_centro_costo_id_actividad_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_actividad_id_centro_costo_id_actividad_key",
+          "public",
+          "\"public\".\"obra_actividad\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.obra_actividad_semana.obra_actividad_semana_id_obra_actividad_numero_semana_key",
+    "label": "Add unique constraint on \"obra_actividad_semana\" (id_obra_actividad, numero_semana)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "obra_actividad_semana_id_obra_actividad_numero_semana_key",
+        "table": "obra_actividad_semana"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"obra_actividad_semana_id_obra_actividad_numero_semana_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_actividad_semana_id_obra_actividad_numero_semana_key",
+          "public",
+          "\"public\".\"obra_actividad_semana\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"obra_actividad_semana_id_obra_actividad_numero_semana_key\"",
+        "sql": "ALTER TABLE \"public\".\"obra_actividad_semana\" ADD CONSTRAINT \"obra_actividad_semana_id_obra_actividad_numero_semana_key\" UNIQUE (\"id_obra_actividad\", \"numero_semana\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"obra_actividad_semana_id_obra_actividad_numero_semana_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_actividad_semana_id_obra_actividad_numero_semana_key",
+          "public",
+          "\"public\".\"obra_actividad_semana\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.obra_datos_generales.obra_datos_generales_modo_avance_check_fd595f65",
+    "label": "Add check constraint \"obra_datos_generales_modo_avance_check_fd595f65\" on \"obra_datos_generales\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "obra_datos_generales_modo_avance_check_fd595f65",
+        "table": "obra_datos_generales"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"obra_datos_generales_modo_avance_check_fd595f65\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_datos_generales_modo_avance_check_fd595f65",
+          "public",
+          "\"public\".\"obra_datos_generales\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"obra_datos_generales_modo_avance_check_fd595f65\"",
+        "sql": "ALTER TABLE \"public\".\"obra_datos_generales\" ADD CONSTRAINT \"obra_datos_generales_modo_avance_check_fd595f65\" CHECK (\"modo_avance\" IN ('PARTIDAS', 'ACTIVIDADES'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"obra_datos_generales_modo_avance_check_fd595f65\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_datos_generales_modo_avance_check_fd595f65",
+          "public",
+          "\"public\".\"obra_datos_generales\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.obra_paquete_actividad.obra_paquete_actividad_id_paquete_id_actividad_key",
+    "label": "Add unique constraint on \"obra_paquete_actividad\" (id_paquete, id_actividad)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "obra_paquete_actividad_id_paquete_id_actividad_key",
+        "table": "obra_paquete_actividad"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"obra_paquete_actividad_id_paquete_id_actividad_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_paquete_actividad_id_paquete_id_actividad_key",
+          "public",
+          "\"public\".\"obra_paquete_actividad\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"obra_paquete_actividad_id_paquete_id_actividad_key\"",
+        "sql": "ALTER TABLE \"public\".\"obra_paquete_actividad\" ADD CONSTRAINT \"obra_paquete_actividad_id_paquete_id_actividad_key\" UNIQUE (\"id_paquete\", \"id_actividad\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"obra_paquete_actividad_id_paquete_id_actividad_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_paquete_actividad_id_paquete_id_actividad_key",
+          "public",
+          "\"public\".\"obra_paquete_actividad\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.actividad_equivalencia.actividad_equivalencia_id_actividad_idx_e1ffad2c",
+    "label": "Create index \"actividad_equivalencia_id_actividad_idx_e1ffad2c\" on \"actividad_equivalencia\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "actividad_equivalencia_id_actividad_idx_e1ffad2c",
+        "table": "actividad_equivalencia"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"actividad_equivalencia_id_actividad_idx_e1ffad2c\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"actividad_equivalencia_id_actividad_idx_e1ffad2c\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"actividad_equivalencia_id_actividad_idx_e1ffad2c\"",
+        "sql": "CREATE INDEX \"actividad_equivalencia_id_actividad_idx_e1ffad2c\" ON \"public\".\"actividad_equivalencia\" (\"id_actividad\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"actividad_equivalencia_id_actividad_idx_e1ffad2c\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"actividad_equivalencia_id_actividad_idx_e1ffad2c\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.actividad_paquete_general.actividad_paquete_general_id_actividad_idx_e1ffad2c",
+    "label": "Create index \"actividad_paquete_general_id_actividad_idx_e1ffad2c\" on \"actividad_paquete_general\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "actividad_paquete_general_id_actividad_idx_e1ffad2c",
+        "table": "actividad_paquete_general"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"actividad_paquete_general_id_actividad_idx_e1ffad2c\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"actividad_paquete_general_id_actividad_idx_e1ffad2c\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"actividad_paquete_general_id_actividad_idx_e1ffad2c\"",
+        "sql": "CREATE INDEX \"actividad_paquete_general_id_actividad_idx_e1ffad2c\" ON \"public\".\"actividad_paquete_general\" (\"id_actividad\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"actividad_paquete_general_id_actividad_idx_e1ffad2c\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"actividad_paquete_general_id_actividad_idx_e1ffad2c\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.actividad_paquete_general.actividad_paquete_general_id_categoria_idx_dc879264",
+    "label": "Create index \"actividad_paquete_general_id_categoria_idx_dc879264\" on \"actividad_paquete_general\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "actividad_paquete_general_id_categoria_idx_dc879264",
+        "table": "actividad_paquete_general"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"actividad_paquete_general_id_categoria_idx_dc879264\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"actividad_paquete_general_id_categoria_idx_dc879264\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"actividad_paquete_general_id_categoria_idx_dc879264\"",
+        "sql": "CREATE INDEX \"actividad_paquete_general_id_categoria_idx_dc879264\" ON \"public\".\"actividad_paquete_general\" (\"id_categoria\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"actividad_paquete_general_id_categoria_idx_dc879264\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"actividad_paquete_general_id_categoria_idx_dc879264\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.obra_actividad.obra_actividad_id_actividad_idx_e1ffad2c",
+    "label": "Create index \"obra_actividad_id_actividad_idx_e1ffad2c\" on \"obra_actividad\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "obra_actividad_id_actividad_idx_e1ffad2c",
+        "table": "obra_actividad"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"obra_actividad_id_actividad_idx_e1ffad2c\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"obra_actividad_id_actividad_idx_e1ffad2c\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"obra_actividad_id_actividad_idx_e1ffad2c\"",
+        "sql": "CREATE INDEX \"obra_actividad_id_actividad_idx_e1ffad2c\" ON \"public\".\"obra_actividad\" (\"id_actividad\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"obra_actividad_id_actividad_idx_e1ffad2c\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"obra_actividad_id_actividad_idx_e1ffad2c\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.obra_actividad.obra_actividad_id_centro_costo_idx_8c84570b",
+    "label": "Create index \"obra_actividad_id_centro_costo_idx_8c84570b\" on \"obra_actividad\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "obra_actividad_id_centro_costo_idx_8c84570b",
+        "table": "obra_actividad"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"obra_actividad_id_centro_costo_idx_8c84570b\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"obra_actividad_id_centro_costo_idx_8c84570b\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"obra_actividad_id_centro_costo_idx_8c84570b\"",
+        "sql": "CREATE INDEX \"obra_actividad_id_centro_costo_idx_8c84570b\" ON \"public\".\"obra_actividad\" (\"id_centro_costo\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"obra_actividad_id_centro_costo_idx_8c84570b\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"obra_actividad_id_centro_costo_idx_8c84570b\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.obra_actividad_semana.obra_actividad_semana_id_obra_actividad_idx_18651671",
+    "label": "Create index \"obra_actividad_semana_id_obra_actividad_idx_18651671\" on \"obra_actividad_semana\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "obra_actividad_semana_id_obra_actividad_idx_18651671",
+        "table": "obra_actividad_semana"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"obra_actividad_semana_id_obra_actividad_idx_18651671\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"obra_actividad_semana_id_obra_actividad_idx_18651671\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"obra_actividad_semana_id_obra_actividad_idx_18651671\"",
+        "sql": "CREATE INDEX \"obra_actividad_semana_id_obra_actividad_idx_18651671\" ON \"public\".\"obra_actividad_semana\" (\"id_obra_actividad\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"obra_actividad_semana_id_obra_actividad_idx_18651671\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"obra_actividad_semana_id_obra_actividad_idx_18651671\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.obra_paquete_actividad.obra_paquete_actividad_id_actividad_idx_e1ffad2c",
+    "label": "Create index \"obra_paquete_actividad_id_actividad_idx_e1ffad2c\" on \"obra_paquete_actividad\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "obra_paquete_actividad_id_actividad_idx_e1ffad2c",
+        "table": "obra_paquete_actividad"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"obra_paquete_actividad_id_actividad_idx_e1ffad2c\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"obra_paquete_actividad_id_actividad_idx_e1ffad2c\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"obra_paquete_actividad_id_actividad_idx_e1ffad2c\"",
+        "sql": "CREATE INDEX \"obra_paquete_actividad_id_actividad_idx_e1ffad2c\" ON \"public\".\"obra_paquete_actividad\" (\"id_actividad\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"obra_paquete_actividad_id_actividad_idx_e1ffad2c\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"obra_paquete_actividad_id_actividad_idx_e1ffad2c\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.obra_paquete_actividad.obra_paquete_actividad_id_centro_costo_idx_8c84570b",
+    "label": "Create index \"obra_paquete_actividad_id_centro_costo_idx_8c84570b\" on \"obra_paquete_actividad\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "obra_paquete_actividad_id_centro_costo_idx_8c84570b",
+        "table": "obra_paquete_actividad"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"obra_paquete_actividad_id_centro_costo_idx_8c84570b\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"obra_paquete_actividad_id_centro_costo_idx_8c84570b\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"obra_paquete_actividad_id_centro_costo_idx_8c84570b\"",
+        "sql": "CREATE INDEX \"obra_paquete_actividad_id_centro_costo_idx_8c84570b\" ON \"public\".\"obra_paquete_actividad\" (\"id_centro_costo\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"obra_paquete_actividad_id_centro_costo_idx_8c84570b\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"obra_paquete_actividad_id_centro_costo_idx_8c84570b\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.obra_paquete_actividad.obra_paquete_actividad_id_paquete_idx_8ad43c5c",
+    "label": "Create index \"obra_paquete_actividad_id_paquete_idx_8ad43c5c\" on \"obra_paquete_actividad\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "obra_paquete_actividad_id_paquete_idx_8ad43c5c",
+        "table": "obra_paquete_actividad"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"obra_paquete_actividad_id_paquete_idx_8ad43c5c\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"obra_paquete_actividad_id_paquete_idx_8ad43c5c\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"obra_paquete_actividad_id_paquete_idx_8ad43c5c\"",
+        "sql": "CREATE INDEX \"obra_paquete_actividad_id_paquete_idx_8ad43c5c\" ON \"public\".\"obra_paquete_actividad\" (\"id_paquete\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"obra_paquete_actividad_id_paquete_idx_8ad43c5c\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"obra_paquete_actividad_id_paquete_idx_8ad43c5c\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.actividad_equivalencia.actividad_equivalencia_id_categoria_fkey",
+    "label": "Add foreign key \"actividad_equivalencia_id_categoria_fkey\" on \"actividad_equivalencia\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "actividad_equivalencia_id_categoria_fkey",
+        "table": "actividad_equivalencia"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"actividad_equivalencia_id_categoria_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "actividad_equivalencia_id_categoria_fkey",
+          "public",
+          "\"public\".\"actividad_equivalencia\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"actividad_equivalencia_id_categoria_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"actividad_equivalencia\"\nADD CONSTRAINT \"actividad_equivalencia_id_categoria_fkey\"\nFOREIGN KEY (\"id_categoria\")\nREFERENCES \"public\".\"categoria\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"actividad_equivalencia_id_categoria_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "actividad_equivalencia_id_categoria_fkey",
+          "public",
+          "\"public\".\"actividad_equivalencia\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.actividad_equivalencia.actividad_equivalencia_id_actividad_fkey",
+    "label": "Add foreign key \"actividad_equivalencia_id_actividad_fkey\" on \"actividad_equivalencia\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "actividad_equivalencia_id_actividad_fkey",
+        "table": "actividad_equivalencia"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"actividad_equivalencia_id_actividad_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "actividad_equivalencia_id_actividad_fkey",
+          "public",
+          "\"public\".\"actividad_equivalencia\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"actividad_equivalencia_id_actividad_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"actividad_equivalencia\"\nADD CONSTRAINT \"actividad_equivalencia_id_actividad_fkey\"\nFOREIGN KEY (\"id_actividad\")\nREFERENCES \"public\".\"actividad_operacion\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"actividad_equivalencia_id_actividad_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "actividad_equivalencia_id_actividad_fkey",
+          "public",
+          "\"public\".\"actividad_equivalencia\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.actividad_paquete_general.actividad_paquete_general_id_actividad_fkey",
+    "label": "Add foreign key \"actividad_paquete_general_id_actividad_fkey\" on \"actividad_paquete_general\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "actividad_paquete_general_id_actividad_fkey",
+        "table": "actividad_paquete_general"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"actividad_paquete_general_id_actividad_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "actividad_paquete_general_id_actividad_fkey",
+          "public",
+          "\"public\".\"actividad_paquete_general\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"actividad_paquete_general_id_actividad_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"actividad_paquete_general\"\nADD CONSTRAINT \"actividad_paquete_general_id_actividad_fkey\"\nFOREIGN KEY (\"id_actividad\")\nREFERENCES \"public\".\"actividad_operacion\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"actividad_paquete_general_id_actividad_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "actividad_paquete_general_id_actividad_fkey",
+          "public",
+          "\"public\".\"actividad_paquete_general\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.actividad_paquete_general.actividad_paquete_general_id_categoria_fkey",
+    "label": "Add foreign key \"actividad_paquete_general_id_categoria_fkey\" on \"actividad_paquete_general\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "actividad_paquete_general_id_categoria_fkey",
+        "table": "actividad_paquete_general"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"actividad_paquete_general_id_categoria_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "actividad_paquete_general_id_categoria_fkey",
+          "public",
+          "\"public\".\"actividad_paquete_general\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"actividad_paquete_general_id_categoria_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"actividad_paquete_general\"\nADD CONSTRAINT \"actividad_paquete_general_id_categoria_fkey\"\nFOREIGN KEY (\"id_categoria\")\nREFERENCES \"public\".\"categoria\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"actividad_paquete_general_id_categoria_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "actividad_paquete_general_id_categoria_fkey",
+          "public",
+          "\"public\".\"actividad_paquete_general\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.obra_actividad.obra_actividad_id_centro_costo_fkey",
+    "label": "Add foreign key \"obra_actividad_id_centro_costo_fkey\" on \"obra_actividad\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "obra_actividad_id_centro_costo_fkey",
+        "table": "obra_actividad"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"obra_actividad_id_centro_costo_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_actividad_id_centro_costo_fkey",
+          "public",
+          "\"public\".\"obra_actividad\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"obra_actividad_id_centro_costo_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"obra_actividad\"\nADD CONSTRAINT \"obra_actividad_id_centro_costo_fkey\"\nFOREIGN KEY (\"id_centro_costo\")\nREFERENCES \"public\".\"CentroCostos\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"obra_actividad_id_centro_costo_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_actividad_id_centro_costo_fkey",
+          "public",
+          "\"public\".\"obra_actividad\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.obra_actividad.obra_actividad_id_actividad_fkey",
+    "label": "Add foreign key \"obra_actividad_id_actividad_fkey\" on \"obra_actividad\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "obra_actividad_id_actividad_fkey",
+        "table": "obra_actividad"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"obra_actividad_id_actividad_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_actividad_id_actividad_fkey",
+          "public",
+          "\"public\".\"obra_actividad\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"obra_actividad_id_actividad_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"obra_actividad\"\nADD CONSTRAINT \"obra_actividad_id_actividad_fkey\"\nFOREIGN KEY (\"id_actividad\")\nREFERENCES \"public\".\"actividad_operacion\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"obra_actividad_id_actividad_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_actividad_id_actividad_fkey",
+          "public",
+          "\"public\".\"obra_actividad\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.obra_actividad_semana.obra_actividad_semana_id_obra_actividad_fkey",
+    "label": "Add foreign key \"obra_actividad_semana_id_obra_actividad_fkey\" on \"obra_actividad_semana\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "obra_actividad_semana_id_obra_actividad_fkey",
+        "table": "obra_actividad_semana"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"obra_actividad_semana_id_obra_actividad_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_actividad_semana_id_obra_actividad_fkey",
+          "public",
+          "\"public\".\"obra_actividad_semana\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"obra_actividad_semana_id_obra_actividad_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"obra_actividad_semana\"\nADD CONSTRAINT \"obra_actividad_semana_id_obra_actividad_fkey\"\nFOREIGN KEY (\"id_obra_actividad\")\nREFERENCES \"public\".\"obra_actividad\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"obra_actividad_semana_id_obra_actividad_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_actividad_semana_id_obra_actividad_fkey",
+          "public",
+          "\"public\".\"obra_actividad_semana\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.obra_paquete_actividad.obra_paquete_actividad_id_centro_costo_fkey",
+    "label": "Add foreign key \"obra_paquete_actividad_id_centro_costo_fkey\" on \"obra_paquete_actividad\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "obra_paquete_actividad_id_centro_costo_fkey",
+        "table": "obra_paquete_actividad"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"obra_paquete_actividad_id_centro_costo_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_paquete_actividad_id_centro_costo_fkey",
+          "public",
+          "\"public\".\"obra_paquete_actividad\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"obra_paquete_actividad_id_centro_costo_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"obra_paquete_actividad\"\nADD CONSTRAINT \"obra_paquete_actividad_id_centro_costo_fkey\"\nFOREIGN KEY (\"id_centro_costo\")\nREFERENCES \"public\".\"CentroCostos\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"obra_paquete_actividad_id_centro_costo_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_paquete_actividad_id_centro_costo_fkey",
+          "public",
+          "\"public\".\"obra_paquete_actividad\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.obra_paquete_actividad.obra_paquete_actividad_id_paquete_fkey",
+    "label": "Add foreign key \"obra_paquete_actividad_id_paquete_fkey\" on \"obra_paquete_actividad\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "obra_paquete_actividad_id_paquete_fkey",
+        "table": "obra_paquete_actividad"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"obra_paquete_actividad_id_paquete_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_paquete_actividad_id_paquete_fkey",
+          "public",
+          "\"public\".\"obra_paquete_actividad\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"obra_paquete_actividad_id_paquete_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"obra_paquete_actividad\"\nADD CONSTRAINT \"obra_paquete_actividad_id_paquete_fkey\"\nFOREIGN KEY (\"id_paquete\")\nREFERENCES \"public\".\"ppto_paquete\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"obra_paquete_actividad_id_paquete_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_paquete_actividad_id_paquete_fkey",
+          "public",
+          "\"public\".\"obra_paquete_actividad\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.obra_paquete_actividad.obra_paquete_actividad_id_actividad_fkey",
+    "label": "Add foreign key \"obra_paquete_actividad_id_actividad_fkey\" on \"obra_paquete_actividad\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "obra_paquete_actividad_id_actividad_fkey",
+        "table": "obra_paquete_actividad"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"obra_paquete_actividad_id_actividad_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_paquete_actividad_id_actividad_fkey",
+          "public",
+          "\"public\".\"obra_paquete_actividad\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"obra_paquete_actividad_id_actividad_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"obra_paquete_actividad\"\nADD CONSTRAINT \"obra_paquete_actividad_id_actividad_fkey\"\nFOREIGN KEY (\"id_actividad\")\nREFERENCES \"public\".\"actividad_operacion\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"obra_paquete_actividad_id_actividad_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_paquete_actividad_id_actividad_fkey",
+          "public",
+          "\"public\".\"obra_paquete_actividad\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "data.avance-actividades.catalogo",
+    "label": "Sembrar las 19 actividades de Operaciones",
+    "summary": "Las 13 del cuadro de los residentes y las 6 que se suman (RN-23, RN-24)",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "actividad_operacion"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "alta de las actividades que faltan",
+        "sql": "INSERT INTO \"public\".\"actividad_operacion\" (\"codigo\", \"nombre\", \"de_terceros\", \"de_cuadro\", \"orden\") SELECT a.\"codigo\", a.\"nombre\", a.\"de_terceros\", a.\"de_cuadro\", a.\"orden\" FROM (VALUES\n  ('OBRAS_PRELIMINARES', 'Obras preliminares', false, true, 1),\n  ('DEMOLICION', 'Demolición', false, true, 2),\n  ('OBRA_CIVIL', 'Obra civil', false, true, 3),\n  ('ESTRUCTURAS', 'Estructuras', false, true, 4),\n  ('INST_ELECTRICAS', 'Inst. eléctricas', false, true, 5),\n  ('INST_SANITARIAS', 'Inst. sanitarias', false, true, 6),\n  ('ACABADOS', 'Acabados', false, true, 7),\n  ('SELLADOS', 'Sellados', false, true, 8),\n  ('LIDERMAN', 'Liderman', true, true, 9),\n  ('COLD_IMPORT', 'Cold Import', true, true, 10),\n  ('LETRERO', 'Letrero', true, true, 11),\n  ('FIBRA_OPTICA', 'Fibra óptica', true, true, 12),\n  ('GONDOLAS_EXHIBICIONES', 'Góndolas y exhibiciones', true, true, 13),\n  ('ORDEN_LIMPIEZA', 'Orden y limpieza', false, false, 14),\n  ('PREVENCIONISTA', 'Prevencionista', false, false, 15),\n  ('IMPLEMENTACION_TIENDA', 'Implementación de tienda', false, false, 16),\n  ('TRANSPORTE', 'Transporte', false, false, 17),\n  ('DOSSIER', 'Dossier', false, false, 18),\n  ('OTROS', 'Otros', false, false, 19)\n) AS a(\"codigo\", \"nombre\", \"de_terceros\", \"de_cuadro\", \"orden\") ON CONFLICT (\"codigo\") DO NOTHING",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "las 19 actividades están",
+        "sql": "SELECT NOT EXISTS (SELECT 1 FROM (VALUES\n  ('OBRAS_PRELIMINARES', 'Obras preliminares', false, true, 1),\n  ('DEMOLICION', 'Demolición', false, true, 2),\n  ('OBRA_CIVIL', 'Obra civil', false, true, 3),\n  ('ESTRUCTURAS', 'Estructuras', false, true, 4),\n  ('INST_ELECTRICAS', 'Inst. eléctricas', false, true, 5),\n  ('INST_SANITARIAS', 'Inst. sanitarias', false, true, 6),\n  ('ACABADOS', 'Acabados', false, true, 7),\n  ('SELLADOS', 'Sellados', false, true, 8),\n  ('LIDERMAN', 'Liderman', true, true, 9),\n  ('COLD_IMPORT', 'Cold Import', true, true, 10),\n  ('LETRERO', 'Letrero', true, true, 11),\n  ('FIBRA_OPTICA', 'Fibra óptica', true, true, 12),\n  ('GONDOLAS_EXHIBICIONES', 'Góndolas y exhibiciones', true, true, 13),\n  ('ORDEN_LIMPIEZA', 'Orden y limpieza', false, false, 14),\n  ('PREVENCIONISTA', 'Prevencionista', false, false, 15),\n  ('IMPLEMENTACION_TIENDA', 'Implementación de tienda', false, false, 16),\n  ('TRANSPORTE', 'Transporte', false, false, 17),\n  ('DOSSIER', 'Dossier', false, false, 18),\n  ('OTROS', 'Otros', false, false, 19)\n) AS a(\"codigo\", \"nombre\", \"de_terceros\", \"de_cuadro\", \"orden\") WHERE NOT EXISTS (SELECT 1 FROM \"public\".\"actividad_operacion\" x WHERE x.\"codigo\" = a.\"codigo\")) AS \"result\"",
+        "params": []
+      }
+    ]
+  },
+  {
+    "id": "data.avance-actividades.equivalencias",
+    "label": "Sembrar la tabla de equivalencias paquete → actividad",
+    "summary": "La lámina 6 del pedido más las tres categorías de «Otros» (RN-25)",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "actividad_equivalencia"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "alta de las equivalencias de las categorías que existen",
+        "sql": "INSERT INTO \"public\".\"actividad_equivalencia\" (\"id_categoria\", \"id_actividad\") SELECT c.\"id\", a.\"id\" FROM (VALUES\n  ('CONS', 'OBRA_CIVIL'), ('SANI', 'INST_SANITARIAS'), ('ENC', 'OBRA_CIVIL'), ('DRYW', 'OBRA_CIVIL'), ('PINT', 'OBRA_CIVIL'),\n  ('ESTR', 'ESTRUCTURAS'), ('ESTRUC', 'ESTRUCTURAS'), ('ELEC', 'INST_ELECTRICAS'), ('MAVI', 'GONDOLAS_EXHIBICIONES'),\n  ('CPDU', 'COLD_IMPORT'), ('CAMA', 'GONDOLAS_EXHIBICIONES'), ('GLIMP', 'ORDEN_LIMPIEZA'), ('PUERTAS', 'ACABADOS'),\n  ('SSOMA', 'PREVENCIONISTA'), ('IMPACT', 'IMPLEMENTACION_TIENDA'), ('TRANS', 'TRANSPORTE'), ('IMPCAL', 'DOSSIER'),\n  ('GUARD', 'LIDERMAN'), ('AUCA', 'OBRA_CIVIL'), ('CERRA', 'SELLADOS'),\n  ('EDMT', 'OTROS'), ('ECIN', 'OTROS'), ('MUNIG', 'OTROS')\n) AS e(\"categoria\", \"actividad\") JOIN \"public\".\"categoria\" c ON c.\"codigo\" = e.\"categoria\" JOIN \"public\".\"actividad_operacion\" a ON a.\"codigo\" = e.\"actividad\" ON CONFLICT (\"id_categoria\") DO NOTHING",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "cada categoría que existe tiene su actividad",
+        "sql": "SELECT NOT EXISTS (SELECT 1 FROM (VALUES\n  ('CONS', 'OBRA_CIVIL'), ('SANI', 'INST_SANITARIAS'), ('ENC', 'OBRA_CIVIL'), ('DRYW', 'OBRA_CIVIL'), ('PINT', 'OBRA_CIVIL'),\n  ('ESTR', 'ESTRUCTURAS'), ('ESTRUC', 'ESTRUCTURAS'), ('ELEC', 'INST_ELECTRICAS'), ('MAVI', 'GONDOLAS_EXHIBICIONES'),\n  ('CPDU', 'COLD_IMPORT'), ('CAMA', 'GONDOLAS_EXHIBICIONES'), ('GLIMP', 'ORDEN_LIMPIEZA'), ('PUERTAS', 'ACABADOS'),\n  ('SSOMA', 'PREVENCIONISTA'), ('IMPACT', 'IMPLEMENTACION_TIENDA'), ('TRANS', 'TRANSPORTE'), ('IMPCAL', 'DOSSIER'),\n  ('GUARD', 'LIDERMAN'), ('AUCA', 'OBRA_CIVIL'), ('CERRA', 'SELLADOS'),\n  ('EDMT', 'OTROS'), ('ECIN', 'OTROS'), ('MUNIG', 'OTROS')\n) AS e(\"categoria\", \"actividad\") JOIN \"public\".\"categoria\" c ON c.\"codigo\" = e.\"categoria\" WHERE NOT EXISTS (SELECT 1 FROM \"public\".\"actividad_equivalencia\" x WHERE x.\"id_categoria\" = c.\"id\")) AS \"result\"",
+        "params": []
+      }
+    ]
+  },
+  {
+    "id": "data.avance-actividades.asociaciones",
+    "label": "Asociar las actividades sin paquete a su paquete",
+    "summary": "Preliminares y demolición → civil; letrero → implementación de tienda; fibra óptica → eléctricos y datos (RN-31)",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "actividad_paquete_general"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "alta de las cuatro asociaciones",
+        "sql": "INSERT INTO \"public\".\"actividad_paquete_general\" (\"id_actividad\", \"id_categoria\") SELECT a.\"id\", c.\"id\" FROM (VALUES\n  ('OBRAS_PRELIMINARES', 'CONS'), ('DEMOLICION', 'CONS'), ('LETRERO', 'IMPACT'), ('FIBRA_OPTICA', 'ELEC')\n) AS g(\"actividad\", \"categoria\") JOIN \"public\".\"actividad_operacion\" a ON a.\"codigo\" = g.\"actividad\" JOIN \"public\".\"categoria\" c ON c.\"codigo\" = g.\"categoria\" ON CONFLICT (\"id_actividad\", \"id_categoria\") DO NOTHING",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "cada asociación de una categoría que existe quedó registrada",
+        "sql": "SELECT NOT EXISTS (SELECT 1 FROM (VALUES\n  ('OBRAS_PRELIMINARES', 'CONS'), ('DEMOLICION', 'CONS'), ('LETRERO', 'IMPACT'), ('FIBRA_OPTICA', 'ELEC')\n) AS g(\"actividad\", \"categoria\") JOIN \"public\".\"actividad_operacion\" a ON a.\"codigo\" = g.\"actividad\" JOIN \"public\".\"categoria\" c ON c.\"codigo\" = g.\"categoria\" WHERE NOT EXISTS (SELECT 1 FROM \"public\".\"actividad_paquete_general\" x WHERE x.\"id_actividad\" = a.\"id\" AND x.\"id_categoria\" = c.\"id\")) AS \"result\"",
+        "params": []
+      }
+    ]
+  }
+]

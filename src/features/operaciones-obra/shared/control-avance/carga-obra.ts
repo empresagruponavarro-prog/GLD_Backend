@@ -1,6 +1,7 @@
 import { NotFoundException } from '@nestjs/common';
 import { toInstantString } from '../../../../platform/db/temporal.js';
 import { readDateOnly } from '../obra-shared.js';
+import { partidasDesdeActividades, type FilaActividadObra } from '../avances-actividad.js';
 import { SEMANAS_AVANCE, SEMANAS_META, type EstadoObra, type MotivoReprogramacion, type ObraEntrada, type PartidaEntrada, type TipoPartida } from './control-avance.types.js';
 import type { OrmObra } from './orm.js';
 
@@ -29,6 +30,8 @@ export interface FilasObra {
   subs: FilaSub[];
   semanas: FilaSemana[];
   reprog: FilaReprog[];
+  /** Plan 20 (T-D1): las actividades de la obra con su avance; solo se cargan si `modo_avance` es `ACTIVIDADES`. */
+  actividades?: FilaActividadObra[];
 }
 
 export interface ObraCargada {
@@ -72,7 +75,47 @@ export async function cargarObra(orm: OrmObra, idCentroCosto: number): Promise<O
   ]);
   const idsSub = subs.map((s) => s.id);
   const semanas = idsSub.length ? await orm.obra_subpartida_semana.where((s) => s.id_subpartida.in(idsSub)).all() : [];
-  return armarObra({ cc, gen, partidas, subs, semanas, reprog });
+  const actividades = gen?.modo_avance === 'ACTIVIDADES' ? ((await cargarActividadesDeObras(orm, [idCentroCosto])).get(idCentroCosto) ?? []) : undefined;
+  return armarObra({ cc, gen, partidas, subs, semanas, reprog, actividades });
+}
+
+/**
+ * Plan 20 (RN-26): las actividades de cada obra con el avance acumulado que escribió el residente en cada semana (1-16). Una consulta por
+ * tabla, sin importar cuántas obras se pidan.
+ */
+export async function cargarActividadesDeObras(orm: OrmObra, idsCc: readonly number[]): Promise<Map<number, FilaActividadObra[]>> {
+  const salida = new Map<number, FilaActividadObra[]>();
+  if (idsCc.length === 0) return salida;
+  const [deObra, catalogo] = await Promise.all([porLotes(idsCc, async (l) => await orm.obra_actividad.where((a) => a.id_centro_costo.in(l)).all()), orm.actividad_operacion.all()]);
+  const semanas = await porLotes(
+    deObra.map((a) => a.id),
+    async (l) => await orm.obra_actividad_semana.where((w) => w.id_obra_actividad.in(l)).all(),
+  );
+  const nombre = new Map(catalogo.map((c) => [c.id, c]));
+  const acumulados = new Map<number, (number | null)[]>();
+  for (const w of semanas) {
+    if (w.avance == null || w.numero_semana < 1 || w.numero_semana > SEMANAS_AVANCE) continue;
+    const serie = acumulados.get(w.id_obra_actividad) ?? Array<number | null>(SEMANAS_AVANCE).fill(null);
+    serie[w.numero_semana - 1] = num(w.avance);
+    acumulados.set(w.id_obra_actividad, serie);
+  }
+  for (const a of deObra) {
+    const cat = nombre.get(a.id_actividad);
+    if (!cat) continue;
+    const lista = salida.get(a.id_centro_costo) ?? [];
+    lista.push({
+      id: a.id_actividad,
+      codigo: cat.codigo,
+      nombre: cat.nombre,
+      orden: cat.orden,
+      peso: num(a.peso),
+      inicio: fecha(a.fecha_inicio),
+      fin: fecha(a.fecha_fin),
+      acumulados: acumulados.get(a.id) ?? Array<number | null>(SEMANAS_AVANCE).fill(null),
+    });
+    salida.set(a.id_centro_costo, lista);
+  }
+  return salida;
 }
 
 /** Parte `ids` en lotes: Postgres admite como máximo 65 535 parámetros por consulta. */
@@ -107,6 +150,11 @@ export async function cargarObras(orm: OrmObra, soloIds?: readonly number[]): Pr
     ? await porLotes([...idsSub], async (l) => await orm.obra_subpartida_semana.where((w) => w.id_subpartida.in(l)).all())
     : (await orm.obra_subpartida_semana.all()).filter((w) => idsSub.has(w.id_subpartida));
 
+  const actividadesPorCc = await cargarActividadesDeObras(
+    orm,
+    activas.filter((g) => g.modo_avance === 'ACTIVIDADES').map((g) => g.id_centro_costo),
+  );
+
   const agrupar = <T>(filas: T[], clave: (f: T) => number) => {
     const m = new Map<number, T[]>();
     for (const f of filas) m.set(clave(f), [...(m.get(clave(f)) ?? []), f]);
@@ -130,6 +178,7 @@ export async function cargarObras(orm: OrmObra, soloIds?: readonly number[]): Pr
         subs: susSubs,
         semanas: susSubs.flatMap((s) => semanasPorSub.get(s.id) ?? []),
         reprog: reprogPorCc.get(cc.id) ?? [],
+        actividades: gen.modo_avance === 'ACTIVIDADES' ? (actividadesPorCc.get(cc.id) ?? []) : undefined,
       }),
     ];
   });
@@ -137,7 +186,7 @@ export async function cargarObras(orm: OrmObra, soloIds?: readonly number[]): Pr
 
 /** Arma la entrada del motor a partir de las filas leídas (sin acceso a la BD). */
 export function armarObra(filas: FilasObra): ObraCargada {
-  const { cc, gen, partidas: partidasDb, subs: subsDb, semanas: semanasDb, reprog: reprogDb } = filas;
+  const { cc, gen, partidas: partidasDb, subs: subsDb, semanas: semanasDb, reprog: reprogDb, actividades } = filas;
   const idCentroCosto = cc.id;
 
   const porOrden = <T extends { orden: number | null; id: number }>(a: T, b: T) => (a.orden ?? 0) - (b.orden ?? 0) || a.id - b.id;
@@ -166,9 +215,13 @@ export function armarObra(filas: FilasObra): ObraCargada {
     }
   }
 
-  const ids: IdsObra = { partidas: new Map(partidas.map((p) => [p.item, p.id])), subpartidas: new Map(subs.map((s) => [s.item, s.id])) };
+  // Con `modo_avance = ACTIVIDADES` el avance oficial es el de las actividades: las subpartidas quedan como estaban y no se leen (RN-28).
+  const porActividades = gen?.modo_avance === 'ACTIVIDADES' && actividades !== undefined;
+  const ids: IdsObra = porActividades
+    ? { partidas: new Map(), subpartidas: new Map() }
+    : { partidas: new Map(partidas.map((p) => [p.item, p.id])), subpartidas: new Map(subs.map((s) => [s.item, s.id])) };
 
-  const partidasEntrada: PartidaEntrada[] = partidas.map((p) => ({
+  const partidasPorSubpartidas: PartidaEntrada[] = porActividades ? [] : partidas.map((p) => ({
     item: p.item,
     nombre: p.nombre,
     tipo: p.tipo as TipoPartida,
@@ -189,10 +242,11 @@ export function armarObra(filas: FilasObra): ObraCargada {
   // Fechas de la obra
   const inicioCc = fecha(cc.fecha_inicio);
   const finCc = fecha(cc.fecha_fin_prog);
-  const inicioSubs = subs.length ? subs.map((s) => readDateOnly(s.fecha_inicio)).sort()[0] : null;
-  const finSubs = subs.length ? subs.map((s) => readDateOnly(s.fecha_fin)).sort().at(-1) ?? null : null;
+  const inicioSubs = !porActividades && subs.length ? subs.map((s) => readDateOnly(s.fecha_inicio)).sort()[0] : null;
+  const finSubs = !porActividades && subs.length ? subs.map((s) => readDateOnly(s.fecha_fin)).sort().at(-1) ?? null : null;
   const inicio = inicioCc ?? inicioSubs;
   const fin = finCc ?? finSubs;
+  const partidasEntrada: PartidaEntrada[] = porActividades ? (inicio && fin ? partidasDesdeActividades(actividades, inicio, fin) : []) : partidasPorSubpartidas;
 
   const estadoObra = (gen?.estado_obra ?? null) as EstadoObra | null;
   const faltantes: CampoFaltante[] = [];

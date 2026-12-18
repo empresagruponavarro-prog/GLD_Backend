@@ -124,3 +124,17 @@ describe('elegirAvance (plan 15, RN-14)', () => {
     expect(elegirAvance({ manual: 0, paquete: null, obra: null })).toEqual({ avance: 0, automatico: null, origen: 'MANUAL' });
   });
 });
+
+describe('elegirAvance con actividades (plan 20, RN-29)', () => {
+  it('el orden es: a mano → paquete → actividad → partida', () => {
+    expect(elegirAvance({ manual: 10, paquete: 20, actividad: 30, obra: 40 })).toMatchObject({ avance: 10, origen: 'MANUAL', automatico: 20 });
+    expect(elegirAvance({ paquete: 20, actividad: 30, obra: 40 })).toMatchObject({ avance: 20, origen: 'PAQUETE' });
+    expect(elegirAvance({ paquete: null, actividad: 30, obra: 40 })).toMatchObject({ avance: 30, origen: 'ACTIVIDAD' });
+    expect(elegirAvance({ paquete: null, actividad: null, obra: 40 })).toMatchObject({ avance: 40, origen: 'OBRA' });
+    expect(elegirAvance({ paquete: null, obra: null })).toMatchObject({ avance: null, origen: null });
+  });
+
+  it('lo escrito a mano sobre una actividad conserva el automático para mostrarlo', () => {
+    expect(elegirAvance({ manual: 5, paquete: null, actividad: 30, obra: null })).toMatchObject({ avance: 5, automatico: 30, origen: 'MANUAL' });
+  });
+});

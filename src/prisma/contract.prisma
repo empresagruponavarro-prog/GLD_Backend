@@ -212,6 +212,12 @@ enum estado_contrato_val {
 }
 
 // Plan 13: como se resuelve un paquete de procura (solo COTIZA genera ordenes).
+// Plan 20 (RN-28, T-D1): con qué se lleva el avance oficial de la obra.
+enum modo_avance_obra {
+  PARTIDAS
+  ACTIVIDADES
+}
+
 enum modalidad_paquete {
   COTIZA
   PERSONAL_PROPIO
@@ -275,6 +281,8 @@ model categoria {
   ordenCompras      OrdenCompra[]
   condicionServicio condicion_servicio?
   paquetesPpto      ppto_paquete[]
+  equivalenciaActividad actividad_equivalencia?
+  actividadesGenerales  actividad_paquete_general[]
   @@map("categoria")
 }
 
@@ -871,6 +879,8 @@ model CentroCostos {
   obraReprogramaciones   obra_reprogramacion[]
   obraEventos            obra_evento[]
   obraPaqueteSemanas     obra_paquete_semana[]
+  obraActividades        obra_actividad[]
+  obraPaqueteActividades obra_paquete_actividad[]
   planosRequeridos       obra_plano_requerido[]
 
   @@index([id_centro_costos_principal])
@@ -1695,6 +1705,8 @@ model obra_datos_generales {
   codigo_obra               VarChar(30)? @unique
   tienda                    VarChar(80)?
   estado_obra               estado_obra?
+  // Plan 20 (T-D1): PARTIDAS = avance por subpartidas (como hasta ahora); ACTIVIDADES = el que escribe el residente por actividad.
+  modo_avance               modo_avance_obra @default(PARTIDAS)
   id_jefe_proyecto          Int?
   id_coordinador            Int?
   id_residente              Int?
@@ -1780,6 +1792,91 @@ model obra_subpartida_semana {
 }
 
 // Plan 15: avance de la semana (0-100, solo esa semana) de cada paquete de procura. Sin fila = sin dato. Lo usan las valorizaciones.
+// ---- Plan 20 (F2): avance por actividades de Operaciones ----
+// Catalogo de actividades (las 13 del cuadro de los residentes mas las que se suman). `OTROS` se reconoce por codigo y no se elimina.
+model actividad_operacion {
+  id              Int      @id @default(autoincrement())
+  codigo          VarChar(30) @unique
+  nombre          VarChar(80)
+  de_terceros     Boolean  @default(false)
+  // Las 13 del cuadro: toda obra nace con ellas (RN-70).
+  de_cuadro       Boolean  @default(false)
+  orden           Int      @default(0)
+  activo          Boolean  @default(true)
+  equivalencias   actividad_equivalencia[]
+  generales       actividad_paquete_general[]
+  enObras         obra_actividad[]
+  enPaquetes      obra_paquete_actividad[]
+  @@map("actividad_operacion")
+}
+
+// Categoria de producto (la del paquete) -> la actividad de la que toma su avance. Una categoria, una actividad.
+model actividad_equivalencia {
+  id            Int       @id @default(autoincrement())
+  id_categoria  Int       @unique
+  id_actividad  Int
+  categoria     categoria @relation(fields: [id_categoria], references: [id], onDelete: Cascade)
+  actividad     actividad_operacion @relation(fields: [id_actividad], references: [id], onDelete: Restrict)
+  @@index([id_actividad])
+  @@map("actividad_equivalencia")
+}
+
+// Actividades que ademas alimentan el avance de las categorias de un paquete (RN-31): preliminares y demolicion -> civil, etc.
+model actividad_paquete_general {
+  id            Int       @id @default(autoincrement())
+  id_actividad  Int
+  id_categoria  Int
+  actividad     actividad_operacion @relation(fields: [id_actividad], references: [id], onDelete: Cascade)
+  categoria     categoria @relation(fields: [id_categoria], references: [id], onDelete: Cascade)
+  @@unique([id_actividad, id_categoria])
+  @@index([id_categoria])
+  @@map("actividad_paquete_general")
+}
+
+// Actividades que un paquete de una obra toma en lugar de las generales (cambio hecho en esa obra).
+model obra_paquete_actividad {
+  id              Int       @id @default(autoincrement())
+  id_centro_costo Int
+  id_paquete      Int
+  id_actividad    Int
+  centroCosto     CentroCostos @relation(fields: [id_centro_costo], references: [id], onDelete: Cascade)
+  paquete         ppto_paquete @relation(fields: [id_paquete], references: [id], onDelete: Cascade)
+  actividad       actividad_operacion @relation(fields: [id_actividad], references: [id], onDelete: Restrict)
+  @@unique([id_paquete, id_actividad])
+  @@index([id_centro_costo])
+  @@map("obra_paquete_actividad")
+}
+
+// Actividades de una obra con su peso (nace en 1) y sus fechas (para el Look ahead).
+model obra_actividad {
+  id              Int       @id @default(autoincrement())
+  id_centro_costo Int
+  id_actividad    Int
+  peso            Decimal   @default("1")
+  fecha_inicio    DateString?
+  fecha_fin       DateString?
+  centroCosto     CentroCostos @relation(fields: [id_centro_costo], references: [id], onDelete: Cascade)
+  actividad       actividad_operacion @relation(fields: [id_actividad], references: [id], onDelete: Restrict)
+  semanas         obra_actividad_semana[]
+  @@unique([id_centro_costo, id_actividad])
+  @@map("obra_actividad")
+}
+
+// Avance **acumulado** (0-100) que el residente escribe cada semana (RN-26) y lo que se hara la semana siguiente (RN-54).
+model obra_actividad_semana {
+  id                 Int      @id @default(autoincrement())
+  id_obra_actividad  Int
+  numero_semana      Int
+  avance             Decimal?
+  actividades_a_realizar String?
+  motivo_correccion  String?
+  registrado_por     VarChar(255)?
+  registrado_en      DateTime?
+  obraActividad      obra_actividad @relation(fields: [id_obra_actividad], references: [id], onDelete: Cascade)
+  @@unique([id_obra_actividad, numero_semana])
+  @@map("obra_actividad_semana")
+}
+
 model obra_paquete_semana {
   id              Int          @id @default(autoincrement())
   id_centro_costo Int
@@ -2162,6 +2259,7 @@ model ppto_paquete {
   requerimientos          requerimiento[]   @relation("RequerimientoPaquete")
   documentos              OrdenCompra[]     @relation("DocumentoPaquete")
   avances                 obra_paquete_semana[] @relation("PaqueteAvance")
+  actividadesObra         obra_paquete_actividad[]
   @@unique([id_presupuesto, codigo])
   reversiones             ppto_paquete_reversion[] @relation("PaqueteReversiones")
   @@index([id_presupuesto])

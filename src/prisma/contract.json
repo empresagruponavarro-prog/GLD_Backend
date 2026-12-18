@@ -8,6 +8,18 @@
       "model": "CentroCostos",
       "namespace": "public"
     },
+    "actividad_equivalencia": {
+      "model": "actividad_equivalencia",
+      "namespace": "public"
+    },
+    "actividad_operacion": {
+      "model": "actividad_operacion",
+      "namespace": "public"
+    },
+    "actividad_paquete_general": {
+      "model": "actividad_paquete_general",
+      "namespace": "public"
+    },
     "activo_fijo": {
       "model": "activo_fijo",
       "namespace": "public"
@@ -320,6 +332,14 @@
       "model": "nivel",
       "namespace": "public"
     },
+    "obra_actividad": {
+      "model": "obra_actividad",
+      "namespace": "public"
+    },
+    "obra_actividad_semana": {
+      "model": "obra_actividad_semana",
+      "namespace": "public"
+    },
     "obra_aviso_usuario": {
       "model": "obra_aviso_usuario",
       "namespace": "public"
@@ -338,6 +358,10 @@
     },
     "obra_incidencias_rfi": {
       "model": "obra_incidencias_rfi",
+      "namespace": "public"
+    },
+    "obra_paquete_actividad": {
+      "model": "obra_paquete_actividad",
       "namespace": "public"
     },
     "obra_paquete_semana": {
@@ -1270,6 +1294,19 @@
               {
                 "name": "OTRA_AREA",
                 "value": "OTRA_AREA"
+              }
+            ]
+          },
+          "modo_avance_obra": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "PARTIDAS",
+                "value": "PARTIDAS"
+              },
+              {
+                "name": "ACTIVIDADES",
+                "value": "ACTIVIDADES"
               }
             ]
           },
@@ -3970,6 +4007,21 @@
                   "namespace": "public"
                 }
               },
+              "obraActividades": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_centro_costo"
+                  ]
+                },
+                "to": {
+                  "model": "obra_actividad",
+                  "namespace": "public"
+                }
+              },
               "obraEventos": {
                 "cardinality": "1:N",
                 "on": {
@@ -3982,6 +4034,21 @@
                 },
                 "to": {
                   "model": "obra_evento",
+                  "namespace": "public"
+                }
+              },
+              "obraPaqueteActividades": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_centro_costo"
+                  ]
+                },
+                "to": {
+                  "model": "obra_paquete_actividad",
                   "namespace": "public"
                 }
               },
@@ -9893,6 +9960,298 @@
               "table": "usuariosPermisos"
             }
           },
+          "actividad_equivalencia": {
+            "fields": {
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_actividad": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_categoria": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "actividad": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_actividad"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "actividad_operacion",
+                  "namespace": "public"
+                }
+              },
+              "categoria": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_categoria"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "categoria",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "id": {
+                  "column": "id"
+                },
+                "id_actividad": {
+                  "column": "id_actividad"
+                },
+                "id_categoria": {
+                  "column": "id_categoria"
+                }
+              },
+              "namespaceId": "public",
+              "table": "actividad_equivalencia"
+            }
+          },
+          "actividad_operacion": {
+            "fields": {
+              "activo": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "codigo": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 30
+                  }
+                }
+              },
+              "de_cuadro": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "de_terceros": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "nombre": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 80
+                  }
+                }
+              },
+              "orden": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "enObras": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_actividad"
+                  ]
+                },
+                "to": {
+                  "model": "obra_actividad",
+                  "namespace": "public"
+                }
+              },
+              "enPaquetes": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_actividad"
+                  ]
+                },
+                "to": {
+                  "model": "obra_paquete_actividad",
+                  "namespace": "public"
+                }
+              },
+              "equivalencias": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_actividad"
+                  ]
+                },
+                "to": {
+                  "model": "actividad_equivalencia",
+                  "namespace": "public"
+                }
+              },
+              "generales": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_actividad"
+                  ]
+                },
+                "to": {
+                  "model": "actividad_paquete_general",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "activo": {
+                  "column": "activo"
+                },
+                "codigo": {
+                  "column": "codigo"
+                },
+                "de_cuadro": {
+                  "column": "de_cuadro"
+                },
+                "de_terceros": {
+                  "column": "de_terceros"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "nombre": {
+                  "column": "nombre"
+                },
+                "orden": {
+                  "column": "orden"
+                }
+              },
+              "namespaceId": "public",
+              "table": "actividad_operacion"
+            }
+          },
+          "actividad_paquete_general": {
+            "fields": {
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_actividad": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_categoria": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "actividad": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_actividad"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "actividad_operacion",
+                  "namespace": "public"
+                }
+              },
+              "categoria": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_categoria"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "categoria",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "id": {
+                  "column": "id"
+                },
+                "id_actividad": {
+                  "column": "id_actividad"
+                },
+                "id_categoria": {
+                  "column": "id_categoria"
+                }
+              },
+              "namespaceId": "public",
+              "table": "actividad_paquete_general"
+            }
+          },
           "activo_fijo": {
             "fields": {
               "codigo": {
@@ -13621,6 +13980,21 @@
               }
             },
             "relations": {
+              "actividadesGenerales": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_categoria"
+                  ]
+                },
+                "to": {
+                  "model": "actividad_paquete_general",
+                  "namespace": "public"
+                }
+              },
               "condicionServicio": {
                 "cardinality": "1:1",
                 "on": {
@@ -13633,6 +14007,21 @@
                 },
                 "to": {
                   "model": "condicion_servicio",
+                  "namespace": "public"
+                }
+              },
+              "equivalenciaActividad": {
+                "cardinality": "1:1",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_categoria"
+                  ]
+                },
+                "to": {
+                  "model": "actividad_equivalencia",
                   "namespace": "public"
                 }
               },
@@ -17086,6 +17475,233 @@
               "table": "nivel"
             }
           },
+          "obra_actividad": {
+            "fields": {
+              "fecha_fin": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "fecha_inicio": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_actividad": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_centro_costo": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "peso": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "actividad": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_actividad"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "actividad_operacion",
+                  "namespace": "public"
+                }
+              },
+              "centroCosto": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_centro_costo"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "CentroCostos",
+                  "namespace": "public"
+                }
+              },
+              "semanas": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_obra_actividad"
+                  ]
+                },
+                "to": {
+                  "model": "obra_actividad_semana",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "fecha_fin": {
+                  "column": "fecha_fin"
+                },
+                "fecha_inicio": {
+                  "column": "fecha_inicio"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "id_actividad": {
+                  "column": "id_actividad"
+                },
+                "id_centro_costo": {
+                  "column": "id_centro_costo"
+                },
+                "peso": {
+                  "column": "peso"
+                }
+              },
+              "namespaceId": "public",
+              "table": "obra_actividad"
+            }
+          },
+          "obra_actividad_semana": {
+            "fields": {
+              "actividades_a_realizar": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "avance": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_obra_actividad": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "motivo_correccion": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "numero_semana": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "registrado_en": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "kind": "scalar"
+                }
+              },
+              "registrado_por": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 255
+                  }
+                }
+              }
+            },
+            "relations": {
+              "obraActividad": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_obra_actividad"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "obra_actividad",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "actividades_a_realizar": {
+                  "column": "actividades_a_realizar"
+                },
+                "avance": {
+                  "column": "avance"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "id_obra_actividad": {
+                  "column": "id_obra_actividad"
+                },
+                "motivo_correccion": {
+                  "column": "motivo_correccion"
+                },
+                "numero_semana": {
+                  "column": "numero_semana"
+                },
+                "registrado_en": {
+                  "column": "registrado_en"
+                },
+                "registrado_por": {
+                  "column": "registrado_por"
+                }
+              },
+              "namespaceId": "public",
+              "table": "obra_actividad_semana"
+            }
+          },
           "obra_aviso_usuario": {
             "fields": {
               "id_usuario": {
@@ -17355,6 +17971,19 @@
                   "kind": "scalar"
                 }
               },
+              "modo_avance": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "modo_avance_obra",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
               "observaciones_postventa": {
                 "nullable": true,
                 "type": {
@@ -17606,6 +18235,9 @@
                 },
                 "longitud": {
                   "column": "longitud"
+                },
+                "modo_avance": {
+                  "column": "modo_avance"
                 },
                 "observaciones_postventa": {
                   "column": "observaciones_postventa"
@@ -18151,6 +18783,103 @@
               },
               "namespaceId": "public",
               "table": "obra_incidencias_rfi"
+            }
+          },
+          "obra_paquete_actividad": {
+            "fields": {
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_actividad": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_centro_costo": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_paquete": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "actividad": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_actividad"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "actividad_operacion",
+                  "namespace": "public"
+                }
+              },
+              "centroCosto": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_centro_costo"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "CentroCostos",
+                  "namespace": "public"
+                }
+              },
+              "paquete": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_paquete"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "ppto_paquete",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "id": {
+                  "column": "id"
+                },
+                "id_actividad": {
+                  "column": "id_actividad"
+                },
+                "id_centro_costo": {
+                  "column": "id_centro_costo"
+                },
+                "id_paquete": {
+                  "column": "id_paquete"
+                }
+              },
+              "namespaceId": "public",
+              "table": "obra_paquete_actividad"
             }
           },
           "obra_paquete_semana": {
@@ -23414,6 +24143,21 @@
               }
             },
             "relations": {
+              "actividadesObra": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_paquete"
+                  ]
+                },
+                "to": {
+                  "model": "obra_paquete_actividad",
+                  "namespace": "public"
+                }
+              },
               "area": {
                 "cardinality": "N:1",
                 "on": {
@@ -27829,6 +28573,256 @@
                 ]
               },
               "uniques": []
+            },
+            "actividad_equivalencia": {
+              "columns": {
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "id_actividad": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "id_categoria": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "id_categoria"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "actividad_equivalencia"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "categoria"
+                  }
+                },
+                {
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "id_actividad"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "actividad_equivalencia"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "actividad_operacion"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "id_actividad"
+                  ],
+                  "name": "actividad_equivalencia_id_actividad_idx_e1ffad2c",
+                  "prefix": "actividad_equivalencia_id_actividad_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "id_categoria"
+                  ]
+                }
+              ]
+            },
+            "actividad_operacion": {
+              "columns": {
+                "activo": {
+                  "codecId": "pg/bool@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": true
+                  },
+                  "nativeType": "bool",
+                  "nullable": false
+                },
+                "codigo": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 30
+                  }
+                },
+                "de_cuadro": {
+                  "codecId": "pg/bool@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nativeType": "bool",
+                  "nullable": false
+                },
+                "de_terceros": {
+                  "codecId": "pg/bool@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nativeType": "bool",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "nombre": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 80
+                  }
+                },
+                "orden": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [],
+              "indexes": [],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "codigo"
+                  ]
+                }
+              ]
+            },
+            "actividad_paquete_general": {
+              "columns": {
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "id_actividad": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "id_categoria": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "id_actividad"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "actividad_paquete_general"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "actividad_operacion"
+                  }
+                },
+                {
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "id_categoria"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "actividad_paquete_general"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "categoria"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "id_actividad"
+                  ],
+                  "name": "actividad_paquete_general_id_actividad_idx_e1ffad2c",
+                  "prefix": "actividad_paquete_general_id_actividad_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "id_categoria"
+                  ],
+                  "name": "actividad_paquete_general_id_categoria_idx_dc879264",
+                  "prefix": "actividad_paquete_general_id_categoria_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "id_actividad",
+                    "id_categoria"
+                  ]
+                }
+              ]
             },
             "activo_fijo": {
               "checks": [
@@ -37745,6 +38739,208 @@
                 }
               ]
             },
+            "obra_actividad": {
+              "columns": {
+                "fecha_fin": {
+                  "codecId": "pg/date-string@1",
+                  "nativeType": "date",
+                  "nullable": true
+                },
+                "fecha_inicio": {
+                  "codecId": "pg/date-string@1",
+                  "nativeType": "date",
+                  "nullable": true
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "id_actividad": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "id_centro_costo": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "peso": {
+                  "codecId": "pg/numeric@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": "1"
+                  },
+                  "nativeType": "numeric",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "id_centro_costo"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "obra_actividad"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "CentroCostos"
+                  }
+                },
+                {
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "id_actividad"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "obra_actividad"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "actividad_operacion"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "id_actividad"
+                  ],
+                  "name": "obra_actividad_id_actividad_idx_e1ffad2c",
+                  "prefix": "obra_actividad_id_actividad_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "id_centro_costo"
+                  ],
+                  "name": "obra_actividad_id_centro_costo_idx_8c84570b",
+                  "prefix": "obra_actividad_id_centro_costo_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "id_centro_costo",
+                    "id_actividad"
+                  ]
+                }
+              ]
+            },
+            "obra_actividad_semana": {
+              "columns": {
+                "actividades_a_realizar": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
+                "avance": {
+                  "codecId": "pg/numeric@1",
+                  "nativeType": "numeric",
+                  "nullable": true
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "id_obra_actividad": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "motivo_correccion": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
+                "numero_semana": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "registrado_en": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "nativeType": "timestamptz",
+                  "nullable": true
+                },
+                "registrado_por": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 255
+                  }
+                }
+              },
+              "foreignKeys": [
+                {
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "id_obra_actividad"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "obra_actividad_semana"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "obra_actividad"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "id_obra_actividad"
+                  ],
+                  "name": "obra_actividad_semana_id_obra_actividad_idx_18651671",
+                  "prefix": "obra_actividad_semana_id_obra_actividad_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "id_obra_actividad",
+                    "numero_semana"
+                  ]
+                }
+              ]
+            },
             "obra_aviso_usuario": {
               "columns": {
                 "id_usuario": {
@@ -37811,6 +39007,11 @@
                   "expression": "\"estado_obra\" IN ('PROXIMO', 'EN_EJECUCION', 'POST_VENTA', 'CULMINADO', 'SUSPENDIDA', 'CANCELADA')",
                   "name": "obra_datos_generales_estado_obra_check_39c92be1",
                   "prefix": "obra_datos_generales_estado_obra_check"
+                },
+                {
+                  "expression": "\"modo_avance\" IN ('PARTIDAS', 'ACTIVIDADES')",
+                  "name": "obra_datos_generales_modo_avance_check_fd595f65",
+                  "prefix": "obra_datos_generales_modo_avance_check"
                 }
               ],
               "columns": {
@@ -37969,6 +39170,21 @@
                   "codecId": "pg/numeric@1",
                   "nativeType": "numeric",
                   "nullable": true
+                },
+                "modo_avance": {
+                  "codecId": "pg/text@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": "PARTIDAS"
+                  },
+                  "nativeType": "text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "modo_avance_obra",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
                 },
                 "observaciones_postventa": {
                   "codecId": "sql/varchar@1",
@@ -38697,6 +39913,126 @@
                 ]
               },
               "uniques": []
+            },
+            "obra_paquete_actividad": {
+              "columns": {
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "id_actividad": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "id_centro_costo": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "id_paquete": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "id_centro_costo"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "obra_paquete_actividad"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "CentroCostos"
+                  }
+                },
+                {
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "id_paquete"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "obra_paquete_actividad"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ppto_paquete"
+                  }
+                },
+                {
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "id_actividad"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "obra_paquete_actividad"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "actividad_operacion"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "id_actividad"
+                  ],
+                  "name": "obra_paquete_actividad_id_actividad_idx_e1ffad2c",
+                  "prefix": "obra_paquete_actividad_id_actividad_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "id_centro_costo"
+                  ],
+                  "name": "obra_paquete_actividad_id_centro_costo_idx_8c84570b",
+                  "prefix": "obra_paquete_actividad_id_centro_costo_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "id_paquete"
+                  ],
+                  "name": "obra_paquete_actividad_id_paquete_idx_8ad43c5c",
+                  "prefix": "obra_paquete_actividad_id_paquete_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "id_paquete",
+                    "id_actividad"
+                  ]
+                }
+              ]
             },
             "obra_paquete_semana": {
               "columns": {
@@ -47803,6 +49139,13 @@
                 "OTRA_AREA"
               ]
             },
+            "modo_avance_obra": {
+              "kind": "valueSet",
+              "values": [
+                "PARTIDAS",
+                "ACTIVIDADES"
+              ]
+            },
             "motivo_deductivo": {
               "kind": "valueSet",
               "values": [
@@ -47943,7 +49286,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "53a84c9653b3be8def7670b5d1974ce461e3268977a8571eb1ba84cdc8a61649"
+    "storageHash": "70b2bb42cf9f2e30c8b6ef8ed160e1f1eab8ca6fee91e9328f2efb1a2fd6be52"
   },
   "capabilities": {
     "postgres": {

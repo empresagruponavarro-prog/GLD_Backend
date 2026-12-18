@@ -1,5 +1,6 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import type { AlmacenSql, Tx } from '../../almacen/shared/almacen-sql.js';
+import { avancesPorActividadDePaquetes } from '../../operaciones-obra/shared/avances-actividad-obra.js';
 import { avancesPorPaquete } from '../../operaciones-obra/shared/avances-paquete.js';
 import { avanceDeLinea, avancesPorSubfase, subfasesDeLineas } from '../../operaciones-obra/shared/avances-subfase.js';
 import type { OrmObra } from '../../operaciones-obra/shared/control-avance/orm.js';
@@ -69,6 +70,10 @@ export interface LineaCalculada extends LineaValorizada {
   avanceObra: number | null;
   /** De dónde sale el avance usado; `null` = sin dato. */
   origenAvance: OrigenAvance | null;
+  /** Plan 20 (RN-79): las actividades de Operaciones de las que salió el porcentaje, cuando el origen es `ACTIVIDAD`. */
+  actividades: { codigo: string; nombre: string; peso: number; acumulado: number | null }[];
+  /** Plan 20 (RN-30): una de esas actividades alimenta también a otro paquete de la obra. */
+  actividadCompartida: boolean;
 }
 
 export type OrigenMonto = 'PLAN' | 'AVANCE' | 'SUPERVISOR';
@@ -141,15 +146,25 @@ export async function calcularValorizacion(ctx: ContextoCalculo, e: EntradaCalcu
     doc.id_centro_costo === null || doc.id_ppto_paquete === null
       ? null
       : ((await avancesPorPaquete(sql, orm, doc.id_centro_costo, [doc.id_ppto_paquete], e.corte, tx)).get(doc.id_ppto_paquete) ?? null);
+  const porActividad =
+    doc.id_centro_costo === null || doc.id_ppto_paquete === null
+      ? null
+      : ((await avancesPorActividadDePaquetes(sql, orm, doc.id_centro_costo, [doc.id_ppto_paquete], e.corte, tx)).get(doc.id_ppto_paquete) ?? null);
   const elegidos = new Map(
     lineasOrden.map(
       (l) =>
         [
           l.id,
-          elegirAvance({ manual: e.avancesManuales?.get(l.id), paquete: avancePaquete, obra: avanceDeLinea(l.id_subfase, equivalentes.get(l.id) ?? [], avancesObra) }),
+          elegirAvance({
+            manual: e.avancesManuales?.get(l.id),
+            paquete: avancePaquete,
+            actividad: porActividad?.avance ?? null,
+            obra: avanceDeLinea(l.id_subfase, equivalentes.get(l.id) ?? [], avancesObra),
+          }),
         ] as const,
     ),
   );
+  const compartida = porActividad?.compartida ?? false;
   const entradaLineas: LineaOrden[] = lineasOrden.map((l) => {
     const elegido = elegidos.get(l.id)!;
     return { id: l.id, monto: l.monto, avancePct: elegido.avance, manual: elegido.origen === 'MANUAL', montoAnterior: anteriores.get(l.id) ?? 0 };
@@ -192,10 +207,15 @@ export async function calcularValorizacion(ctx: ContextoCalculo, e: EntradaCalcu
     monto: lineasOrden[i].monto,
     avanceObra: elegidos.get(lineasOrden[i].id)?.automatico ?? null,
     origenAvance: elegidos.get(lineasOrden[i].id)?.origen ?? null,
+    actividades: elegidos.get(lineasOrden[i].id)?.origen === 'ACTIVIDAD' ? (porActividad?.detalle ?? []).map(({ codigo, nombre, peso, acumulado }) => ({ codigo, nombre, peso, acumulado })) : [],
+    actividadCompartida: elegidos.get(lineasOrden[i].id)?.origen === 'ACTIVIDAD' && compartida,
   }));
 
   const alertas: string[] = [];
   if (faltaAvance) alertas.push('Hay partidas sin avance (ni del paquete ni de la obra): escriba su avance para poder aprobar.');
+  if (lineas.some((l) => l.actividadCompartida)) {
+    alertas.push('El avance sale de una actividad de Operaciones que comparten varios paquetes: revise que corresponda a este contratista antes de aprobar.');
+  }
   if (esUltima && (avancePct === null || avancePct < 99.5)) alertas.push('Es la última cuota: toma todo lo pendiente, pero la obra no está al 100 %. Para aprobarla hace falta el motivo.');
   if (origen === 'SUPERVISOR') alertas.push('El monto es distinto del sugerido: para aprobarlo hace falta el motivo.');
   if (reparto.total > 0 && reparto.aplicaciones.length < pendientes.length) alertas.push('Hay descuentos que no caben en esta cuota: el resto queda pendiente para la siguiente.');
