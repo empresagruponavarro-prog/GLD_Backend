@@ -224,6 +224,8 @@ export class CentroCostoHandler {
     if (dto.id_tipo_proyecto != null) await this.validarTipoProyecto(dto.id_tipo_proyecto);
     await this.validarTipoObra(dto.id_tipo_obra);
     await exigirPeriodoValido(this.db.orm.public, dto.periodo, dto.FechaIncio);
+    exigirFinNoAnterior(toDateString(dto.FechaIncio), toDateString(dto.FechaFinProg), 'programado');
+    exigirFinNoAnterior(toDateString(dto.FechaIncio), toDateString(dto.FechaFinReal), 'real');
     const created = await this.db.orm.public.CentroCostos.create({
       periodo: dto.periodo,
       cod_cliente: toVarchar(dto.CodCliente),
@@ -337,7 +339,13 @@ export class CentroCostoHandler {
     const cambiaPlazo =
       (data.fecha_inicio !== undefined && data.fecha_inicio.slice(0, 10) !== inicioActual) ||
       (data.fecha_fin_prog !== undefined && data.fecha_fin_prog.slice(0, 10) !== finActual);
+    // Plan 20 (RN-55): se exige al cambiar alguna de las fechas, así un registro antiguo con fechas cruzadas se puede editar.
+    const inicioNuevo = data.fecha_inicio ?? inicioActual;
+    const cambiaElInicio = data.fecha_inicio !== undefined && data.fecha_inicio.slice(0, 10) !== inicioActual;
+    // Una obra iniciada no cambia su plazo (409): ese aviso va antes que el del orden de las fechas.
     if (cambiaPlazo) await exigirPlazoEditable(this.db.orm.public, id);
+    if (cambiaPlazo) exigirFinNoAnterior(inicioNuevo, data.fecha_fin_prog ?? finActual, 'programado');
+    if (cambiaFinReal || cambiaElInicio) exigirFinNoAnterior(inicioNuevo, data.fecha_fin_real ?? finRealActual, 'real');
 
     // GRP S-11 / SP-18: el periodo es un año activo y el de la fecha de inicio. Se valida cuando cambia el periodo o el inicio
     // (así un centro de costo antiguo con un periodo ya inactivo se puede seguir editando).
@@ -659,6 +667,13 @@ function normalizePptoEstado(val: string | null | undefined): string {
   return val.trim().toLowerCase().replace(/[\s_\-]+/g, '');
 }
 // Convierte string vacío o null/undefined a undefined para campos date de PostgreSQL
+/** Plan 20 (RN-55): el fin no puede ser anterior al inicio. */
+function exigirFinNoAnterior(inicio: string | null | undefined, fin: string | null | undefined, cual: 'programado' | 'real'): void {
+  if (inicio && fin && fin.slice(0, 10) < inicio.slice(0, 10)) {
+    throw new BadRequestException(`El fin ${cual} no puede ser anterior al inicio de obra`);
+  }
+}
+
 function toDateString(val: string | null | undefined): string | undefined {
   if (!val || val.trim() === '') return undefined;
   return val.trim();

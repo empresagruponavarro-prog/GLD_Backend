@@ -39,6 +39,7 @@ describe('centro-costo', () => {
   const planillaAggregate = vi.fn();
   const centroCreate = vi.fn();
   const tipoObraFirst = vi.fn();
+  const centroUpdate = vi.fn();
   const periodosAll = vi.fn();
 
   beforeEach(async () => {
@@ -52,8 +53,12 @@ describe('centro-costo', () => {
             first: centroFirst,
             all: centroAll,
             create: centroCreate,
+            where: vi.fn(() => ({ update: centroUpdate })),
           },
           tipo_obra: { all: vi.fn().mockResolvedValue([{ id: 2, nombre: 'REFORZAMIENTO', activo: true }]), first: tipoObraFirst },
+          // Obra sin iniciar: su plazo todavía se puede cambiar (la comprobación lee la ficha y las subpartidas).
+          obra_datos_generales: { first: vi.fn().mockResolvedValue(null) },
+          obra_subpartida: { where: vi.fn(() => ({ all: vi.fn().mockResolvedValue([]) })) },
           periodo_fiscal: { where: vi.fn(() => ({ all: periodosAll })) },
           Empresas: { all: empresasAll },
           centro_costos_principal: { orderBy: vi.fn(() => ({ all: principalesAll })), all: principalesAll },
@@ -203,6 +208,24 @@ describe('centro-costo', () => {
       tipoObraFirst.mockResolvedValue(tipo);
       await expect(controller.create(alta)).rejects.toThrow(/tipo de obra/);
       expect(centroCreate).not.toHaveBeenCalled();
+    });
+
+    it('no crea ni guarda un fin anterior al inicio de obra (plan 20, RN-55)', async () => {
+      tipoObraFirst.mockResolvedValue({ id: 2, nombre: 'REFORZAMIENTO', activo: true });
+      await expect(controller.create({ ...alta, FechaIncio: '2026-10-14', FechaFinProg: '2026-01-12' })).rejects.toThrow(/fin programado no puede ser anterior/);
+      expect(centroCreate).not.toHaveBeenCalled();
+
+      centroFirst.mockResolvedValue(ccRow({ id: 1, fecha_inicio: '2026-10-14', fecha_fin_prog: '2026-11-30' }));
+      await expect(controller.update(1, { FechaFinProg: '2026-10-13' })).rejects.toThrow(/fin programado no puede ser anterior/);
+      expect(centroUpdate).not.toHaveBeenCalled();
+    });
+
+    it('un registro antiguo con las fechas cruzadas se puede editar mientras no se cambien', async () => {
+      const antiguo = ccRow({ id: 1, fecha_inicio: '2026-10-14', fecha_fin_prog: '2026-01-12' });
+      centroFirst.mockResolvedValue(antiguo);
+      centroUpdate.mockResolvedValue(antiguo);
+      await controller.update(1, { FechaIncio: '2026-10-14', FechaFinProg: '2026-01-12', PresupuestoEstado: 'PENDIENTE' });
+      expect(centroUpdate).toHaveBeenCalled();
     });
 
     it('filtra la lista por tipo de obra y muestra su nombre', async () => {
