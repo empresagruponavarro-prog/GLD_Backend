@@ -17,6 +17,11 @@ export interface EnvioParaAvance {
   anulado: boolean;
   /** Día en que quedó despachado o cerrado; `null` mientras siga abierto. */
   atendidoEn: string | null;
+  /** Para el cuadro de Logística (RN-56). */
+  numero?: number;
+  fechaProgramada?: string | null;
+  /** Sin aprobar y a lo que se compra le falta proveedor o precio («Por definir precios»). */
+  sinPrecio?: boolean;
 }
 
 const redondear2 = (n: number): number => Math.round(n * 100) / 100;
@@ -138,7 +143,12 @@ export async function cargarEnviosParaAvance(orm: OrmObra, idsCc: readonly numbe
     const atendido = !anulado && (cerrado || (e.aprobado_en != null && completo));
     const atendidoEn = atendido ? mayor(cerrado ? diaLima(e.cerrado_en) : null, ultimaSalida.get(e.id) ?? null) : null;
     const lista = salida.get(e.id_centro_costo) ?? [];
-    lista.push({ anulado, atendidoEn });
+    const sinPrecio =
+      !anulado &&
+      !cerrado &&
+      e.aprobado_en == null &&
+      suyas.some((l) => num(l.cantidad) - num(l.cantidad_almacen) > 1e-9 && (l.id_proveedor == null || l.precio == null));
+    lista.push({ anulado, atendidoEn, numero: e.numero, fechaProgramada: dia(e.fecha_programada), sinPrecio });
     salida.set(e.id_centro_costo, lista);
   }
   return salida;

@@ -915,6 +915,7 @@ model CentroCostos {
   obraPaqueteSemanas     obra_paquete_semana[]
   obraActividades        obra_actividad[]
   envios                 obra_envio[]           @relation("EnvioCentroCosto")
+  hitosLogistica         obra_hito_logistica[]  @relation("HitoLogisticaCentroCosto")
   obraPaqueteActividades obra_paquete_actividad[]
   planosRequeridos       obra_plano_requerido[]
 
@@ -3410,6 +3411,42 @@ model plantilla_fur_detalle {
 }
 
 // Un envio de la obra (RN-33). El estado se calcula (RN-36); aqui solo se guarda lo que una persona decide.
+// Plan 20 (F4, RN-56): columnas del cuadro «Logistica y proveedores». La fecha de entrega y los tres envios se llenan solos;
+// los demas hitos los anota Logistica (fecha programada y fecha de cierre).
+enum tipo_hito_logistica {
+  MANUAL
+  ENTREGA
+  ENVIO
+}
+
+model hito_logistica {
+  id           Int                 @id @default(autoincrement())
+  codigo       VarChar(40)         @unique
+  nombre       VarChar(120)
+  tipo         tipo_hito_logistica @default(MANUAL)
+  // Solo con tipo ENVIO: el numero del envio de la obra (1 check list, 2 y 3).
+  numero_envio Int?
+  orden        Int                 @default(0)
+  activo       Boolean             @default(true)
+  obras        obra_hito_logistica[]
+  @@map("hito_logistica")
+}
+
+model obra_hito_logistica {
+  id               Int            @id @default(autoincrement())
+  id_centro_costo  Int
+  id_hito          Int
+  fecha_programada DateString?
+  cerrado_en       DateString?
+  observaciones    VarChar(300)?
+  actualizado_por  VarChar(255)?
+  updated_at       DateTime       @default(now())
+  centroCosto      CentroCostos   @relation("HitoLogisticaCentroCosto", fields:[id_centro_costo], references:[id], onDelete: Cascade)
+  hito             hito_logistica @relation(fields:[id_hito], references:[id], onDelete: Cascade)
+  @@unique([id_centro_costo, id_hito])
+  @@map("obra_hito_logistica")
+}
+
 model obra_envio {
   id               Int         @id @default(autoincrement())
   id_centro_costo  Int

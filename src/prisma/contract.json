@@ -312,6 +312,10 @@
       "model": "grupo_envio",
       "namespace": "public"
     },
+    "hito_logistica": {
+      "model": "hito_logistica",
+      "namespace": "public"
+    },
     "incidencia": {
       "model": "Incidencia",
       "namespace": "public"
@@ -366,6 +370,10 @@
     },
     "obra_evento": {
       "model": "obra_evento",
+      "namespace": "public"
+    },
+    "obra_hito_logistica": {
+      "model": "obra_hito_logistica",
       "namespace": "public"
     },
     "obra_incidencias_rfi": {
@@ -1606,6 +1614,23 @@
               {
                 "name": "FONDO_FIJO",
                 "value": "FONDO_FIJO"
+              },
+              {
+                "name": "ENVIO",
+                "value": "ENVIO"
+              }
+            ]
+          },
+          "tipo_hito_logistica": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "MANUAL",
+                "value": "MANUAL"
+              },
+              {
+                "name": "ENTREGA",
+                "value": "ENTREGA"
               },
               {
                 "name": "ENVIO",
@@ -4117,6 +4142,21 @@
                 },
                 "to": {
                   "model": "obra_envio",
+                  "namespace": "public"
+                }
+              },
+              "hitosLogistica": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_centro_costo"
+                  ]
+                },
+                "to": {
+                  "model": "obra_hito_logistica",
                   "namespace": "public"
                 }
               },
@@ -17445,6 +17485,115 @@
               "table": "grupo_envio"
             }
           },
+          "hito_logistica": {
+            "fields": {
+              "activo": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "codigo": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 40
+                  }
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "nombre": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 120
+                  }
+                }
+              },
+              "numero_envio": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "orden": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "tipo": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "tipo_hito_logistica",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              }
+            },
+            "relations": {
+              "obras": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_hito"
+                  ]
+                },
+                "to": {
+                  "model": "obra_hito_logistica",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "activo": {
+                  "column": "activo"
+                },
+                "codigo": {
+                  "column": "codigo"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "nombre": {
+                  "column": "nombre"
+                },
+                "numero_envio": {
+                  "column": "numero_envio"
+                },
+                "orden": {
+                  "column": "orden"
+                },
+                "tipo": {
+                  "column": "tipo"
+                }
+              },
+              "namespaceId": "public",
+              "table": "hito_logistica"
+            }
+          },
           "local": {
             "fields": {
               "codigo": {
@@ -19465,6 +19614,134 @@
               },
               "namespaceId": "public",
               "table": "obra_evento"
+            }
+          },
+          "obra_hito_logistica": {
+            "fields": {
+              "actualizado_por": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 255
+                  }
+                }
+              },
+              "cerrado_en": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "fecha_programada": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_centro_costo": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_hito": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "observaciones": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 300
+                  }
+                }
+              },
+              "updated_at": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "centroCosto": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_centro_costo"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "CentroCostos",
+                  "namespace": "public"
+                }
+              },
+              "hito": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_hito"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "hito_logistica",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "actualizado_por": {
+                  "column": "actualizado_por"
+                },
+                "cerrado_en": {
+                  "column": "cerrado_en"
+                },
+                "fecha_programada": {
+                  "column": "fecha_programada"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "id_centro_costo": {
+                  "column": "id_centro_costo"
+                },
+                "id_hito": {
+                  "column": "id_hito"
+                },
+                "observaciones": {
+                  "column": "observaciones"
+                },
+                "updated_at": {
+                  "column": "updated_at"
+                }
+              },
+              "namespaceId": "public",
+              "table": "obra_hito_logistica"
             }
           },
           "obra_incidencias_rfi": {
@@ -39571,6 +39848,94 @@
                 }
               ]
             },
+            "hito_logistica": {
+              "checks": [
+                {
+                  "expression": "\"tipo\" IN ('MANUAL', 'ENTREGA', 'ENVIO')",
+                  "name": "hito_logistica_tipo_check_42fba1d6",
+                  "prefix": "hito_logistica_tipo_check"
+                }
+              ],
+              "columns": {
+                "activo": {
+                  "codecId": "pg/bool@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": true
+                  },
+                  "nativeType": "bool",
+                  "nullable": false
+                },
+                "codigo": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 40
+                  }
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "nombre": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 120
+                  }
+                },
+                "numero_envio": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                },
+                "orden": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "tipo": {
+                  "codecId": "pg/text@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": "MANUAL"
+                  },
+                  "nativeType": "text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "tipo_hito_logistica",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                }
+              },
+              "foreignKeys": [],
+              "indexes": [],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "codigo"
+                  ]
+                }
+              ]
+            },
             "incidencia": {
               "columns": {
                 "accionPrevia": {
@@ -41619,6 +41984,131 @@
                 ]
               },
               "uniques": []
+            },
+            "obra_hito_logistica": {
+              "columns": {
+                "actualizado_por": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 255
+                  }
+                },
+                "cerrado_en": {
+                  "codecId": "pg/date-string@1",
+                  "nativeType": "date",
+                  "nullable": true
+                },
+                "fecha_programada": {
+                  "codecId": "pg/date-string@1",
+                  "nativeType": "date",
+                  "nullable": true
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "id_centro_costo": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "id_hito": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "observaciones": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 300
+                  }
+                },
+                "updated_at": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "id_centro_costo"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "obra_hito_logistica"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "CentroCostos"
+                  }
+                },
+                {
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "id_hito"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "obra_hito_logistica"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "hito_logistica"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "id_centro_costo"
+                  ],
+                  "name": "obra_hito_logistica_id_centro_costo_idx_8c84570b",
+                  "prefix": "obra_hito_logistica_id_centro_costo_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "id_hito"
+                  ],
+                  "name": "obra_hito_logistica_id_hito_idx_0a1cccf3",
+                  "prefix": "obra_hito_logistica_id_hito_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "id_centro_costo",
+                    "id_hito"
+                  ]
+                }
+              ]
             },
             "obra_incidencias_rfi": {
               "columns": {
@@ -51449,6 +51939,14 @@
                 "ENVIO"
               ]
             },
+            "tipo_hito_logistica": {
+              "kind": "valueSet",
+              "values": [
+                "MANUAL",
+                "ENTREGA",
+                "ENVIO"
+              ]
+            },
             "tipo_item": {
               "kind": "valueSet",
               "values": [
@@ -51489,7 +51987,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "7ef3e982a964a5455ba16bdc95d4d9c52060ff593b361d9ddf41329e0da0d65c"
+    "storageHash": "2a3d7fab1f7b9c9f32b1c4b6288918463cf92eedb488b023bdf4f3a67add986d"
   },
   "capabilities": {
     "postgres": {

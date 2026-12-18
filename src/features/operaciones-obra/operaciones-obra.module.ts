@@ -22,6 +22,8 @@ import { GerenciaModule } from '../gerencia/publico.js';
 import { AvanceHandler } from './avance/avance.handler.js';
 import { EnviosController } from './envios/envios.controller.js';
 import { EnviosHandler } from './envios/envios.handler.js';
+import { LogisticaController } from './logistica/logistica.controller.js';
+import { LogisticaHandler } from './logistica/logistica.handler.js';
 import { EnviosPreciosController } from './envios/envios-precios.controller.js';
 import { EnviosIngresoController, EnviosPrestamoController, EnviosSalidaController } from './envios/envios-despacho.controller.js';
 import { EnviosDespachoHandler } from './envios/envios-despacho.handler.js';
@@ -65,6 +67,7 @@ import { ReprogramacionesHandler } from './reprogramaciones/reprogramaciones.han
     AvancePaquetesController,
     AvanceActividadesController,
     EnviosController,
+    LogisticaController,
     EnviosPreciosController,
     EnviosSalidaController,
     EnviosIngresoController,
@@ -96,6 +99,7 @@ import { ReprogramacionesHandler } from './reprogramaciones/reprogramaciones.han
     AvanceActividadesHandler,
     EnviosHandler,
     EnviosDespachoHandler,
+    LogisticaHandler,
     ReprogramacionesHandler,
     ControlHandler,
     PortafolioHandler,

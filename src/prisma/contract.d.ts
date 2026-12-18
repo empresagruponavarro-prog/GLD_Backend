@@ -33,7 +33,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'7ef3e982a964a5455ba16bdc95d4d9c52060ff593b361d9ddf41329e0da0d65c'>;
+  StorageHashBase<'2a3d7fab1f7b9c9f32b1c4b6288918463cf92eedb488b023bdf4f3a67add986d'>;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
@@ -1174,6 +1174,15 @@ export type FieldOutputTypes = {
       readonly orden: CodecTypes['pg/int4@1']['output'];
       readonly activo: CodecTypes['pg/bool@1']['output'];
     };
+    readonly hito_logistica: {
+      readonly id: CodecTypes['pg/int4@1']['output'];
+      readonly codigo: Varchar<40>;
+      readonly nombre: Varchar<120>;
+      readonly tipo: 'MANUAL' | 'ENTREGA' | 'ENVIO';
+      readonly numero_envio: CodecTypes['pg/int4@1']['output'] | null;
+      readonly orden: CodecTypes['pg/int4@1']['output'];
+      readonly activo: CodecTypes['pg/bool@1']['output'];
+    };
     readonly Incidencia: {
       readonly id: CodecTypes['pg/int4@1']['output'];
       readonly promotor: Varchar<255> | null;
@@ -1374,6 +1383,16 @@ export type FieldOutputTypes = {
       readonly severidad: Varchar<10>;
       readonly usuario: Varchar<255> | null;
       readonly created_at: CodecTypes['pg/timestamptz-temporal@1']['output'];
+    };
+    readonly obra_hito_logistica: {
+      readonly id: CodecTypes['pg/int4@1']['output'];
+      readonly id_centro_costo: CodecTypes['pg/int4@1']['output'];
+      readonly id_hito: CodecTypes['pg/int4@1']['output'];
+      readonly fecha_programada: CodecTypes['pg/date-string@1']['output'] | null;
+      readonly cerrado_en: CodecTypes['pg/date-string@1']['output'] | null;
+      readonly observaciones: Varchar<300> | null;
+      readonly actualizado_por: Varchar<255> | null;
+      readonly updated_at: CodecTypes['pg/timestamptz-temporal@1']['output'];
     };
     readonly obra_incidencias_rfi: {
       readonly id: CodecTypes['pg/int4@1']['output'];
@@ -3207,6 +3226,15 @@ export type FieldInputTypes = {
       readonly orden: CodecTypes['pg/int4@1']['input'];
       readonly activo: CodecTypes['pg/bool@1']['input'];
     };
+    readonly hito_logistica: {
+      readonly id: CodecTypes['pg/int4@1']['input'];
+      readonly codigo: CodecTypes['sql/varchar@1']['input'];
+      readonly nombre: CodecTypes['sql/varchar@1']['input'];
+      readonly tipo: 'MANUAL' | 'ENTREGA' | 'ENVIO';
+      readonly numero_envio: CodecTypes['pg/int4@1']['input'] | null;
+      readonly orden: CodecTypes['pg/int4@1']['input'];
+      readonly activo: CodecTypes['pg/bool@1']['input'];
+    };
     readonly Incidencia: {
       readonly id: CodecTypes['pg/int4@1']['input'];
       readonly promotor: CodecTypes['sql/varchar@1']['input'] | null;
@@ -3407,6 +3435,16 @@ export type FieldInputTypes = {
       readonly severidad: CodecTypes['sql/varchar@1']['input'];
       readonly usuario: CodecTypes['sql/varchar@1']['input'] | null;
       readonly created_at: CodecTypes['pg/timestamptz-temporal@1']['input'];
+    };
+    readonly obra_hito_logistica: {
+      readonly id: CodecTypes['pg/int4@1']['input'];
+      readonly id_centro_costo: CodecTypes['pg/int4@1']['input'];
+      readonly id_hito: CodecTypes['pg/int4@1']['input'];
+      readonly fecha_programada: CodecTypes['pg/date-string@1']['input'] | null;
+      readonly cerrado_en: CodecTypes['pg/date-string@1']['input'] | null;
+      readonly observaciones: CodecTypes['sql/varchar@1']['input'] | null;
+      readonly actualizado_por: CodecTypes['sql/varchar@1']['input'] | null;
+      readonly updated_at: CodecTypes['pg/timestamptz-temporal@1']['input'];
     };
     readonly obra_incidencias_rfi: {
       readonly id: CodecTypes['pg/int4@1']['input'];
@@ -5290,6 +5328,15 @@ export type StorageColumnTypes = {
       readonly nombre: Varchar<80>;
       readonly orden: CodecTypes['pg/int4@1']['output'];
     };
+    readonly hito_logistica: {
+      readonly activo: CodecTypes['pg/bool@1']['output'];
+      readonly codigo: Varchar<40>;
+      readonly id: CodecTypes['pg/int4@1']['output'];
+      readonly nombre: Varchar<120>;
+      readonly numero_envio: CodecTypes['pg/int4@1']['output'] | null;
+      readonly orden: CodecTypes['pg/int4@1']['output'];
+      readonly tipo: 'MANUAL' | 'ENTREGA' | 'ENVIO';
+    };
     readonly incidencia: {
       readonly accionPrevia: CodecTypes['pg/text@1']['output'] | null;
       readonly accionTomada: CodecTypes['pg/text@1']['output'] | null;
@@ -5490,6 +5537,16 @@ export type StorageColumnTypes = {
       readonly usuario: Varchar<255> | null;
       readonly valor_antes: Varchar<200> | null;
       readonly valor_despues: Varchar<200> | null;
+    };
+    readonly obra_hito_logistica: {
+      readonly actualizado_por: Varchar<255> | null;
+      readonly cerrado_en: CodecTypes['pg/date-string@1']['output'] | null;
+      readonly fecha_programada: CodecTypes['pg/date-string@1']['output'] | null;
+      readonly id: CodecTypes['pg/int4@1']['output'];
+      readonly id_centro_costo: CodecTypes['pg/int4@1']['output'];
+      readonly id_hito: CodecTypes['pg/int4@1']['output'];
+      readonly observaciones: Varchar<300> | null;
+      readonly updated_at: CodecTypes['pg/timestamptz-temporal@1']['output'];
     };
     readonly obra_incidencias_rfi: {
       readonly accion_solicitada_o_ejecutada: Varchar<1000> | null;
@@ -7323,6 +7380,15 @@ export type StorageColumnInputTypes = {
       readonly nombre: CodecTypes['sql/varchar@1']['input'];
       readonly orden: CodecTypes['pg/int4@1']['input'];
     };
+    readonly hito_logistica: {
+      readonly activo: CodecTypes['pg/bool@1']['input'];
+      readonly codigo: CodecTypes['sql/varchar@1']['input'];
+      readonly id: CodecTypes['pg/int4@1']['input'];
+      readonly nombre: CodecTypes['sql/varchar@1']['input'];
+      readonly numero_envio: CodecTypes['pg/int4@1']['input'] | null;
+      readonly orden: CodecTypes['pg/int4@1']['input'];
+      readonly tipo: 'MANUAL' | 'ENTREGA' | 'ENVIO';
+    };
     readonly incidencia: {
       readonly accionPrevia: CodecTypes['pg/text@1']['input'] | null;
       readonly accionTomada: CodecTypes['pg/text@1']['input'] | null;
@@ -7523,6 +7589,16 @@ export type StorageColumnInputTypes = {
       readonly usuario: CodecTypes['sql/varchar@1']['input'] | null;
       readonly valor_antes: CodecTypes['sql/varchar@1']['input'] | null;
       readonly valor_despues: CodecTypes['sql/varchar@1']['input'] | null;
+    };
+    readonly obra_hito_logistica: {
+      readonly actualizado_por: CodecTypes['sql/varchar@1']['input'] | null;
+      readonly cerrado_en: CodecTypes['pg/date-string@1']['input'] | null;
+      readonly fecha_programada: CodecTypes['pg/date-string@1']['input'] | null;
+      readonly id: CodecTypes['pg/int4@1']['input'];
+      readonly id_centro_costo: CodecTypes['pg/int4@1']['input'];
+      readonly id_hito: CodecTypes['pg/int4@1']['input'];
+      readonly observaciones: CodecTypes['sql/varchar@1']['input'] | null;
+      readonly updated_at: CodecTypes['pg/timestamptz-temporal@1']['input'];
     };
     readonly obra_incidencias_rfi: {
       readonly accion_solicitada_o_ejecutada: CodecTypes['sql/varchar@1']['input'] | null;
@@ -16013,6 +16089,67 @@ type ContractBase = Omit<
                 },
               ];
             };
+            readonly hito_logistica: {
+              columns: {
+                readonly id: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                };
+                readonly codigo: {
+                  readonly nativeType: 'character varying';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly length: 40 };
+                };
+                readonly nombre: {
+                  readonly nativeType: 'character varying';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly length: 120 };
+                };
+                readonly tipo: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'MANUAL'>;
+                  };
+                };
+                readonly numero_envio: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                };
+                readonly orden: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
+                  };
+                };
+                readonly activo: {
+                  readonly nativeType: 'bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', true>;
+                  };
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['codigo'] }];
+              indexes: readonly [];
+              foreignKeys: readonly [];
+            };
             readonly incidencia: {
               columns: {
                 readonly id: {
@@ -17566,6 +17703,99 @@ type ContractBase = Omit<
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'CentroCostos';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly obra_hito_logistica: {
+              columns: {
+                readonly id: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                };
+                readonly id_centro_costo: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                };
+                readonly id_hito: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                };
+                readonly fecha_programada: {
+                  readonly nativeType: 'date';
+                  readonly codecId: 'pg/date-string@1';
+                  readonly nullable: true;
+                };
+                readonly cerrado_en: {
+                  readonly nativeType: 'date';
+                  readonly codecId: 'pg/date-string@1';
+                  readonly nullable: true;
+                };
+                readonly observaciones: {
+                  readonly nativeType: 'character varying';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly length: 300 };
+                };
+                readonly actualizado_por: {
+                  readonly nativeType: 'character varying';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly length: 255 };
+                };
+                readonly updated_at: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['id_centro_costo', 'id_hito'] }];
+              indexes: readonly [
+                {
+                  readonly name: 'obra_hito_logistica_id_centro_costo_idx_8c84570b';
+                  readonly prefix: 'obra_hito_logistica_id_centro_costo_idx';
+                  readonly columns: readonly ['id_centro_costo'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'obra_hito_logistica_id_hito_idx_0a1cccf3';
+                  readonly prefix: 'obra_hito_logistica_id_hito_idx';
+                  readonly columns: readonly ['id_hito'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'obra_hito_logistica';
+                    readonly columns: readonly ['id_centro_costo'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'CentroCostos';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'obra_hito_logistica';
+                    readonly columns: readonly ['id_hito'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'hito_logistica';
                     readonly columns: readonly ['id'];
                   };
                 },
@@ -25075,6 +25305,10 @@ type ContractBase = Omit<
                 'ENVIO',
               ];
             };
+            readonly tipo_hito_logistica: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['MANUAL', 'ENTREGA', 'ENVIO'];
+            };
             readonly tipo_item: {
               readonly kind: 'valueSet';
               readonly values: readonly ['PRODUCTO', 'SERVICIO'];
@@ -25659,6 +25893,14 @@ type ContractBase = Omit<
     readonly plantilla_fur_detalle: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'plantilla_fur_detalle';
+    };
+    readonly hito_logistica: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'hito_logistica';
+    };
+    readonly obra_hito_logistica: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'obra_hito_logistica';
     };
     readonly obra_envio: {
       readonly namespace: 'public' & NamespaceId;
@@ -30141,6 +30383,17 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['id_centro_costo'];
                 };
               };
+              readonly hitosLogistica: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'obra_hito_logistica';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['id_centro_costo'];
+                };
+              };
               readonly locales: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -34364,6 +34617,72 @@ type ContractBase = Omit<
               };
             };
           };
+          readonly hito_logistica: {
+            readonly fields: {
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly codigo: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 40 };
+                };
+              };
+              readonly nombre: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 120 };
+                };
+              };
+              readonly tipo: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly numero_envio: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly orden: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly activo: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+            };
+            readonly relations: {
+              readonly obras: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'obra_hito_logistica';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['id_hito'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'hito_logistica';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly id: { readonly column: 'id' };
+                readonly codigo: { readonly column: 'codigo' };
+                readonly nombre: { readonly column: 'nombre' };
+                readonly tipo: { readonly column: 'tipo' };
+                readonly numero_envio: { readonly column: 'numero_envio' };
+                readonly orden: { readonly column: 'orden' };
+                readonly activo: { readonly column: 'activo' };
+              };
+            };
+          };
           readonly Incidencia: {
             readonly fields: {
               readonly id: {
@@ -36040,6 +36359,91 @@ type ContractBase = Omit<
                 readonly severidad: { readonly column: 'severidad' };
                 readonly usuario: { readonly column: 'usuario' };
                 readonly created_at: { readonly column: 'created_at' };
+              };
+            };
+          };
+          readonly obra_hito_logistica: {
+            readonly fields: {
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly id_centro_costo: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly id_hito: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly fecha_programada: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/date-string@1' };
+              };
+              readonly cerrado_en: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/date-string@1' };
+              };
+              readonly observaciones: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 300 };
+                };
+              };
+              readonly actualizado_por: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 255 };
+                };
+              };
+              readonly updated_at: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                };
+              };
+            };
+            readonly relations: {
+              readonly centroCosto: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'CentroCostos';
+                };
+                readonly cardinality: 'N:1';
+                readonly on: {
+                  readonly localFields: readonly ['id_centro_costo'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly hito: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'hito_logistica';
+                };
+                readonly cardinality: 'N:1';
+                readonly on: {
+                  readonly localFields: readonly ['id_hito'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'obra_hito_logistica';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly id: { readonly column: 'id' };
+                readonly id_centro_costo: { readonly column: 'id_centro_costo' };
+                readonly id_hito: { readonly column: 'id_hito' };
+                readonly fecha_programada: { readonly column: 'fecha_programada' };
+                readonly cerrado_en: { readonly column: 'cerrado_en' };
+                readonly observaciones: { readonly column: 'observaciones' };
+                readonly actualizado_por: { readonly column: 'actualizado_por' };
+                readonly updated_at: { readonly column: 'updated_at' };
               };
             };
           };
@@ -44294,6 +44698,14 @@ type ContractBase = Omit<
             readonly members: readonly [
               { readonly name: 'EMPRESA'; readonly value: 'EMPRESA' },
               { readonly name: 'CLIENTE'; readonly value: 'CLIENTE' },
+            ];
+          };
+          readonly tipo_hito_logistica: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'MANUAL'; readonly value: 'MANUAL' },
+              { readonly name: 'ENTREGA'; readonly value: 'ENTREGA' },
+              { readonly name: 'ENVIO'; readonly value: 'ENVIO' },
             ];
           };
         };
