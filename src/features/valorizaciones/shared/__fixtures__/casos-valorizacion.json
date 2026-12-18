@@ -53,6 +53,28 @@
         { "tipo": "VALORIZACION", "numero": 2, "valorizado": 3933.34, "amortizacion": 590, "facturable": 3343.34, "detraccion": 334.34, "garantia": 393.34, "neto": 2615.66 },
         { "tipo": "VALORIZACION", "numero": 3, "valorizado": 3933.33, "amortizacion": 590, "facturable": 3343.33, "detraccion": 334.33, "garantia": 393.33, "neto": 2615.67 }
       ]
+    },
+    {
+      "id": "E5",
+      "titulo": "Pago simple (plan 20): S/ 10 000 + IGV = 11 800, detracción 10 %, adelanto 100 %, sin garantía, 1 valorización",
+      "doc": {"total": 11800, "renta4ta": 0, "detraccion": 1180, "detraccionSoles": 1180, "retencionIgv": 0},
+      "condiciones": { "adelantoPct": 100, "garantiaPct": 0, "numeroValorizaciones": 1 },
+      "valorizadoElegido": [],
+      "esperado": [
+        { "tipo": "ADELANTO", "numero": 0, "valorizado": 0, "amortizacion": 0, "facturable": 11800, "detraccion": 1180, "garantia": 0, "neto": 10620 },
+        { "tipo": "VALORIZACION", "numero": 1, "valorizado": 11800, "amortizacion": 11800, "facturable": 0, "detraccion": 0, "garantia": 0, "neto": 0 }
+      ]
+    },
+    {
+      "id": "E6",
+      "titulo": "Pago simple (plan 20): 11 800 con retención del IGV 3 % (354), adelanto 100 %, sin garantía, 1 valorización",
+      "doc": {"total": 11800, "renta4ta": 0, "detraccion": 0, "detraccionSoles": 0, "retencionIgv": 354},
+      "condiciones": { "adelantoPct": 100, "garantiaPct": 0, "numeroValorizaciones": 1 },
+      "valorizadoElegido": [],
+      "esperado": [
+        { "tipo": "ADELANTO", "numero": 0, "valorizado": 0, "amortizacion": 0, "facturable": 11800, "detraccion": 0, "garantia": 0, "neto": 11446 },
+        { "tipo": "VALORIZACION", "numero": 1, "valorizado": 11800, "amortizacion": 11800, "facturable": 0, "detraccion": 0, "garantia": 0, "neto": 0 }
+      ]
     }
   ]
 }

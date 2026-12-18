@@ -16,7 +16,7 @@ import {
   PptoCuadroProveedorDto,
   UpdatePptoCotizacionDto,
 } from './cotizacion-ppto.dto.js';
-import { CONDICIONES_PAGO_SIMPLE, condicionesSugeridas } from './condiciones-sugeridas.js';
+import { ADELANTO_PAGO_SIMPLE, CONDICIONES_PAGO_SIMPLE, condicionesSugeridas } from './condiciones-sugeridas.js';
 import { cantidadCompleta, validarLineasCotizacion } from './adjudicacion.js';
 import {
   bloquearPresupuesto,
@@ -61,6 +61,7 @@ interface CabeceraRow {
   garantia_porcentaje: string | null;
   numero_valorizaciones: number | null;
   meses_garantia: number | null;
+  tarifa_hora: string | null;
   medio_pago: string | null;
   plazo_entrega_dias: number | null;
   validez_dias: number | null;
@@ -97,6 +98,7 @@ const CAB_SPEC = {
   garantia_porcentaje: TN,
   numero_valorizaciones: IN,
   meses_garantia: IN,
+  tarifa_hora: TN,
   medio_pago: TN,
   plazo_entrega_dias: IN,
   validez_dias: IN,
@@ -294,6 +296,7 @@ export class CotizacionPptoHandler {
         garantia_porcentaje: c.garantia_porcentaje,
         numero_valorizaciones: c.numero_valorizaciones,
         meses_garantia: c.meses_garantia,
+        tarifa_hora: c.tarifa_hora,
         medio_pago: c.medio_pago,
         plazo_entrega_dias: c.plazo_entrega_dias,
         validez_dias: c.validez_dias,
@@ -368,22 +371,25 @@ export class CotizacionPptoHandler {
       const garantiaPct = pedidas.garantia_porcentaje ?? sugeridas.garantia_porcentaje;
       const valorizaciones = pedidas.numero_valorizaciones ?? sugeridas.numero_valorizaciones;
       const mesesGarantia = pedidas.meses_garantia ?? sugeridas.meses_garantia;
+      // Plan 20 (RN-01, RN-02): en pago simple, sin adelanto escrito queda el 100 %; si se escribe, se respeta (también 0).
+      const adelanto = dto.adelanto_porcentaje ?? (paquete.pago_simple ? ADELANTO_PAGO_SIMPLE : undefined);
 
       const numero = await this.ledger.siguienteNumeroAnual(tx, 'COT');
       const [cot] = await q.rows<{ id: number }>({ id: I }, tx)`
         INSERT INTO ppto_cotizacion (numero, id_presupuesto, id_paquete, total_global, prorrateada, id_proveedor, fecha,
                                      referencia, moneda_id, moneda_simbolo, incluye_igv, afecto_igv, forma_pago, dias_credito, adelanto_porcentaje,
                                      medio_pago, plazo_entrega_dias, validez_dias, garantia, condiciones, archivo_url, registrado_por,
-                                     garantia_porcentaje, numero_valorizaciones, meses_garantia)
+                                     garantia_porcentaje, numero_valorizaciones, meses_garantia, tarifa_hora)
         VALUES (${numero}::text, ${idPresupuesto}::int, ${paquete.id}::int, ${total}::numeric, true,
                 ${dto.id_proveedor}::int, ${dto.fecha}::date,
                 NULLIF(${dto.referencia ?? ''}::text, ''), ${dto.moneda_id}::text, NULLIF(${dto.moneda_simbolo ?? ''}::text, ''),
                 ${dto.incluye_igv ?? false}::boolean, ${dto.afecto_igv ?? true}::boolean, ${dto.forma_pago}::text,
-                ${dto.dias_credito ?? 0}::int, CASE WHEN ${dto.adelanto_porcentaje !== undefined}::boolean THEN ${dto.adelanto_porcentaje ?? '0'}::numeric END,
+                ${dto.dias_credito ?? 0}::int, CASE WHEN ${adelanto !== undefined}::boolean THEN ${adelanto ?? '0'}::numeric END,
                 NULLIF(${dto.medio_pago ?? ''}::text, ''), CASE WHEN ${dto.plazo_entrega_dias !== undefined}::boolean THEN ${dto.plazo_entrega_dias ?? 0}::int END,
                 CASE WHEN ${dto.validez_dias !== undefined}::boolean THEN ${dto.validez_dias ?? 0}::int END,
                 NULLIF(${dto.garantia ?? ''}::text, ''), NULLIF(${dto.condiciones ?? ''}::text, ''), NULLIF(${dto.archivo_url ?? ''}::text, ''),
-                ${quien}::text, ${garantiaPct}::numeric, ${valorizaciones}::int, ${mesesGarantia}::int)
+                ${quien}::text, ${garantiaPct}::numeric, ${valorizaciones}::int, ${mesesGarantia}::int,
+                CASE WHEN ${dto.tarifa_hora !== undefined && dto.tarifa_hora !== null}::boolean THEN ${dto.tarifa_hora ?? '0'}::numeric END)
         RETURNING id`;
       for (const l of lineas) await this.reprorrateo.insertarLinea(tx, cot.id, l);
       return cot.id;
@@ -443,6 +449,7 @@ export class CotizacionPptoHandler {
           garantia_porcentaje = CASE WHEN ${condiciones.garantia_porcentaje !== undefined}::boolean THEN ${condiciones.garantia_porcentaje ?? '0'}::numeric ELSE garantia_porcentaje END,
           numero_valorizaciones = CASE WHEN ${condiciones.numero_valorizaciones !== undefined}::boolean THEN ${condiciones.numero_valorizaciones ?? 1}::int ELSE numero_valorizaciones END,
           meses_garantia = CASE WHEN ${condiciones.meses_garantia !== undefined}::boolean THEN ${condiciones.meses_garantia ?? 0}::int ELSE meses_garantia END,
+          tarifa_hora = CASE WHEN ${dto.tarifa_hora !== undefined}::boolean THEN (CASE WHEN ${dto.tarifa_hora !== null}::boolean THEN ${dto.tarifa_hora ?? '0'}::numeric END) ELSE tarifa_hora END,
           medio_pago = CASE WHEN ${dto.medio_pago !== undefined}::boolean THEN NULLIF(${dto.medio_pago ?? ''}::text, '') ELSE medio_pago END,
           plazo_entrega_dias = CASE WHEN ${dto.plazo_entrega_dias !== undefined}::boolean THEN ${dto.plazo_entrega_dias ?? 0}::int ELSE plazo_entrega_dias END,
           validez_dias = CASE WHEN ${dto.validez_dias !== undefined}::boolean THEN ${dto.validez_dias ?? 0}::int ELSE validez_dias END,
@@ -551,7 +558,8 @@ export class CotizacionPptoHandler {
              c.forma_pago::text AS forma_pago, c.dias_credito, c.adelanto_porcentaje::text AS adelanto_porcentaje,
              c.medio_pago::text AS medio_pago, c.plazo_entrega_dias, c.validez_dias, c.garantia::text AS garantia,
              c.condiciones, c.archivo_url::text AS archivo_url, c.registrado_por::text AS registrado_por,
-             c.garantia_porcentaje::text AS garantia_porcentaje, c.numero_valorizaciones, c.meses_garantia
+             c.garantia_porcentaje::text AS garantia_porcentaje, c.numero_valorizaciones, c.meses_garantia,
+             c.tarifa_hora::text AS tarifa_hora
         FROM ppto_cotizacion c
         JOIN anexos a ON a.id = c.id_proveedor
         LEFT JOIN ppto_paquete pq ON pq.id = c.id_paquete

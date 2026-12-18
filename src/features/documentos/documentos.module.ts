@@ -8,12 +8,14 @@ import { DocumentosOrigenController } from './documentos-origen/documentos-orige
 import { DocumentosOrigenHandler } from './documentos-origen/documentos-origen.handler.js';
 import { RepartoCcController } from './documentos-origen/reparto-cc.controller.js';
 import { RepartoCcHandler } from './documentos-origen/reparto-cc.handler.js';
+import { HorasAdicionalesController } from './horas-adicionales/horas-adicionales.controller.js';
+import { HorasAdicionalesHandler } from './horas-adicionales/horas-adicionales.handler.js';
 import { ReversionesProcuraController } from './reversiones-procura/reversiones-procura.controller.js';
 import { ReversionesProcuraHandler } from './reversiones-procura/reversiones-procura.handler.js';
 
 @Module({
   imports: [PrismaModule, AlmacenModule, RequerimientosModule],
-  controllers: [DocumentosOrigenController, RepartoCcController, AdministracionController, ReversionesProcuraController],
-  providers: [DocumentosOrigenHandler, RepartoCcHandler, AdministracionHandler, ReversionesProcuraHandler],
+  controllers: [DocumentosOrigenController, RepartoCcController, AdministracionController, ReversionesProcuraController, HorasAdicionalesController],
+  providers: [DocumentosOrigenHandler, RepartoCcHandler, AdministracionHandler, ReversionesProcuraHandler, HorasAdicionalesHandler],
 })
 export class DocumentosModule {}

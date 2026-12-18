@@ -89,6 +89,7 @@ interface FilaDeseada {
   garantia_porcentaje: string | null;
   numero_valorizaciones: number | null;
   meses_garantia: number | null;
+  tarifa_hora: string | null;
   medio_pago: string | null;
   plazo_entrega_dias: number | null;
   validez_dias: number | null;
@@ -130,6 +131,7 @@ const DESEADA_SPEC = {
   garantia_porcentaje: TN,
   numero_valorizaciones: IN,
   meses_garantia: IN,
+  tarifa_hora: TN,
   medio_pago: TN,
   plazo_entrega_dias: IN,
   validez_dias: IN,
@@ -250,7 +252,8 @@ export class ConciliarCompromisosService {
              q.incluye_igv, q.afecto_igv, q.forma_pago::text AS forma_pago, q.dias_credito,
              q.adelanto_porcentaje::text AS adelanto_porcentaje, q.medio_pago::text AS medio_pago, q.plazo_entrega_dias, q.validez_dias,
              q.garantia::text AS garantia, q.condiciones, q.archivo_url::text AS archivo_url,
-             q.garantia_porcentaje::text AS garantia_porcentaje, q.numero_valorizaciones, q.meses_garantia
+             q.garantia_porcentaje::text AS garantia_porcentaje, q.numero_valorizaciones, q.meses_garantia,
+             q.tarifa_hora::text AS tarifa_hora
         FROM "ppto_DetalleItems" i
         JOIN "ppto_DetalleFasesCate" c ON c.id = i.id_detalle_categoria
         JOIN "ppto_DetalleFases" f ON f."IdPresupuestoDetalle" = c."IdPresupuestoDetalle"
@@ -558,7 +561,7 @@ export class ConciliarCompromisosService {
     const [cot] = await q.rows<{ id: number }>({ id: I }, tx)`
       INSERT INTO cotizacion (numero, id_requerimiento, id_proveedor, fecha, referencia, moneda_id, moneda_simbolo, incluye_igv, afecto_igv,
                               forma_pago, dias_credito, adelanto_porcentaje, medio_pago, plazo_entrega_dias, validez_dias, garantia,
-                              condiciones, archivo_url, garantia_porcentaje, numero_valorizaciones, meses_garantia)
+                              condiciones, archivo_url, garantia_porcentaje, numero_valorizaciones, meses_garantia, tarifa_hora)
       VALUES (${numero}::text, ${idFur}::int, ${c.idProveedor}::int, ${c.fecha}::date, NULLIF(${c.referencia ?? ''}::text, ''),
               ${c.monedaId}::text, NULLIF(${c.monedaSimbolo ?? ''}::text, ''), ${c.incluyeIgv}::boolean, ${c.afectoIgv}::boolean,
               ${c.formaPago}::text, ${c.diasCredito}::int,
@@ -568,7 +571,8 @@ export class ConciliarCompromisosService {
               NULLIF(${c.condiciones ?? ''}::text, ''), NULLIF(${c.archivoUrl ?? ''}::text, ''),
               CASE WHEN ${c.garantiaPorcentaje !== null}::boolean THEN ${c.garantiaPorcentaje ?? '0'}::numeric END,
               CASE WHEN ${c.numeroValorizaciones !== null}::boolean THEN ${c.numeroValorizaciones ?? 1}::int END,
-              CASE WHEN ${c.mesesGarantia !== null}::boolean THEN ${c.mesesGarantia ?? 0}::int END)
+              CASE WHEN ${c.mesesGarantia !== null}::boolean THEN ${c.mesesGarantia ?? 0}::int END,
+              CASE WHEN ${(c.tarifaHora ?? null) !== null}::boolean THEN ${c.tarifaHora ?? '0'}::numeric END)
       RETURNING id`;
     return cot.id;
   }
@@ -657,7 +661,8 @@ export class ConciliarCompromisosService {
              archivo_url = NULLIF(${cab.archivoUrl ?? ''}::text, ''),
              garantia_porcentaje = CASE WHEN ${cab.garantiaPorcentaje !== null}::boolean THEN ${cab.garantiaPorcentaje ?? '0'}::numeric END,
              numero_valorizaciones = CASE WHEN ${cab.numeroValorizaciones !== null}::boolean THEN ${cab.numeroValorizaciones ?? 1}::int END,
-             meses_garantia = CASE WHEN ${cab.mesesGarantia !== null}::boolean THEN ${cab.mesesGarantia ?? 0}::int END
+             meses_garantia = CASE WHEN ${cab.mesesGarantia !== null}::boolean THEN ${cab.mesesGarantia ?? 0}::int END,
+             tarifa_hora = CASE WHEN ${(cab.tarifaHora ?? null) !== null}::boolean THEN ${cab.tarifaHora ?? '0'}::numeric END
        WHERE id = ${idCopia}::int`;
     const lineaPorItem = await this.insertarLineas(tx, fur.id, idCopia, g.items);
 
@@ -780,6 +785,7 @@ export class ConciliarCompromisosService {
         garantia_porcentaje: TN,
         numero_valorizaciones: IN,
         meses_garantia: IN,
+        tarifa_hora: TN,
         medio_pago: TN,
         plazo_entrega_dias: IN,
         validez_dias: IN,
@@ -793,7 +799,8 @@ export class ConciliarCompromisosService {
              q.moneda_id::text AS moneda_id, q.moneda_simbolo::text AS moneda_simbolo, q.incluye_igv, q.afecto_igv, q.forma_pago::text AS forma_pago,
              q.dias_credito, q.adelanto_porcentaje::text AS adelanto_porcentaje, q.medio_pago::text AS medio_pago, q.plazo_entrega_dias,
              q.validez_dias, q.garantia::text AS garantia, q.condiciones, q.archivo_url::text AS archivo_url,
-             q.garantia_porcentaje::text AS garantia_porcentaje, q.numero_valorizaciones, q.meses_garantia
+             q.garantia_porcentaje::text AS garantia_porcentaje, q.numero_valorizaciones, q.meses_garantia,
+             q.tarifa_hora::text AS tarifa_hora
         FROM cotizacion q WHERE q.id = ANY(string_to_array(${csv(ids)}::text, ',')::int[])`;
     for (const f of filas) resultado.set(f.id_cotizacion, cabeceraDe(f));
     return resultado;
@@ -828,6 +835,7 @@ type FilaCabecera = Pick<
   | 'garantia_porcentaje'
   | 'numero_valorizaciones'
   | 'meses_garantia'
+  | 'tarifa_hora'
   | 'medio_pago'
   | 'plazo_entrega_dias'
   | 'validez_dias'
@@ -853,6 +861,7 @@ function cabeceraDe(f: FilaCabecera): CabeceraCotizacion {
     garantiaPorcentaje: f.garantia_porcentaje,
     numeroValorizaciones: f.numero_valorizaciones,
     mesesGarantia: f.meses_garantia,
+    tarifaHora: f.tarifa_hora,
     medioPago: f.medio_pago,
     plazoEntregaDias: f.plazo_entrega_dias,
     validezDias: f.validez_dias,

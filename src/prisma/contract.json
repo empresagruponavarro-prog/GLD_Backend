@@ -424,6 +424,10 @@
       "model": "OrdenCompraDetalle",
       "namespace": "public"
     },
+    "orden_hora_adicional": {
+      "model": "orden_hora_adicional",
+      "namespace": "public"
+    },
     "pago": {
       "model": "pago",
       "namespace": "public"
@@ -1011,6 +1015,23 @@
               {
                 "name": "ANULADO",
                 "value": "ANULADO"
+              }
+            ]
+          },
+          "estado_hora_adicional": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "REGISTRADA",
+                "value": "REGISTRADA"
+              },
+              {
+                "name": "APROBADA",
+                "value": "APROBADA"
+              },
+              {
+                "name": "ANULADA",
+                "value": "ANULADA"
               }
             ]
           },
@@ -8311,6 +8332,13 @@
                   }
                 }
               },
+              "id_orden_base": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
               "id_ppto_paquete": {
                 "nullable": true,
                 "type": {
@@ -8483,6 +8511,21 @@
               }
             },
             "relations": {
+              "adicionales": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_orden_base"
+                  ]
+                },
+                "to": {
+                  "model": "OrdenCompra",
+                  "namespace": "public"
+                }
+              },
               "almacenDocumentos": {
                 "cardinality": "1:N",
                 "on": {
@@ -8630,6 +8673,51 @@
                 },
                 "to": {
                   "model": "ppto_Fases",
+                  "namespace": "public"
+                }
+              },
+              "horaAdicionalOrigen": {
+                "cardinality": "1:1",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_orden_adicional"
+                  ]
+                },
+                "to": {
+                  "model": "orden_hora_adicional",
+                  "namespace": "public"
+                }
+              },
+              "horasAdicionales": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_documento_origen"
+                  ]
+                },
+                "to": {
+                  "model": "orden_hora_adicional",
+                  "namespace": "public"
+                }
+              },
+              "ordenBase": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_orden_base"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "OrdenCompra",
                   "namespace": "public"
                 }
               },
@@ -8785,6 +8873,9 @@
                 },
                 "id_oc": {
                   "column": "id_oc"
+                },
+                "id_orden_base": {
+                  "column": "id_orden_base"
                 },
                 "id_ppto_paquete": {
                   "column": "id_ppto_paquete"
@@ -15079,6 +15170,13 @@
                   }
                 }
               },
+              "tarifa_hora": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar"
+                }
+              },
               "validez_dias": {
                 "nullable": true,
                 "type": {
@@ -15231,6 +15329,9 @@
                 },
                 "referencia": {
                   "column": "referencia"
+                },
+                "tarifa_hora": {
+                  "column": "tarifa_hora"
                 },
                 "validez_dias": {
                   "column": "validez_dias"
@@ -21525,6 +21626,253 @@
               "table": "obra_subpartida_semana"
             }
           },
+          "orden_hora_adicional": {
+            "fields": {
+              "anulado_en": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "kind": "scalar"
+                }
+              },
+              "anulado_por": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 255
+                  }
+                }
+              },
+              "aprobado_en": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "kind": "scalar"
+                }
+              },
+              "aprobado_por": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 255
+                  }
+                }
+              },
+              "created_at": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "kind": "scalar"
+                }
+              },
+              "estado": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "estado_hora_adicional",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "fecha": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "horas": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_aprobado_por": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_documento_origen": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_orden_adicional": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_registrado_por": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "monto": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar"
+                }
+              },
+              "motivo": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "motivo_anulacion": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "motivo_sobre_meta": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "registrado_por": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 255
+                  }
+                }
+              },
+              "tarifa": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "orden": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_documento_origen"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "OrdenCompra",
+                  "namespace": "public"
+                }
+              },
+              "ordenAdicional": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_orden_adicional"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "OrdenCompra",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "anulado_en": {
+                  "column": "anulado_en"
+                },
+                "anulado_por": {
+                  "column": "anulado_por"
+                },
+                "aprobado_en": {
+                  "column": "aprobado_en"
+                },
+                "aprobado_por": {
+                  "column": "aprobado_por"
+                },
+                "created_at": {
+                  "column": "created_at"
+                },
+                "estado": {
+                  "column": "estado"
+                },
+                "fecha": {
+                  "column": "fecha"
+                },
+                "horas": {
+                  "column": "horas"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "id_aprobado_por": {
+                  "column": "id_aprobado_por"
+                },
+                "id_documento_origen": {
+                  "column": "id_documento_origen"
+                },
+                "id_orden_adicional": {
+                  "column": "id_orden_adicional"
+                },
+                "id_registrado_por": {
+                  "column": "id_registrado_por"
+                },
+                "monto": {
+                  "column": "monto"
+                },
+                "motivo": {
+                  "column": "motivo"
+                },
+                "motivo_anulacion": {
+                  "column": "motivo_anulacion"
+                },
+                "motivo_sobre_meta": {
+                  "column": "motivo_sobre_meta"
+                },
+                "registrado_por": {
+                  "column": "registrado_por"
+                },
+                "tarifa": {
+                  "column": "tarifa"
+                }
+              },
+              "namespaceId": "public",
+              "table": "orden_hora_adicional"
+            }
+          },
           "pago": {
             "fields": {
               "concepto": {
@@ -25039,6 +25387,13 @@
                   }
                 }
               },
+              "tarifa_hora": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar"
+                }
+              },
               "total_global": {
                 "nullable": true,
                 "type": {
@@ -25243,6 +25598,9 @@
                 },
                 "registrado_por": {
                   "column": "registrado_por"
+                },
+                "tarifa_hora": {
+                  "column": "tarifa_hora"
                 },
                 "total_global": {
                   "column": "total_global"
@@ -35886,6 +36244,11 @@
                     "length": 50
                   }
                 },
+                "tarifa_hora": {
+                  "codecId": "pg/numeric@1",
+                  "nativeType": "numeric",
+                  "nullable": true
+                },
                 "validez_dias": {
                   "codecId": "pg/int4@1",
                   "nativeType": "int4",
@@ -38033,6 +38396,11 @@
                     "length": 255
                   }
                 },
+                "id_orden_base": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                },
                 "id_ppto_paquete": {
                   "codecId": "pg/int4@1",
                   "nativeType": "int4",
@@ -38306,6 +38674,23 @@
                     "namespaceId": "public",
                     "tableName": "cotizacion"
                   }
+                },
+                {
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "id_orden_base"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "documentosOrigen"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "documentosOrigen"
+                  }
                 }
               ],
               "indexes": [
@@ -38355,6 +38740,14 @@
                   ],
                   "name": "documentosOrigen_id_fase_idx_f598027b",
                   "prefix": "documentosOrigen_id_fase_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "id_orden_base"
+                  ],
+                  "name": "documentosOrigen_id_orden_base_idx_c2da70f3",
+                  "prefix": "documentosOrigen_id_orden_base_idx",
                   "unique": false
                 },
                 {
@@ -43899,6 +44292,197 @@
               },
               "uniques": []
             },
+            "orden_hora_adicional": {
+              "checks": [
+                {
+                  "expression": "\"estado\" IN ('REGISTRADA', 'APROBADA', 'ANULADA')",
+                  "name": "orden_hora_adicional_estado_check_d6a38a7d",
+                  "prefix": "orden_hora_adicional_estado_check"
+                }
+              ],
+              "columns": {
+                "anulado_en": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "nativeType": "timestamptz",
+                  "nullable": true
+                },
+                "anulado_por": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 255
+                  }
+                },
+                "aprobado_en": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "nativeType": "timestamptz",
+                  "nullable": true
+                },
+                "aprobado_por": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 255
+                  }
+                },
+                "created_at": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "estado": {
+                  "codecId": "pg/text@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": "REGISTRADA"
+                  },
+                  "nativeType": "text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "estado_hora_adicional",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "fecha": {
+                  "codecId": "pg/date-string@1",
+                  "nativeType": "date",
+                  "nullable": false
+                },
+                "horas": {
+                  "codecId": "pg/numeric@1",
+                  "nativeType": "numeric",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "id_aprobado_por": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                },
+                "id_documento_origen": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "id_orden_adicional": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                },
+                "id_registrado_por": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                },
+                "monto": {
+                  "codecId": "pg/numeric@1",
+                  "nativeType": "numeric",
+                  "nullable": false
+                },
+                "motivo": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
+                },
+                "motivo_anulacion": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
+                "motivo_sobre_meta": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
+                "registrado_por": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 255
+                  }
+                },
+                "tarifa": {
+                  "codecId": "pg/numeric@1",
+                  "nativeType": "numeric",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "id_documento_origen"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "orden_hora_adicional"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "documentosOrigen"
+                  }
+                },
+                {
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "id_orden_adicional"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "orden_hora_adicional"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "documentosOrigen"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "id_documento_origen"
+                  ],
+                  "name": "orden_hora_adicional_id_documento_origen_idx_90e8b67c",
+                  "prefix": "orden_hora_adicional_id_documento_origen_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "id_orden_adicional"
+                  ]
+                }
+              ]
+            },
             "pago": {
               "checks": [
                 {
@@ -46998,6 +47582,11 @@
                   "typeParams": {
                     "length": 255
                   }
+                },
+                "tarifa_hora": {
+                  "codecId": "pg/numeric@1",
+                  "nativeType": "numeric",
+                  "nullable": true
                 },
                 "total_global": {
                   "codecId": "pg/numeric@1",
@@ -51686,6 +52275,14 @@
                 "ANULADO"
               ]
             },
+            "estado_hora_adicional": {
+              "kind": "valueSet",
+              "values": [
+                "REGISTRADA",
+                "APROBADA",
+                "ANULADA"
+              ]
+            },
             "estado_obra": {
               "kind": "valueSet",
               "values": [
@@ -51987,7 +52584,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "2a3d7fab1f7b9c9f32b1c4b6288918463cf92eedb488b023bdf4f3a67add986d"
+    "storageHash": "0cb0ae2e331a22cccb6160ce314340c858ba75c664c8e7aa00abfb06842edcfe"
   },
   "capabilities": {
     "postgres": {

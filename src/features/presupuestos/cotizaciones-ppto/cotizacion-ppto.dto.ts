@@ -52,6 +52,11 @@ export class CreatePptoCotizacionDto extends OmitType(CreateCotizacionDto, ['lin
   @Min(0)
   @Max(36)
   meses_garantia?: number;
+
+  @ApiPropertyOptional({ example: '12.50', nullable: true, description: 'Plan 20 (RN-06): tarifa por hora del servicio, sin IGV. Se propone al registrar horas adicionales' })
+  @IsOptional()
+  @Matches(DECIMAL_REGEX, { message: 'tarifa_hora debe ser un decimal positivo' })
+  tarifa_hora?: string | null;
 }
 
 /**
@@ -112,6 +117,7 @@ export class PptoCotizacionResponseDto {
   @ApiPropertyOptional({ nullable: true, type: String, description: 'Retención de garantía %; `null` = la del tipo de servicio' }) garantia_porcentaje: string | null;
   @ApiPropertyOptional({ nullable: true, type: Number, description: '`null` = la del tipo de servicio' }) numero_valorizaciones: number | null;
   @ApiPropertyOptional({ nullable: true, type: Number, description: '`null` = los del tipo de servicio' }) meses_garantia: number | null;
+  @ApiPropertyOptional({ nullable: true, type: String, description: 'Tarifa por hora, sin IGV (RN-06)' }) tarifa_hora: string | null;
   @ApiPropertyOptional({ enum: MEDIOS_PAGO }) medio_pago: string | null;
   @ApiPropertyOptional() plazo_entrega_dias: number | null;
   @ApiPropertyOptional() validez_dias: number | null;
@@ -179,6 +185,7 @@ export class PptoCuadroProveedorDto extends OmitType(CuadroProveedorDto, ['es_ga
   @ApiPropertyOptional({ nullable: true, type: String }) garantia_porcentaje: string | null;
   @ApiPropertyOptional({ nullable: true, type: Number }) numero_valorizaciones: number | null;
   @ApiPropertyOptional({ nullable: true, type: Number }) meses_garantia: number | null;
+  @ApiPropertyOptional({ nullable: true, type: String }) tarifa_hora: string | null;
 }
 
 export class PptoCuadroComparativoDto {

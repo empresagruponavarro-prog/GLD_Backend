@@ -1294,8 +1294,15 @@ model OrdenCompra {
   // Plan 19: empresa que paga el documento; solo la llenan los CCH de caja chica (sin FK).
   id_empresa            Int?
   repartoCc             documento_reparto_cc[]
+  // Plan 20 (RN-05): la OS adicional de horas extra apunta a la orden de la que nace; la original no cambia.
+  id_orden_base         Int?
+  ordenBase             OrdenCompra? @relation("OrdenAdicional", fields: [id_orden_base], references: [id], onDelete: SetNull)
+  adicionales           OrdenCompra[] @relation("OrdenAdicional")
+  horasAdicionales      orden_hora_adicional[] @relation("HoraAdicionalBase")
+  horaAdicionalOrigen   orden_hora_adicional? @relation("HoraAdicionalOrden")
   @@index([id_requerimiento])
   @@index([id_ppto_paquete])
+  @@index([id_orden_base])
   @@map("documentosOrigen")
 }
 
@@ -2209,6 +2216,8 @@ model ppto_cotizacion {
   garantia_porcentaje   Decimal?
   numero_valorizaciones Int?
   meses_garantia        Int?
+  // Plan 20 (RN-06): tarifa por hora del servicio cotizado; se propone al registrar horas adicionales.
+  tarifa_hora           Decimal?
   medio_pago           medio_pago?
   plazo_entrega_dias   Int?
   validez_dias         Int?
@@ -2372,6 +2381,7 @@ model cotizacion {
   garantia_porcentaje   Decimal?
   numero_valorizaciones Int?
   meses_garantia        Int?
+  tarifa_hora           Decimal?
   medio_pago          medio_pago?
   plazo_entrega_dias  Int?
   validez_dias        Int?
@@ -3411,6 +3421,41 @@ model plantilla_fur_detalle {
 }
 
 // Un envio de la obra (RN-33). El estado se calcula (RN-36); aqui solo se guarda lo que una persona decide.
+// Plan 20 (F5, RN-05): horas extra de un proveedor de pago simple. Registra el residente, aprueba el jefe de proyecto y, al aprobar,
+// nace una OS adicional (`documentosOrigen.id_orden_base` = la orden original).
+enum estado_hora_adicional {
+  REGISTRADA
+  APROBADA
+  ANULADA
+}
+
+model orden_hora_adicional {
+  id                  Int                   @id @default(autoincrement())
+  id_documento_origen Int
+  fecha               DateString
+  horas               Decimal
+  tarifa              Decimal
+  // Sin IGV: horas x tarifa.
+  monto               Decimal
+  motivo              String
+  estado              estado_hora_adicional @default(REGISTRADA)
+  registrado_por      VarChar(255)
+  id_registrado_por   Int?
+  aprobado_por        VarChar(255)?
+  id_aprobado_por     Int?
+  aprobado_en         DateTime?
+  motivo_sobre_meta   String?
+  id_orden_adicional  Int?                  @unique
+  anulado_por         VarChar(255)?
+  anulado_en          DateTime?
+  motivo_anulacion    String?
+  created_at          DateTime              @default(now())
+  orden               OrdenCompra           @relation("HoraAdicionalBase", fields: [id_documento_origen], references: [id], onDelete: Cascade)
+  ordenAdicional      OrdenCompra?          @relation("HoraAdicionalOrden", fields: [id_orden_adicional], references: [id], onDelete: SetNull)
+  @@index([id_documento_origen])
+  @@map("orden_hora_adicional")
+}
+
 // Plan 20 (F4, RN-56): columnas del cuadro «Logistica y proveedores». La fecha de entrega y los tres envios se llenan solos;
 // los demas hitos los anota Logistica (fecha programada y fecha de cierre).
 enum tipo_hito_logistica {
