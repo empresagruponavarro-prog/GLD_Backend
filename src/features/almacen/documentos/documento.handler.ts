@@ -27,6 +27,12 @@ export interface VinculoOrdenCompra {
   facturaFecha?: string;
 }
 
+/** Enlace opcional de una salida o un ingreso con un envío a obra (plan 20). `idsEnvioDetalle` va alineado con `dto.lineas`. */
+export interface VinculoEnvio {
+  idObraEnvio: number;
+  idsEnvioDetalle?: number[];
+}
+
 const SERIE: Record<Naturaleza, string> = { INGRESO: 'ING', SALIDA: 'SAL', TRANSFERENCIA: 'TRF' };
 const MOTIVOS_PERMITIDOS: Record<Naturaleza, readonly string[]> = {
   INGRESO: MOTIVOS_INGRESO,
@@ -210,10 +216,10 @@ export class DocumentoHandler {
    * Valida, inserta y aplica un documento dentro de una transaccion ya abierta (la usan las recepciones
    * de compra, que ademas bloquean la OC). Devuelve el id del documento creado.
    */
-  async registrarEnTx(tx: Tx, naturaleza: Naturaleza, dto: CreateDocumentoDto, vinculo?: VinculoOrdenCompra): Promise<number> {
+  async registrarEnTx(tx: Tx, naturaleza: Naturaleza, dto: CreateDocumentoDto, vinculo?: VinculoOrdenCompra, envio?: VinculoEnvio): Promise<number> {
     this.validarEstructura(naturaleza, dto, vinculo !== undefined);
     await this.validarReferencias(tx, naturaleza, dto);
-    return this.crearYAplicar(tx, naturaleza, dto, null, vinculo);
+    return this.crearYAplicar(tx, naturaleza, dto, null, vinculo, envio);
   }
 
   /**
@@ -399,6 +405,7 @@ export class DocumentoHandler {
     dto: CreateDocumentoDto,
     reversa: { anula: number; costoReversa: boolean } | null,
     vinculo?: VinculoOrdenCompra,
+    envio?: VinculoEnvio,
   ): Promise<number> {
     const q = sqlTag(this.sql);
     const numero = await this.ledger.siguienteNumero(tx, SERIE[naturaleza]);
@@ -406,7 +413,7 @@ export class DocumentoHandler {
       INSERT INTO almacen_documento
         (numero, naturaleza, motivo, fecha, id_almacen, id_almacen_destino, documento_referencia, id_proveedor,
          id_centro_costo, id_recibido_por, id_solicitado_por, id_entregado_a, motivo_trabajo, observaciones, id_documento_anula,
-         id_orden_compra, guia_remision, factura_numero, factura_fecha)
+         id_orden_compra, guia_remision, factura_numero, factura_fecha, id_obra_envio)
       VALUES
         (${numero}, ${naturaleza}, ${dto.motivo}, ${dto.fecha}::date, ${dto.id_almacen}::int,
          NULLIF(${dto.id_almacen_destino ?? 0}::int, 0), NULLIF(${dto.documento_referencia ?? ''}::text, ''),
@@ -415,7 +422,8 @@ export class DocumentoHandler {
          NULLIF(${dto.id_entregado_a ?? 0}::int, 0), NULLIF(${dto.motivo_trabajo ?? ''}::text, ''),
          NULLIF(${dto.observaciones ?? ''}::text, ''), NULLIF(${reversa?.anula ?? 0}::int, 0),
          NULLIF(${vinculo?.idOrdenCompra ?? 0}::int, 0), NULLIF(${vinculo?.guiaRemision?.trim() ?? ''}::text, ''),
-         NULLIF(${vinculo?.facturaNumero?.trim() ?? ''}::text, ''), NULLIF(${vinculo?.facturaFecha ?? ''}::text, '')::date)
+         NULLIF(${vinculo?.facturaNumero?.trim() ?? ''}::text, ''), NULLIF(${vinculo?.facturaFecha ?? ''}::text, '')::date,
+         NULLIF(${envio?.idObraEnvio ?? 0}::int, 0))
       RETURNING id`;
 
     // Lineas en el orden del usuario; el movimiento se aplica ordenado por producto (orden de bloqueo estable).
@@ -424,11 +432,11 @@ export class DocumentoHandler {
       const idDetalleOc = vinculo?.idsDetalleOc?.[i] ?? 0;
       const [d] = await q.rows<{ id: number }>({ id: I }, tx)`
         INSERT INTO almacen_documento_detalle (id_documento, id_producto, cantidad, costo_unitario, observaciones, id_orden_compra_detalle,
-                                               id_ppto_detalle_categoria)
+                                               id_ppto_detalle_categoria, id_envio_detalle)
         VALUES (${doc.id}::int, ${linea.id_producto}::int, ${linea.cantidad}::numeric,
                 CASE WHEN ${linea.costo_unitario !== undefined}::boolean THEN ${linea.costo_unitario ?? '0'}::numeric ELSE NULL END,
                 NULLIF(${linea.observaciones ?? ''}::text, ''), NULLIF(${idDetalleOc}::int, 0),
-                NULLIF(${linea.id_ppto_detalle_categoria ?? 0}::int, 0))
+                NULLIF(${linea.id_ppto_detalle_categoria ?? 0}::int, 0), NULLIF(${envio?.idsEnvioDetalle?.[i] ?? 0}::int, 0))
         RETURNING id`;
       detalles.push({ idDetalle: d.id, linea });
     }

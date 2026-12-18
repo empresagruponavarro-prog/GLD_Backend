@@ -1,6 +1,8 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { toVarchar } from '../../../platform/db/varchar-helpers.js';
 import { DB, type Database } from '../../../prisma/prisma.module.js';
+import { AlmacenSql } from '../../almacen/shared/almacen-sql.js';
+import { alinearPrestamosConFinVigente } from '../envios/shared/alinear-prestamos.js';
 import { aDia, deDia } from '../shared/control-avance/calendario.js';
 import { cargarObra, type ObraCargada } from '../shared/control-avance/carga-obra.js';
 import type { MotivoReprogramacion } from '../shared/control-avance/control-avance.types.js';
@@ -24,7 +26,10 @@ export function mapReprogramacion(r: Fila): ObraReprogramacionDto {
 
 @Injectable()
 export class ReprogramacionesHandler {
-  constructor(@Inject(DB) private readonly db: Database) {}
+  constructor(
+    @Inject(DB) private readonly db: Database,
+    private readonly sql: AlmacenSql,
+  ) {}
 
   async listar(idCentroCosto: number): Promise<ObraReprogramacionDto[]> {
     await assertCentroCosto(this.db, idCentroCosto);
@@ -48,6 +53,7 @@ export class ReprogramacionesHandler {
         registrado_por: toVarchar<255>(usuario),
       });
       await this.evento(tx.orm.public, idCentroCosto, 'registrada', creada, antes, antes === null ? null : antes + dto.dias, usuario);
+      await alinearPrestamosConFinVigente(this.sql, tx, idCentroCosto);
     });
     return mapReprogramacion(creada);
   }
@@ -71,6 +77,7 @@ export class ReprogramacionesHandler {
       if (!fila) throw new NotFoundException(`Reprogramación ${id} no encontrada`);
       nueva = fila;
       await this.evento(tx.orm.public, idCentroCosto, 'modificada', nueva, antes, antes === null ? null : antes - actual.dias + dias, usuario);
+      await alinearPrestamosConFinVigente(this.sql, tx, idCentroCosto);
     });
     return mapReprogramacion(nueva);
   }
@@ -82,6 +89,7 @@ export class ReprogramacionesHandler {
     await this.db.transaction(async (tx) => {
       await tx.orm.public.obra_reprogramacion.where({ id }).delete();
       await this.evento(tx.orm.public, idCentroCosto, 'eliminada', actual, antes, antes === null ? null : antes - actual.dias, usuario);
+      await alinearPrestamosConFinVigente(this.sql, tx, idCentroCosto);
     });
     return { deleted: true, id };
   }

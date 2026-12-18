@@ -62,6 +62,9 @@ export const CLAVES_MODULO = [
   'gerencia',
   // 47.º: Documentos › Caja chica (migración 20261201T2030_modulo_caja_chica): fondos, gastos, rendiciones y reposición.
   'caja-chica',
+  // 48.º y 49.º: Plantillas de FUR y Logística (migración 20261218T0248_envios_obra_plantillas; plan 20).
+  'requerimientos.plantillas',
+  'operaciones.logistica',
 ] as const;
 
 export type ClaveModulo = (typeof CLAVES_MODULO)[number];
@@ -194,6 +197,9 @@ export const MODULOS_ESTRICTOS_CAJA_CHICA: readonly ClaveModulo[] = ['caja-chica
  */
 export const MODULOS_ESTRICTOS_GERENCIA: readonly ClaveModulo[] = ['gerencia'];
 
+/** Plantillas de FUR y Logística (plan 20): fijan proveedor y precio de lo que se compra para las obras; siempre en estricto y sin permisos por defecto. */
+export const MODULOS_ESTRICTOS_ENVIOS: readonly ClaveModulo[] = ['requerimientos.plantillas', 'operaciones.logistica'];
+
 /**
  * Grupo "Administración": en la API se aplica SIEMPRE en modo estricto, también en modo auditoría
  * (plan §7.2), porque antes de la etapa C ya estaba restringido al Administrador.
@@ -216,7 +222,7 @@ export function esModuloSinFiltroDeArea(clave: string): boolean {
 
 /** ¿La API aplica este módulo siempre en estricto? (Administración, los de valorizaciones, Procura y Gerencia). */
 export function esModuloEstricto(clave: string): boolean {
-  return [MODULOS_ADMINISTRACION, MODULOS_ESTRICTOS_VALORIZACIONES, MODULOS_ESTRICTOS_PROCURA, MODULOS_ESTRICTOS_GERENCIA, MODULOS_ESTRICTOS_CAJA_CHICA].some((m) =>
+  return [MODULOS_ADMINISTRACION, MODULOS_ESTRICTOS_VALORIZACIONES, MODULOS_ESTRICTOS_PROCURA, MODULOS_ESTRICTOS_GERENCIA, MODULOS_ESTRICTOS_CAJA_CHICA, MODULOS_ESTRICTOS_ENVIOS].some((m) =>
     m.some((c) => c === clave),
   );
 }

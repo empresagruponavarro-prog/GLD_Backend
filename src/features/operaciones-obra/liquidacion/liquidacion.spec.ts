@@ -107,3 +107,19 @@ describe('requisito del fondo fijo (plan 19, RN-29)', () => {
     expect(r.puedeLiquidar).toBe(false);
   });
 });
+
+describe('requisitos de envíos y retornos (plan 20, RN-47 y RN-78)', () => {
+  it('sin el dato no se evalúan; con envíos abiertos o equipos sin destino no se puede liquidar', () => {
+    const codigos = evaluarLiquidacion(entrada()).requisitos.map((r) => r.codigo);
+    expect(codigos).not.toContain('ENVIOS');
+    expect(codigos).not.toContain('RETORNOS');
+    const ok = evaluarLiquidacion(entrada({ enviosAbiertos: [], retornosPendientes: [] }));
+    expect(ok.puedeLiquidar).toBe(true);
+    const e = evaluarLiquidacion(entrada({ enviosAbiertos: ['3 ACTIVOS'], retornosPendientes: [] }));
+    expect(e.requisitos.find((x) => x.codigo === 'ENVIOS')).toMatchObject({ cumplido: false, mensaje: expect.stringContaining('3 ACTIVOS') });
+    expect(e.puedeLiquidar).toBe(false);
+    const r = evaluarLiquidacion(entrada({ enviosAbiertos: [], retornosPendientes: ['PRE-000001 (2 por destinar)'] }));
+    expect(r.requisitos.find((x) => x.codigo === 'RETORNOS')).toMatchObject({ cumplido: false });
+    expect(r.puedeLiquidar).toBe(false);
+  });
+});

@@ -45,6 +45,6 @@ import { StockHandler } from './stock/stock.handler.js';
     KardexHandler,
     ConsultaHandler,
   ],
-  exports: [AlmacenSql, InventarioLedger],
+  exports: [AlmacenSql, InventarioLedger, DocumentoHandler, PrestamoHandler],
 })
 export class AlmacenModule {}

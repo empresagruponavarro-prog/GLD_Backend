@@ -65,6 +65,8 @@ enum tipo_evento_obra {
   SOBRECARGA
   // Plan 19 (RN-26): una semana cerrada con gastos del fondo fijo sin rendir.
   FONDO_FIJO
+  // Plan 20: un envio a la obra se programo, se aprobo o se despacho.
+  ENVIO
 }
 
 enum estado_requerimiento {
@@ -122,6 +124,8 @@ enum origen_requerimiento {
   MANUAL
   PPTO_FASE
   PPTO_ADJUDICACION
+  // Plan 20 (T-D4): nace al aprobar un envio a obra.
+  ENVIO_OBRA
 }
 
 enum medio_pago {
@@ -201,6 +205,9 @@ enum condicion_retorno {
   NO_OPERATIVO
   CON_FALTANTES
   DANADO
+  // Plan 20 (RN-77): destino de lo prestado al terminar la obra.
+  NO_RETORNADO
+  OTRA_OBRA
 }
 
 // ---- Valorizaciones de contratistas (plan 12) ----
@@ -222,6 +229,8 @@ enum modalidad_paquete {
   COTIZA
   PERSONAL_PROPIO
   OTRA_AREA
+  // Plan 20 (RN-43): se atiende con los envios a la obra, no se cotiza.
+  ENVIOS
 }
 
 enum tipo_valorizacion {
@@ -283,6 +292,7 @@ model categoria {
   paquetesPpto      ppto_paquete[]
   equivalenciaActividad actividad_equivalencia?
   actividadesGenerales  actividad_paquete_general[]
+  gruposEnvio            grupo_envio[]
   @@map("categoria")
 }
 
@@ -355,6 +365,8 @@ model producto {
   prestamoDetalles   almacen_prestamo_detalle[]
   requerimientoDetalles requerimiento_detalle[]
   ordenCompraLineas  OrdenCompraDetalle[]
+  plantillaLineas        plantilla_fur_detalle[] @relation("PlantillaProducto")
+  envioLineas            obra_envio_detalle[]    @relation("EnvioProducto")
   @@map("producto")
 }
 
@@ -438,7 +450,10 @@ model requerimiento {
   id_ppto_principal     Int?
   id_ppto_paquete       Int?
   origen                origen_requerimiento   @default(MANUAL)
+  // Plan 20: envio a obra del que nace (un FUR por proveedor).
+  id_obra_envio         Int?
   created_at            DateTime               @default(now())
+  obraEnvio             obra_envio?            @relation("EnvioRequerimientos", fields:[id_obra_envio], references:[id], onDelete: SetNull)
   pptoPrincipal         ppto_Principal?        @relation("RequerimientoPpto", fields:[id_ppto_principal], references:[id], onDelete: SetNull)
   pptoPaquete           ppto_paquete?          @relation("RequerimientoPaquete", fields:[id_ppto_paquete], references:[id], onDelete: SetNull)
   beneficiario          Anexos?                @relation("RequerimientoBeneficiario", fields:[id_beneficiario], references:[id])
@@ -454,6 +469,7 @@ model requerimiento {
   ordenesCompra         OrdenCompra[]
   @@index([estado, fecha])
   @@index([id_ppto_principal])
+  @@index([id_obra_envio])
   @@map("requerimiento")
 }
 
@@ -525,11 +541,15 @@ model almacen_documento {
   guia_remision        VarChar(30)?
   factura_numero       VarChar(30)?
   factura_fecha        DateString?
+  // Plan 20: envio a obra al que pertenece la salida (PECOSA) o el ingreso.
+  id_obra_envio        Int?
+  obraEnvio            obra_envio?          @relation("EnvioDocumentos", fields:[id_obra_envio], references:[id], onDelete: SetNull)
   id_orden_compra      Int?
   ordenCompra          OrdenCompra?         @relation(fields:[id_orden_compra], references:[id], onDelete: Restrict)
   detalles             almacen_documento_detalle[]
   kardex               almacen_kardex[]
   @@index([id_orden_compra])
+  @@index([id_obra_envio])
   @@index([naturaleza, fecha])
   @@map("almacen_documento")
 }
@@ -547,11 +567,15 @@ model almacen_documento_detalle {
   ordenCompraDetalle OrdenCompraDetalle? @relation(fields:[id_orden_compra_detalle], references:[id], onDelete: Restrict)
   id_ppto_detalle_categoria Int?
   pptoDetalleCategoria ppto_DetalleFasesCate? @relation(fields:[id_ppto_detalle_categoria], references:[id], onDelete: SetNull)
+  // Plan 20 (T-D5): linea del envio que cubre esta salida.
+  id_envio_detalle Int?
+  envioDetalle   obra_envio_detalle? @relation("EnvioDetalleSalidas", fields:[id_envio_detalle], references:[id], onDelete: SetNull)
   kardex         almacen_kardex[]
   deductivos     deductivo_proveedor[]
   @@index([id_documento])
   @@index([id_orden_compra_detalle])
   @@index([id_ppto_detalle_categoria], map: "almacen_doc_det_subfase_idx")
+  @@index([id_envio_detalle])
   @@map("almacen_documento_detalle")
 }
 
@@ -592,11 +616,15 @@ model almacen_prestamo {
   fecha_prevista_retorno DateString
   estado                 estado_prestamo @default(ABIERTO)
   observaciones          String?
+  // Plan 20 (RN-74): envio a obra (el 1, el check list) del que sale este prestamo.
+  id_obra_envio          Int?
   created_at             DateTime        @default(now())
+  obraEnvio              obra_envio?     @relation("EnvioPrestamos", fields:[id_obra_envio], references:[id], onDelete: SetNull)
   almacen                almacen         @relation(fields:[id_almacen], references:[id])
   centroCosto            CentroCostos?   @relation("PrestamoCentroCosto", fields:[id_centro_costo], references:[id])
   responsable            Anexos          @relation("PrestamoResponsable", fields:[id_responsable], references:[id])
   detalles               almacen_prestamo_detalle[]
+  @@index([id_obra_envio])
   @@map("almacen_prestamo")
 }
 
@@ -620,6 +648,8 @@ model almacen_prestamo_retorno {
   cantidad            Decimal
   condicion           condicion_retorno
   observaciones       String?
+  // Plan 20 (RN-77): con OTRA_OBRA, el prestamo que recibe lo que paso a otra obra.
+  id_prestamo_destino Int?
   created_at          DateTime                 @default(now())
   detalle             almacen_prestamo_detalle @relation(fields:[id_prestamo_detalle], references:[id], onDelete: Cascade)
   @@map("almacen_prestamo_retorno")
@@ -735,6 +765,10 @@ model Anexos {
   fichaTrabajador     trabajador?
   pptoCotizaciones    ppto_cotizacion[] @relation("PptoCotizacionProveedor")
   contratosSupervisados contrato_valorizacion[] @relation("ContratoSupervisor")
+  plantillasCliente      plantilla_fur[]         @relation("PlantillaCliente")
+  plantillaLineas        plantilla_fur_detalle[] @relation("PlantillaProveedor")
+  envioLineas            obra_envio_detalle[]    @relation("EnvioProveedor")
+  enviosAprobados        obra_envio[]            @relation("EnvioAprobador")
   @@map("anexos")
 }
 
@@ -880,6 +914,7 @@ model CentroCostos {
   obraEventos            obra_evento[]
   obraPaqueteSemanas     obra_paquete_semana[]
   obraActividades        obra_actividad[]
+  envios                 obra_envio[]           @relation("EnvioCentroCosto")
   obraPaqueteActividades obra_paquete_actividad[]
   planosRequeridos       obra_plano_requerido[]
 
@@ -1707,6 +1742,8 @@ model obra_datos_generales {
   estado_obra               estado_obra?
   // Plan 20 (T-D1): PARTIDAS = avance por subpartidas (como hasta ahora); ACTIVIDADES = el que escribe el residente por actividad.
   modo_avance               modo_avance_obra @default(PARTIDAS)
+  // Plan 20: dia de la preentrega de la obra al cliente.
+  fecha_pre_entrega         DateString?
   id_jefe_proyecto          Int?
   id_coordinador            Int?
   id_residente              Int?
@@ -3314,4 +3351,117 @@ model caja_parametro {
   clave VarChar(60)  @id
   valor VarChar(120)
   @@map("caja_parametro")
+}
+
+// ============================================================
+// Plan 20 (F3): envios a obra y plantillas de FUR
+// ============================================================
+enum origen_envio {
+  EMPRESA
+  CLIENTE
+}
+
+// Los titulos de los cuadros de materiales (RN-71): ordenan a Logistica y, con `id_categoria`, avisan si otro paquete ya lo suministra (RN-45).
+model grupo_envio {
+  id           Int       @id @default(autoincrement())
+  nombre       VarChar(80) @unique
+  id_categoria Int?
+  orden        Int       @default(0)
+  activo       Boolean   @default(true)
+  categoria    categoria? @relation(fields:[id_categoria], references:[id], onDelete: SetNull)
+  plantillas   plantilla_fur_detalle[]
+  envios       obra_envio_detalle[]
+  @@map("grupo_envio")
+}
+
+// La lista de un envio de un cliente (RN-34). Una plantilla con alguna cantidad vacia es «Incompleta».
+model plantilla_fur {
+  id           Int       @id @default(autoincrement())
+  id_cliente   Int
+  numero_envio Int
+  nombre       VarChar(120)
+  activa       Boolean   @default(true)
+  creado_por   VarChar(255)?
+  created_at   DateTime  @default(now())
+  updated_at   DateTime  @default(now())
+  cliente      Anexos    @relation("PlantillaCliente", fields:[id_cliente], references:[id], onDelete: Restrict)
+  detalles     plantilla_fur_detalle[]
+  envios       obra_envio[]
+  @@unique([id_cliente, numero_envio])
+  @@map("plantilla_fur")
+}
+
+model plantilla_fur_detalle {
+  id           Int       @id @default(autoincrement())
+  id_plantilla Int
+  id_producto  Int
+  id_grupo     Int?
+  cantidad     Decimal?
+  retorna      Boolean   @default(false)
+  id_proveedor Int?
+  precio       Decimal?
+  orden        Int       @default(0)
+  plantilla    plantilla_fur @relation(fields:[id_plantilla], references:[id], onDelete: Cascade)
+  producto     producto  @relation("PlantillaProducto", fields:[id_producto], references:[id], onDelete: Restrict)
+  grupo        grupo_envio? @relation(fields:[id_grupo], references:[id], onDelete: SetNull)
+  proveedor    Anexos?   @relation("PlantillaProveedor", fields:[id_proveedor], references:[id], onDelete: SetNull)
+  @@unique([id_plantilla, id_producto])
+  @@map("plantilla_fur_detalle")
+}
+
+// Un envio de la obra (RN-33). El estado se calcula (RN-36); aqui solo se guarda lo que una persona decide.
+model obra_envio {
+  id               Int         @id @default(autoincrement())
+  id_centro_costo  Int
+  numero           Int
+  nombre           VarChar(120)
+  origen           origen_envio @default(EMPRESA)
+  id_plantilla     Int?
+  fecha_programada DateString
+  motivo_agregado  String?
+  preparado_por    VarChar(255)?
+  id_aprobador     Int?
+  aprobado_por     VarChar(255)?
+  aprobado_en      DateTime?
+  cerrado_por      VarChar(255)?
+  cerrado_en       DateTime?
+  motivo_cierre    String?
+  anulado_por      VarChar(255)?
+  anulado_en       DateTime?
+  motivo_anulacion String?
+  motivo_sobre_meta String?
+  created_at       DateTime    @default(now())
+  updated_at       DateTime    @default(now())
+  centroCosto      CentroCostos @relation("EnvioCentroCosto", fields:[id_centro_costo], references:[id], onDelete: Cascade)
+  plantilla        plantilla_fur? @relation(fields:[id_plantilla], references:[id], onDelete: SetNull)
+  aprobador        Anexos?     @relation("EnvioAprobador", fields:[id_aprobador], references:[id], onDelete: SetNull)
+  detalles         obra_envio_detalle[]
+  requerimientos   requerimiento[] @relation("EnvioRequerimientos")
+  documentos       almacen_documento[] @relation("EnvioDocumentos")
+  prestamos        almacen_prestamo[] @relation("EnvioPrestamos")
+  @@unique([id_centro_costo, numero])
+  @@map("obra_envio")
+}
+
+model obra_envio_detalle {
+  id               Int      @id @default(autoincrement())
+  id_envio         Int
+  id_producto      Int
+  id_grupo         Int?
+  cantidad         Decimal
+  // Lo que sale del stock del almacen; el resto se compra (RN-37).
+  cantidad_almacen Decimal  @default("0")
+  retorna          Boolean  @default(false)
+  id_proveedor     Int?
+  precio           Decimal?
+  // Producto que Operaciones agrego y que la plantilla no traia (RN-38).
+  agregado         Boolean  @default(false)
+  observaciones    String?
+  envio            obra_envio @relation(fields:[id_envio], references:[id], onDelete: Cascade)
+  producto         producto @relation("EnvioProducto", fields:[id_producto], references:[id], onDelete: Restrict)
+  grupo            grupo_envio? @relation(fields:[id_grupo], references:[id], onDelete: SetNull)
+  proveedor        Anexos?  @relation("EnvioProveedor", fields:[id_proveedor], references:[id], onDelete: SetNull)
+  salidas          almacen_documento_detalle[] @relation("EnvioDetalleSalidas")
+  @@unique([id_envio, id_producto])
+  @@map("obra_envio_detalle")
 }

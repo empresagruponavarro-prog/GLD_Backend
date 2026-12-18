@@ -216,6 +216,11 @@ export class ObservacionJefeDto extends FirmaDto {
   @ApiProperty({ nullable: true, type: String }) motivo: string | null;
 }
 
+export class ProgresoEnviosDto {
+  @ApiProperty({ description: 'Envíos de la empresa que se esperan (3 por defecto)' }) total: number;
+  @ApiProperty({ description: 'Despachados o cerrados' }) atendidos: number;
+}
+
 export class PaqueteResumenDto extends MontosPaqueteDto {
   @ApiProperty() id: number;
   @ApiProperty({ example: 'PQ-01' }) codigo: string;
@@ -228,6 +233,7 @@ export class PaqueteResumenDto extends MontosPaqueteDto {
   @ApiProperty({ nullable: true, type: String }) area: string | null;
   @ApiProperty({ enum: ESTADOS_PAQUETE }) estado: EstadoPaquete;
   @ApiProperty({ enum: ETAPAS_PAQUETE, description: 'Etapa del tablero de avance' }) etapa: EtapaPaquete;
+  @ApiProperty({ nullable: true, type: ProgresoEnviosDto, description: 'Plan 20: avance de los envíos de un paquete «Por envíos» («En envíos (1 de 3)»)' }) envios: ProgresoEnviosDto | null;
   @ApiProperty({ description: 'Pago simple: una valorización, sin retención ni meses de garantía' }) pago_simple: boolean;
   @ApiProperty({ description: 'Número de cotizaciones' }) cotizaciones: number;
   @ApiProperty({ type: [CotizacionResumenDto] }) ofertas: CotizacionResumenDto[];

@@ -4,7 +4,8 @@ import { ConflictException } from '@nestjs/common';
  * Reglas puras para armar los paquetes de procura (plan 13, RN-04 a RN-11). Sin Nest-inyección ni BD: reciben lo ya leído.
  */
 
-export const MODALIDADES = ['COTIZA', 'PERSONAL_PROPIO', 'OTRA_AREA'] as const;
+// ENVIOS (plan 20): el paquete «Implementación de tienda» se atiende con los envíos a la obra, no se cotiza.
+export const MODALIDADES = ['COTIZA', 'PERSONAL_PROPIO', 'OTRA_AREA', 'ENVIOS'] as const;
 
 export type Modalidad = (typeof MODALIDADES)[number];
 

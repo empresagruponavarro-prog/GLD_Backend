@@ -1,6 +1,7 @@
 import { NotFoundException } from '@nestjs/common';
 import { toInstantString } from '../../../../platform/db/temporal.js';
 import { readDateOnly } from '../obra-shared.js';
+import { CODIGO_ACTIVIDAD_ENVIOS, cargarAvanceAutomatico, combinarConAutomatico } from '../avance-envios.js';
 import { partidasDesdeActividades, type FilaActividadObra } from '../avances-actividad.js';
 import { SEMANAS_AVANCE, SEMANAS_META, type EstadoObra, type MotivoReprogramacion, type ObraEntrada, type PartidaEntrada, type TipoPartida } from './control-avance.types.js';
 import type { OrmObra } from './orm.js';
@@ -92,6 +93,14 @@ export async function cargarActividadesDeObras(orm: OrmObra, idsCc: readonly num
     async (l) => await orm.obra_actividad_semana.where((w) => w.id_obra_actividad.in(l)).all(),
   );
   const nombre = new Map(catalogo.map((c) => [c.id, c]));
+  // Plan 20 (RN-32): «Implementación de tienda» avanza sola con los envíos despachados, salvo lo que se escriba a mano.
+  const conEnvios = new Set(catalogo.filter((c) => c.codigo === CODIGO_ACTIVIDAD_ENVIOS).map((c) => c.id));
+  const idsConEnvios = [...new Set(deObra.filter((a) => conEnvios.has(a.id_actividad)).map((a) => a.id_centro_costo))];
+  const inicios = new Map<number, string | null>();
+  if (idsConEnvios.length > 0) {
+    for (const c of await porLotes(idsConEnvios, async (l) => await orm.CentroCostos.where((x) => x.id.in(l)).all())) inicios.set(c.id, fecha(c.fecha_inicio));
+  }
+  const automaticos = await cargarAvanceAutomatico(orm, inicios);
   const acumulados = new Map<number, (number | null)[]>();
   for (const w of semanas) {
     if (w.avance == null || w.numero_semana < 1 || w.numero_semana > SEMANAS_AVANCE) continue;
@@ -111,11 +120,16 @@ export async function cargarActividadesDeObras(orm: OrmObra, idsCc: readonly num
       peso: num(a.peso),
       inicio: fecha(a.fecha_inicio),
       fin: fecha(a.fecha_fin),
-      acumulados: acumulados.get(a.id) ?? Array<number | null>(SEMANAS_AVANCE).fill(null),
+      acumulados: avanceDeActividad(acumulados.get(a.id), conEnvios.has(a.id_actividad) ? automaticos.get(a.id_centro_costo) : undefined),
     });
     salida.set(a.id_centro_costo, lista);
   }
   return salida;
+}
+
+function avanceDeActividad(manual: (number | null)[] | undefined, automatico: (number | null)[] | undefined): (number | null)[] {
+  const escrito = manual ?? Array<number | null>(SEMANAS_AVANCE).fill(null);
+  return automatico ? combinarConAutomatico(escrito, automatico) : escrito;
 }
 
 /** Parte `ids` en lotes: Postgres admite como máximo 65 535 parámetros por consulta. */

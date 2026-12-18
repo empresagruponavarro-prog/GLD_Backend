@@ -60,6 +60,7 @@ export class ActividadObraDto {
   @ApiProperty() peso: number;
   /** Acumulado de cada semana (1-16); null = sin reportar. */
   @ApiProperty({ type: [Number], nullable: true }) avance: (number | null)[];
+  @ApiProperty({ type: [Number], nullable: true, description: 'RN-32: acumulado que dan los envíos despachados («Implementación de tienda»); null si la actividad no avanza sola. Lo escrito a mano manda' }) avance_automatico: (number | null)[] | null;
   @ApiProperty({ type: [String], nullable: true }) actividades_a_realizar: (string | null)[];
   @ApiProperty({ description: 'Último acumulado informado (0-100)' }) real_acumulado: number;
   @ApiProperty({ type: [PaqueteActividadDto], description: 'Paquetes del presupuesto aprobado cuyo avance promedia esta actividad' }) paquetes: PaqueteActividadDto[];

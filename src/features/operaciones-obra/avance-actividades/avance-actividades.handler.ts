@@ -3,6 +3,7 @@ import { nowInstant } from '../../../platform/db/temporal.js';
 import { toVarchar } from '../../../platform/db/varchar-helpers.js';
 import { DB, type Database } from '../../../prisma/prisma.module.js';
 import { AlmacenSql, I, T, sqlTag } from '../../almacen/shared/almacen-sql.js';
+import { CODIGO_ACTIVIDAD_ENVIOS, cargarAvanceAutomatico, combinarConAutomatico } from '../shared/avance-envios.js';
 import { acumuladoHastaSemana, avanceDePaquete, promedioPonderado, type ActividadDeObra } from '../shared/avances-actividad.js';
 import { actividadesDePaquetesDeObra, paquetesVigentesDeObra } from '../shared/avances-actividad-obra.js';
 import { aDia, deDia, semanaObra } from '../shared/control-avance/calendario.js';
@@ -44,6 +45,8 @@ export class AvanceActividadesHandler {
     const [catalogo, deObra, paquetes] = await Promise.all([orm.actividad_operacion.all(), orm.obra_actividad.where({ id_centro_costo: idCentroCosto }).all(), this.paquetes(idCentroCosto)]);
     const semanas = deObra.length ? await orm.obra_actividad_semana.where((w) => w.id_obra_actividad.in(deObra.map((a) => a.id))).all() : [];
     const resuelto = await actividadesDePaquetesDeObra(this.sql, orm, idCentroCosto, paquetes.map((p) => p.id));
+    // Plan 20 (RN-32): «Implementación de tienda» avanza sola con los envíos; lo escrito a mano manda.
+    const automatico = (await cargarAvanceAutomatico(orm, new Map([[idCentroCosto, carga.inicio]]))).get(idCentroCosto);
 
     const porId = new Map(catalogo.map((c) => [c.id, c]));
     const filas = [...deObra]
@@ -58,11 +61,12 @@ export class AvanceActividadesHandler {
         avance[w.numero_semana - 1] = w.avance == null ? null : num(w.avance);
         textos[w.numero_semana - 1] = w.actividades_a_realizar == null ? null : String(w.actividades_a_realizar);
       }
-      return { id: a.id_actividad, cat, peso: num(a.peso), avance, textos };
+      const auto = String(cat.codigo) === CODIGO_ACTIVIDAD_ENVIOS ? (automatico ?? Array<number | null>(SEMANAS_AVANCE).fill(null)) : null;
+      return { id: a.id_actividad, cat, peso: num(a.peso), avance, textos, auto, vigente: auto ? combinarConAutomatico(avance, auto) : avance };
     });
 
     const deLaObra = new Map<number, ActividadDeObra>(
-      actividades.map((x) => [x.id, { id: x.id, codigo: String(x.cat.codigo), nombre: String(x.cat.nombre), peso: x.peso, acumulado: acumuladoHastaSemana(x.avance) }]),
+      actividades.map((x) => [x.id, { id: x.id, codigo: String(x.cat.codigo), nombre: String(x.cat.nombre), peso: x.peso, acumulado: acumuladoHastaSemana(x.vigente) }]),
     );
     const idsPorPaquete = resuelto?.actividadesPorPaquete ?? new Map<number, number[]>();
 
@@ -80,8 +84,9 @@ export class AvanceActividadesHandler {
         de_terceros: x.cat.de_terceros,
         peso: x.peso,
         avance: x.avance,
+        avance_automatico: x.auto,
         actividades_a_realizar: x.textos,
-        real_acumulado: acumuladoHastaSemana(x.avance) ?? 0,
+        real_acumulado: acumuladoHastaSemana(x.vigente) ?? 0,
         paquetes: paquetes.filter((p) => (idsPorPaquete.get(p.id) ?? []).includes(x.id)),
       })),
       disponibles: catalogo

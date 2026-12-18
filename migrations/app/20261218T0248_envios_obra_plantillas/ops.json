@@ -1,0 +1,2430 @@
+[
+  {
+    "id": "dropCheckConstraint.almacen_prestamo_retorno.almacen_prestamo_retorno_condicion_check_2386ef64",
+    "label": "Drop check constraint \"almacen_prestamo_retorno_condicion_check_2386ef64\" on \"almacen_prestamo_retorno\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "almacen_prestamo_retorno_condicion_check_2386ef64",
+        "table": "almacen_prestamo_retorno"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"almacen_prestamo_retorno_condicion_check_2386ef64\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "almacen_prestamo_retorno_condicion_check_2386ef64",
+          "public",
+          "\"public\".\"almacen_prestamo_retorno\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"almacen_prestamo_retorno_condicion_check_2386ef64\"",
+        "sql": "ALTER TABLE \"public\".\"almacen_prestamo_retorno\" DROP CONSTRAINT \"almacen_prestamo_retorno_condicion_check_2386ef64\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"almacen_prestamo_retorno_condicion_check_2386ef64\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "almacen_prestamo_retorno_condicion_check_2386ef64",
+          "public",
+          "\"public\".\"almacen_prestamo_retorno\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dropCheckConstraint.obra_evento.obra_evento_tipo_check_96091a67",
+    "label": "Drop check constraint \"obra_evento_tipo_check_96091a67\" on \"obra_evento\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "obra_evento_tipo_check_96091a67",
+        "table": "obra_evento"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"obra_evento_tipo_check_96091a67\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_evento_tipo_check_96091a67",
+          "public",
+          "\"public\".\"obra_evento\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"obra_evento_tipo_check_96091a67\"",
+        "sql": "ALTER TABLE \"public\".\"obra_evento\" DROP CONSTRAINT \"obra_evento_tipo_check_96091a67\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"obra_evento_tipo_check_96091a67\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_evento_tipo_check_96091a67",
+          "public",
+          "\"public\".\"obra_evento\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dropCheckConstraint.ppto_paquete.ppto_paquete_modalidad_check_29b80e99",
+    "label": "Drop check constraint \"ppto_paquete_modalidad_check_29b80e99\" on \"ppto_paquete\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "ppto_paquete_modalidad_check_29b80e99",
+        "table": "ppto_paquete"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"ppto_paquete_modalidad_check_29b80e99\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ppto_paquete_modalidad_check_29b80e99",
+          "public",
+          "\"public\".\"ppto_paquete\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"ppto_paquete_modalidad_check_29b80e99\"",
+        "sql": "ALTER TABLE \"public\".\"ppto_paquete\" DROP CONSTRAINT \"ppto_paquete_modalidad_check_29b80e99\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"ppto_paquete_modalidad_check_29b80e99\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ppto_paquete_modalidad_check_29b80e99",
+          "public",
+          "\"public\".\"ppto_paquete\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dropCheckConstraint.requerimiento.requerimiento_origen_check_6c1ac36d",
+    "label": "Drop check constraint \"requerimiento_origen_check_6c1ac36d\" on \"requerimiento\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "requerimiento_origen_check_6c1ac36d",
+        "table": "requerimiento"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"requerimiento_origen_check_6c1ac36d\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "requerimiento_origen_check_6c1ac36d",
+          "public",
+          "\"public\".\"requerimiento\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"requerimiento_origen_check_6c1ac36d\"",
+        "sql": "ALTER TABLE \"public\".\"requerimiento\" DROP CONSTRAINT \"requerimiento_origen_check_6c1ac36d\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"requerimiento_origen_check_6c1ac36d\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "requerimiento_origen_check_6c1ac36d",
+          "public",
+          "\"public\".\"requerimiento\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.grupo_envio",
+    "label": "Create table \"grupo_envio\"",
+    "summary": "Creates table \"grupo_envio\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "grupo_envio"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"grupo_envio\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"grupo_envio\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"grupo_envio\"",
+        "sql": "CREATE TABLE \"public\".\"grupo_envio\" (\n  \"activo\" bool DEFAULT true NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"id_categoria\" int4,\n  \"nombre\" character varying(80) NOT NULL,\n  \"orden\" int4 DEFAULT 0 NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"grupo_envio\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"grupo_envio\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.obra_envio",
+    "label": "Create table \"obra_envio\"",
+    "summary": "Creates table \"obra_envio\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "obra_envio"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"obra_envio\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"obra_envio\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"obra_envio\"",
+        "sql": "CREATE TABLE \"public\".\"obra_envio\" (\n  \"anulado_en\" timestamptz,\n  \"anulado_por\" character varying(255),\n  \"aprobado_en\" timestamptz,\n  \"aprobado_por\" character varying(255),\n  \"cerrado_en\" timestamptz,\n  \"cerrado_por\" character varying(255),\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"fecha_programada\" date NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"id_aprobador\" int4,\n  \"id_centro_costo\" int4 NOT NULL,\n  \"id_plantilla\" int4,\n  \"motivo_agregado\" text,\n  \"motivo_anulacion\" text,\n  \"motivo_cierre\" text,\n  \"motivo_sobre_meta\" text,\n  \"nombre\" character varying(120) NOT NULL,\n  \"numero\" int4 NOT NULL,\n  \"origen\" text DEFAULT 'EMPRESA' NOT NULL,\n  \"preparado_por\" character varying(255),\n  \"updated_at\" timestamptz DEFAULT (now()) NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"obra_envio_origen_check_515a812a\" CHECK (\"origen\" IN ('EMPRESA', 'CLIENTE'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"obra_envio\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"obra_envio\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.obra_envio_detalle",
+    "label": "Create table \"obra_envio_detalle\"",
+    "summary": "Creates table \"obra_envio_detalle\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "obra_envio_detalle"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"obra_envio_detalle\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"obra_envio_detalle\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"obra_envio_detalle\"",
+        "sql": "CREATE TABLE \"public\".\"obra_envio_detalle\" (\n  \"agregado\" bool DEFAULT false NOT NULL,\n  \"cantidad\" numeric NOT NULL,\n  \"cantidad_almacen\" numeric DEFAULT '0'::numeric NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"id_envio\" int4 NOT NULL,\n  \"id_grupo\" int4,\n  \"id_producto\" int4 NOT NULL,\n  \"id_proveedor\" int4,\n  \"observaciones\" text,\n  \"precio\" numeric,\n  \"retorna\" bool DEFAULT false NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"obra_envio_detalle\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"obra_envio_detalle\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.plantilla_fur",
+    "label": "Create table \"plantilla_fur\"",
+    "summary": "Creates table \"plantilla_fur\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "plantilla_fur"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"plantilla_fur\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"plantilla_fur\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"plantilla_fur\"",
+        "sql": "CREATE TABLE \"public\".\"plantilla_fur\" (\n  \"activa\" bool DEFAULT true NOT NULL,\n  \"creado_por\" character varying(255),\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"id_cliente\" int4 NOT NULL,\n  \"nombre\" character varying(120) NOT NULL,\n  \"numero_envio\" int4 NOT NULL,\n  \"updated_at\" timestamptz DEFAULT (now()) NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"plantilla_fur\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"plantilla_fur\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.plantilla_fur_detalle",
+    "label": "Create table \"plantilla_fur_detalle\"",
+    "summary": "Creates table \"plantilla_fur_detalle\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "plantilla_fur_detalle"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"plantilla_fur_detalle\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"plantilla_fur_detalle\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"plantilla_fur_detalle\"",
+        "sql": "CREATE TABLE \"public\".\"plantilla_fur_detalle\" (\n  \"cantidad\" numeric,\n  \"id\" SERIAL NOT NULL,\n  \"id_grupo\" int4,\n  \"id_plantilla\" int4 NOT NULL,\n  \"id_producto\" int4 NOT NULL,\n  \"id_proveedor\" int4,\n  \"orden\" int4 DEFAULT 0 NOT NULL,\n  \"precio\" numeric,\n  \"retorna\" bool DEFAULT false NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"plantilla_fur_detalle\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"plantilla_fur_detalle\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.almacen_documento.id_obra_envio",
+    "label": "Add column \"id_obra_envio\" to \"almacen_documento\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "id_obra_envio",
+        "table": "almacen_documento"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"id_obra_envio\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "almacen_documento",
+          "id_obra_envio"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"id_obra_envio\"",
+        "sql": "ALTER TABLE \"public\".\"almacen_documento\" ADD COLUMN \"id_obra_envio\" int4"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"id_obra_envio\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "almacen_documento",
+          "id_obra_envio"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.almacen_documento_detalle.id_envio_detalle",
+    "label": "Add column \"id_envio_detalle\" to \"almacen_documento_detalle\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "id_envio_detalle",
+        "table": "almacen_documento_detalle"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"id_envio_detalle\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "almacen_documento_detalle",
+          "id_envio_detalle"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"id_envio_detalle\"",
+        "sql": "ALTER TABLE \"public\".\"almacen_documento_detalle\" ADD COLUMN \"id_envio_detalle\" int4"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"id_envio_detalle\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "almacen_documento_detalle",
+          "id_envio_detalle"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.almacen_prestamo.id_obra_envio",
+    "label": "Add column \"id_obra_envio\" to \"almacen_prestamo\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "id_obra_envio",
+        "table": "almacen_prestamo"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"id_obra_envio\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "almacen_prestamo",
+          "id_obra_envio"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"id_obra_envio\"",
+        "sql": "ALTER TABLE \"public\".\"almacen_prestamo\" ADD COLUMN \"id_obra_envio\" int4"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"id_obra_envio\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "almacen_prestamo",
+          "id_obra_envio"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.almacen_prestamo_retorno.id_prestamo_destino",
+    "label": "Add column \"id_prestamo_destino\" to \"almacen_prestamo_retorno\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "id_prestamo_destino",
+        "table": "almacen_prestamo_retorno"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"id_prestamo_destino\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "almacen_prestamo_retorno",
+          "id_prestamo_destino"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"id_prestamo_destino\"",
+        "sql": "ALTER TABLE \"public\".\"almacen_prestamo_retorno\" ADD COLUMN \"id_prestamo_destino\" int4"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"id_prestamo_destino\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "almacen_prestamo_retorno",
+          "id_prestamo_destino"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.obra_datos_generales.fecha_pre_entrega",
+    "label": "Add column \"fecha_pre_entrega\" to \"obra_datos_generales\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "fecha_pre_entrega",
+        "table": "obra_datos_generales"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"fecha_pre_entrega\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "obra_datos_generales",
+          "fecha_pre_entrega"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"fecha_pre_entrega\"",
+        "sql": "ALTER TABLE \"public\".\"obra_datos_generales\" ADD COLUMN \"fecha_pre_entrega\" date"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"fecha_pre_entrega\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "obra_datos_generales",
+          "fecha_pre_entrega"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.requerimiento.id_obra_envio",
+    "label": "Add column \"id_obra_envio\" to \"requerimiento\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "id_obra_envio",
+        "table": "requerimiento"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"id_obra_envio\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "requerimiento",
+          "id_obra_envio"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"id_obra_envio\"",
+        "sql": "ALTER TABLE \"public\".\"requerimiento\" ADD COLUMN \"id_obra_envio\" int4"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"id_obra_envio\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "requerimiento",
+          "id_obra_envio"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.almacen_prestamo_retorno.almacen_prestamo_retorno_condicion_check_8903c1c0",
+    "label": "Add check constraint \"almacen_prestamo_retorno_condicion_check_8903c1c0\" on \"almacen_prestamo_retorno\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "almacen_prestamo_retorno_condicion_check_8903c1c0",
+        "table": "almacen_prestamo_retorno"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"almacen_prestamo_retorno_condicion_check_8903c1c0\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "almacen_prestamo_retorno_condicion_check_8903c1c0",
+          "public",
+          "\"public\".\"almacen_prestamo_retorno\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"almacen_prestamo_retorno_condicion_check_8903c1c0\"",
+        "sql": "ALTER TABLE \"public\".\"almacen_prestamo_retorno\" ADD CONSTRAINT \"almacen_prestamo_retorno_condicion_check_8903c1c0\" CHECK (\"condicion\" IN ('OPERATIVO', 'NO_OPERATIVO', 'CON_FALTANTES', 'DANADO', 'NO_RETORNADO', 'OTRA_OBRA'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"almacen_prestamo_retorno_condicion_check_8903c1c0\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "almacen_prestamo_retorno_condicion_check_8903c1c0",
+          "public",
+          "\"public\".\"almacen_prestamo_retorno\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.grupo_envio.grupo_envio_nombre_key",
+    "label": "Add unique constraint on \"grupo_envio\" (nombre)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "grupo_envio_nombre_key",
+        "table": "grupo_envio"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"grupo_envio_nombre_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "grupo_envio_nombre_key",
+          "public",
+          "\"public\".\"grupo_envio\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"grupo_envio_nombre_key\"",
+        "sql": "ALTER TABLE \"public\".\"grupo_envio\" ADD CONSTRAINT \"grupo_envio_nombre_key\" UNIQUE (\"nombre\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"grupo_envio_nombre_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "grupo_envio_nombre_key",
+          "public",
+          "\"public\".\"grupo_envio\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.obra_envio.obra_envio_id_centro_costo_numero_key",
+    "label": "Add unique constraint on \"obra_envio\" (id_centro_costo, numero)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "obra_envio_id_centro_costo_numero_key",
+        "table": "obra_envio"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"obra_envio_id_centro_costo_numero_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_envio_id_centro_costo_numero_key",
+          "public",
+          "\"public\".\"obra_envio\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"obra_envio_id_centro_costo_numero_key\"",
+        "sql": "ALTER TABLE \"public\".\"obra_envio\" ADD CONSTRAINT \"obra_envio_id_centro_costo_numero_key\" UNIQUE (\"id_centro_costo\", \"numero\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"obra_envio_id_centro_costo_numero_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_envio_id_centro_costo_numero_key",
+          "public",
+          "\"public\".\"obra_envio\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.obra_envio_detalle.obra_envio_detalle_id_envio_id_producto_key",
+    "label": "Add unique constraint on \"obra_envio_detalle\" (id_envio, id_producto)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "obra_envio_detalle_id_envio_id_producto_key",
+        "table": "obra_envio_detalle"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"obra_envio_detalle_id_envio_id_producto_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_envio_detalle_id_envio_id_producto_key",
+          "public",
+          "\"public\".\"obra_envio_detalle\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"obra_envio_detalle_id_envio_id_producto_key\"",
+        "sql": "ALTER TABLE \"public\".\"obra_envio_detalle\" ADD CONSTRAINT \"obra_envio_detalle_id_envio_id_producto_key\" UNIQUE (\"id_envio\", \"id_producto\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"obra_envio_detalle_id_envio_id_producto_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_envio_detalle_id_envio_id_producto_key",
+          "public",
+          "\"public\".\"obra_envio_detalle\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.obra_evento.obra_evento_tipo_check_11e9278f",
+    "label": "Add check constraint \"obra_evento_tipo_check_11e9278f\" on \"obra_evento\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "obra_evento_tipo_check_11e9278f",
+        "table": "obra_evento"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"obra_evento_tipo_check_11e9278f\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_evento_tipo_check_11e9278f",
+          "public",
+          "\"public\".\"obra_evento\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"obra_evento_tipo_check_11e9278f\"",
+        "sql": "ALTER TABLE \"public\".\"obra_evento\" ADD CONSTRAINT \"obra_evento_tipo_check_11e9278f\" CHECK (\"tipo\" IN ('ALTA', 'ESTADO', 'AVANCE', 'PLAZO', 'EQUIPO', 'REPROGRAMACION', 'SITUACION', 'VENCIDO', 'SOBRECARGA', 'FONDO_FIJO', 'ENVIO'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"obra_evento_tipo_check_11e9278f\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_evento_tipo_check_11e9278f",
+          "public",
+          "\"public\".\"obra_evento\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.plantilla_fur.plantilla_fur_id_cliente_numero_envio_key",
+    "label": "Add unique constraint on \"plantilla_fur\" (id_cliente, numero_envio)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "plantilla_fur_id_cliente_numero_envio_key",
+        "table": "plantilla_fur"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"plantilla_fur_id_cliente_numero_envio_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "plantilla_fur_id_cliente_numero_envio_key",
+          "public",
+          "\"public\".\"plantilla_fur\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"plantilla_fur_id_cliente_numero_envio_key\"",
+        "sql": "ALTER TABLE \"public\".\"plantilla_fur\" ADD CONSTRAINT \"plantilla_fur_id_cliente_numero_envio_key\" UNIQUE (\"id_cliente\", \"numero_envio\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"plantilla_fur_id_cliente_numero_envio_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "plantilla_fur_id_cliente_numero_envio_key",
+          "public",
+          "\"public\".\"plantilla_fur\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.plantilla_fur_detalle.plantilla_fur_detalle_id_plantilla_id_producto_key",
+    "label": "Add unique constraint on \"plantilla_fur_detalle\" (id_plantilla, id_producto)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "plantilla_fur_detalle_id_plantilla_id_producto_key",
+        "table": "plantilla_fur_detalle"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"plantilla_fur_detalle_id_plantilla_id_producto_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "plantilla_fur_detalle_id_plantilla_id_producto_key",
+          "public",
+          "\"public\".\"plantilla_fur_detalle\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"plantilla_fur_detalle_id_plantilla_id_producto_key\"",
+        "sql": "ALTER TABLE \"public\".\"plantilla_fur_detalle\" ADD CONSTRAINT \"plantilla_fur_detalle_id_plantilla_id_producto_key\" UNIQUE (\"id_plantilla\", \"id_producto\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"plantilla_fur_detalle_id_plantilla_id_producto_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "plantilla_fur_detalle_id_plantilla_id_producto_key",
+          "public",
+          "\"public\".\"plantilla_fur_detalle\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.ppto_paquete.ppto_paquete_modalidad_check_89149433",
+    "label": "Add check constraint \"ppto_paquete_modalidad_check_89149433\" on \"ppto_paquete\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "ppto_paquete_modalidad_check_89149433",
+        "table": "ppto_paquete"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"ppto_paquete_modalidad_check_89149433\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ppto_paquete_modalidad_check_89149433",
+          "public",
+          "\"public\".\"ppto_paquete\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"ppto_paquete_modalidad_check_89149433\"",
+        "sql": "ALTER TABLE \"public\".\"ppto_paquete\" ADD CONSTRAINT \"ppto_paquete_modalidad_check_89149433\" CHECK (\"modalidad\" IN ('COTIZA', 'PERSONAL_PROPIO', 'OTRA_AREA', 'ENVIOS'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"ppto_paquete_modalidad_check_89149433\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ppto_paquete_modalidad_check_89149433",
+          "public",
+          "\"public\".\"ppto_paquete\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.requerimiento.requerimiento_origen_check_32ddf964",
+    "label": "Add check constraint \"requerimiento_origen_check_32ddf964\" on \"requerimiento\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "requerimiento_origen_check_32ddf964",
+        "table": "requerimiento"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"requerimiento_origen_check_32ddf964\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "requerimiento_origen_check_32ddf964",
+          "public",
+          "\"public\".\"requerimiento\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"requerimiento_origen_check_32ddf964\"",
+        "sql": "ALTER TABLE \"public\".\"requerimiento\" ADD CONSTRAINT \"requerimiento_origen_check_32ddf964\" CHECK (\"origen\" IN ('MANUAL', 'PPTO_FASE', 'PPTO_ADJUDICACION', 'ENVIO_OBRA'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"requerimiento_origen_check_32ddf964\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "requerimiento_origen_check_32ddf964",
+          "public",
+          "\"public\".\"requerimiento\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.almacen_documento.almacen_documento_id_obra_envio_idx_12ee3eed",
+    "label": "Create index \"almacen_documento_id_obra_envio_idx_12ee3eed\" on \"almacen_documento\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "almacen_documento_id_obra_envio_idx_12ee3eed",
+        "table": "almacen_documento"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"almacen_documento_id_obra_envio_idx_12ee3eed\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"almacen_documento_id_obra_envio_idx_12ee3eed\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"almacen_documento_id_obra_envio_idx_12ee3eed\"",
+        "sql": "CREATE INDEX \"almacen_documento_id_obra_envio_idx_12ee3eed\" ON \"public\".\"almacen_documento\" (\"id_obra_envio\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"almacen_documento_id_obra_envio_idx_12ee3eed\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"almacen_documento_id_obra_envio_idx_12ee3eed\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.almacen_documento_detalle.almacen_documento_detalle_id_envio_detalle_idx_fa367cdd",
+    "label": "Create index \"almacen_documento_detalle_id_envio_detalle_idx_fa367cdd\" on \"almacen_documento_detalle\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "almacen_documento_detalle_id_envio_detalle_idx_fa367cdd",
+        "table": "almacen_documento_detalle"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"almacen_documento_detalle_id_envio_detalle_idx_fa367cdd\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"almacen_documento_detalle_id_envio_detalle_idx_fa367cdd\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"almacen_documento_detalle_id_envio_detalle_idx_fa367cdd\"",
+        "sql": "CREATE INDEX \"almacen_documento_detalle_id_envio_detalle_idx_fa367cdd\" ON \"public\".\"almacen_documento_detalle\" (\"id_envio_detalle\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"almacen_documento_detalle_id_envio_detalle_idx_fa367cdd\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"almacen_documento_detalle_id_envio_detalle_idx_fa367cdd\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.almacen_prestamo.almacen_prestamo_id_obra_envio_idx_12ee3eed",
+    "label": "Create index \"almacen_prestamo_id_obra_envio_idx_12ee3eed\" on \"almacen_prestamo\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "almacen_prestamo_id_obra_envio_idx_12ee3eed",
+        "table": "almacen_prestamo"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"almacen_prestamo_id_obra_envio_idx_12ee3eed\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"almacen_prestamo_id_obra_envio_idx_12ee3eed\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"almacen_prestamo_id_obra_envio_idx_12ee3eed\"",
+        "sql": "CREATE INDEX \"almacen_prestamo_id_obra_envio_idx_12ee3eed\" ON \"public\".\"almacen_prestamo\" (\"id_obra_envio\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"almacen_prestamo_id_obra_envio_idx_12ee3eed\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"almacen_prestamo_id_obra_envio_idx_12ee3eed\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.grupo_envio.grupo_envio_id_categoria_idx_dc879264",
+    "label": "Create index \"grupo_envio_id_categoria_idx_dc879264\" on \"grupo_envio\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "grupo_envio_id_categoria_idx_dc879264",
+        "table": "grupo_envio"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"grupo_envio_id_categoria_idx_dc879264\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"grupo_envio_id_categoria_idx_dc879264\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"grupo_envio_id_categoria_idx_dc879264\"",
+        "sql": "CREATE INDEX \"grupo_envio_id_categoria_idx_dc879264\" ON \"public\".\"grupo_envio\" (\"id_categoria\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"grupo_envio_id_categoria_idx_dc879264\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"grupo_envio_id_categoria_idx_dc879264\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.obra_envio.obra_envio_id_aprobador_idx_450234e5",
+    "label": "Create index \"obra_envio_id_aprobador_idx_450234e5\" on \"obra_envio\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "obra_envio_id_aprobador_idx_450234e5",
+        "table": "obra_envio"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"obra_envio_id_aprobador_idx_450234e5\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"obra_envio_id_aprobador_idx_450234e5\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"obra_envio_id_aprobador_idx_450234e5\"",
+        "sql": "CREATE INDEX \"obra_envio_id_aprobador_idx_450234e5\" ON \"public\".\"obra_envio\" (\"id_aprobador\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"obra_envio_id_aprobador_idx_450234e5\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"obra_envio_id_aprobador_idx_450234e5\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.obra_envio.obra_envio_id_centro_costo_idx_8c84570b",
+    "label": "Create index \"obra_envio_id_centro_costo_idx_8c84570b\" on \"obra_envio\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "obra_envio_id_centro_costo_idx_8c84570b",
+        "table": "obra_envio"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"obra_envio_id_centro_costo_idx_8c84570b\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"obra_envio_id_centro_costo_idx_8c84570b\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"obra_envio_id_centro_costo_idx_8c84570b\"",
+        "sql": "CREATE INDEX \"obra_envio_id_centro_costo_idx_8c84570b\" ON \"public\".\"obra_envio\" (\"id_centro_costo\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"obra_envio_id_centro_costo_idx_8c84570b\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"obra_envio_id_centro_costo_idx_8c84570b\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.obra_envio.obra_envio_id_plantilla_idx_b880aabe",
+    "label": "Create index \"obra_envio_id_plantilla_idx_b880aabe\" on \"obra_envio\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "obra_envio_id_plantilla_idx_b880aabe",
+        "table": "obra_envio"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"obra_envio_id_plantilla_idx_b880aabe\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"obra_envio_id_plantilla_idx_b880aabe\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"obra_envio_id_plantilla_idx_b880aabe\"",
+        "sql": "CREATE INDEX \"obra_envio_id_plantilla_idx_b880aabe\" ON \"public\".\"obra_envio\" (\"id_plantilla\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"obra_envio_id_plantilla_idx_b880aabe\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"obra_envio_id_plantilla_idx_b880aabe\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.obra_envio_detalle.obra_envio_detalle_id_envio_idx_6f9dd450",
+    "label": "Create index \"obra_envio_detalle_id_envio_idx_6f9dd450\" on \"obra_envio_detalle\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "obra_envio_detalle_id_envio_idx_6f9dd450",
+        "table": "obra_envio_detalle"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"obra_envio_detalle_id_envio_idx_6f9dd450\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"obra_envio_detalle_id_envio_idx_6f9dd450\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"obra_envio_detalle_id_envio_idx_6f9dd450\"",
+        "sql": "CREATE INDEX \"obra_envio_detalle_id_envio_idx_6f9dd450\" ON \"public\".\"obra_envio_detalle\" (\"id_envio\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"obra_envio_detalle_id_envio_idx_6f9dd450\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"obra_envio_detalle_id_envio_idx_6f9dd450\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.obra_envio_detalle.obra_envio_detalle_id_grupo_idx_e9f31339",
+    "label": "Create index \"obra_envio_detalle_id_grupo_idx_e9f31339\" on \"obra_envio_detalle\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "obra_envio_detalle_id_grupo_idx_e9f31339",
+        "table": "obra_envio_detalle"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"obra_envio_detalle_id_grupo_idx_e9f31339\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"obra_envio_detalle_id_grupo_idx_e9f31339\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"obra_envio_detalle_id_grupo_idx_e9f31339\"",
+        "sql": "CREATE INDEX \"obra_envio_detalle_id_grupo_idx_e9f31339\" ON \"public\".\"obra_envio_detalle\" (\"id_grupo\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"obra_envio_detalle_id_grupo_idx_e9f31339\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"obra_envio_detalle_id_grupo_idx_e9f31339\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.obra_envio_detalle.obra_envio_detalle_id_producto_idx_f4d96d2e",
+    "label": "Create index \"obra_envio_detalle_id_producto_idx_f4d96d2e\" on \"obra_envio_detalle\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "obra_envio_detalle_id_producto_idx_f4d96d2e",
+        "table": "obra_envio_detalle"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"obra_envio_detalle_id_producto_idx_f4d96d2e\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"obra_envio_detalle_id_producto_idx_f4d96d2e\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"obra_envio_detalle_id_producto_idx_f4d96d2e\"",
+        "sql": "CREATE INDEX \"obra_envio_detalle_id_producto_idx_f4d96d2e\" ON \"public\".\"obra_envio_detalle\" (\"id_producto\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"obra_envio_detalle_id_producto_idx_f4d96d2e\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"obra_envio_detalle_id_producto_idx_f4d96d2e\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.obra_envio_detalle.obra_envio_detalle_id_proveedor_idx_4edef4d1",
+    "label": "Create index \"obra_envio_detalle_id_proveedor_idx_4edef4d1\" on \"obra_envio_detalle\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "obra_envio_detalle_id_proveedor_idx_4edef4d1",
+        "table": "obra_envio_detalle"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"obra_envio_detalle_id_proveedor_idx_4edef4d1\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"obra_envio_detalle_id_proveedor_idx_4edef4d1\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"obra_envio_detalle_id_proveedor_idx_4edef4d1\"",
+        "sql": "CREATE INDEX \"obra_envio_detalle_id_proveedor_idx_4edef4d1\" ON \"public\".\"obra_envio_detalle\" (\"id_proveedor\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"obra_envio_detalle_id_proveedor_idx_4edef4d1\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"obra_envio_detalle_id_proveedor_idx_4edef4d1\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.plantilla_fur.plantilla_fur_id_cliente_idx_87686a70",
+    "label": "Create index \"plantilla_fur_id_cliente_idx_87686a70\" on \"plantilla_fur\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "plantilla_fur_id_cliente_idx_87686a70",
+        "table": "plantilla_fur"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"plantilla_fur_id_cliente_idx_87686a70\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"plantilla_fur_id_cliente_idx_87686a70\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"plantilla_fur_id_cliente_idx_87686a70\"",
+        "sql": "CREATE INDEX \"plantilla_fur_id_cliente_idx_87686a70\" ON \"public\".\"plantilla_fur\" (\"id_cliente\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"plantilla_fur_id_cliente_idx_87686a70\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"plantilla_fur_id_cliente_idx_87686a70\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.plantilla_fur_detalle.plantilla_fur_detalle_id_grupo_idx_e9f31339",
+    "label": "Create index \"plantilla_fur_detalle_id_grupo_idx_e9f31339\" on \"plantilla_fur_detalle\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "plantilla_fur_detalle_id_grupo_idx_e9f31339",
+        "table": "plantilla_fur_detalle"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"plantilla_fur_detalle_id_grupo_idx_e9f31339\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"plantilla_fur_detalle_id_grupo_idx_e9f31339\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"plantilla_fur_detalle_id_grupo_idx_e9f31339\"",
+        "sql": "CREATE INDEX \"plantilla_fur_detalle_id_grupo_idx_e9f31339\" ON \"public\".\"plantilla_fur_detalle\" (\"id_grupo\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"plantilla_fur_detalle_id_grupo_idx_e9f31339\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"plantilla_fur_detalle_id_grupo_idx_e9f31339\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.plantilla_fur_detalle.plantilla_fur_detalle_id_plantilla_idx_b880aabe",
+    "label": "Create index \"plantilla_fur_detalle_id_plantilla_idx_b880aabe\" on \"plantilla_fur_detalle\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "plantilla_fur_detalle_id_plantilla_idx_b880aabe",
+        "table": "plantilla_fur_detalle"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"plantilla_fur_detalle_id_plantilla_idx_b880aabe\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"plantilla_fur_detalle_id_plantilla_idx_b880aabe\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"plantilla_fur_detalle_id_plantilla_idx_b880aabe\"",
+        "sql": "CREATE INDEX \"plantilla_fur_detalle_id_plantilla_idx_b880aabe\" ON \"public\".\"plantilla_fur_detalle\" (\"id_plantilla\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"plantilla_fur_detalle_id_plantilla_idx_b880aabe\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"plantilla_fur_detalle_id_plantilla_idx_b880aabe\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.plantilla_fur_detalle.plantilla_fur_detalle_id_producto_idx_f4d96d2e",
+    "label": "Create index \"plantilla_fur_detalle_id_producto_idx_f4d96d2e\" on \"plantilla_fur_detalle\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "plantilla_fur_detalle_id_producto_idx_f4d96d2e",
+        "table": "plantilla_fur_detalle"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"plantilla_fur_detalle_id_producto_idx_f4d96d2e\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"plantilla_fur_detalle_id_producto_idx_f4d96d2e\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"plantilla_fur_detalle_id_producto_idx_f4d96d2e\"",
+        "sql": "CREATE INDEX \"plantilla_fur_detalle_id_producto_idx_f4d96d2e\" ON \"public\".\"plantilla_fur_detalle\" (\"id_producto\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"plantilla_fur_detalle_id_producto_idx_f4d96d2e\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"plantilla_fur_detalle_id_producto_idx_f4d96d2e\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.plantilla_fur_detalle.plantilla_fur_detalle_id_proveedor_idx_4edef4d1",
+    "label": "Create index \"plantilla_fur_detalle_id_proveedor_idx_4edef4d1\" on \"plantilla_fur_detalle\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "plantilla_fur_detalle_id_proveedor_idx_4edef4d1",
+        "table": "plantilla_fur_detalle"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"plantilla_fur_detalle_id_proveedor_idx_4edef4d1\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"plantilla_fur_detalle_id_proveedor_idx_4edef4d1\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"plantilla_fur_detalle_id_proveedor_idx_4edef4d1\"",
+        "sql": "CREATE INDEX \"plantilla_fur_detalle_id_proveedor_idx_4edef4d1\" ON \"public\".\"plantilla_fur_detalle\" (\"id_proveedor\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"plantilla_fur_detalle_id_proveedor_idx_4edef4d1\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"plantilla_fur_detalle_id_proveedor_idx_4edef4d1\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.requerimiento.requerimiento_id_obra_envio_idx_12ee3eed",
+    "label": "Create index \"requerimiento_id_obra_envio_idx_12ee3eed\" on \"requerimiento\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "requerimiento_id_obra_envio_idx_12ee3eed",
+        "table": "requerimiento"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"requerimiento_id_obra_envio_idx_12ee3eed\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"requerimiento_id_obra_envio_idx_12ee3eed\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"requerimiento_id_obra_envio_idx_12ee3eed\"",
+        "sql": "CREATE INDEX \"requerimiento_id_obra_envio_idx_12ee3eed\" ON \"public\".\"requerimiento\" (\"id_obra_envio\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"requerimiento_id_obra_envio_idx_12ee3eed\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"requerimiento_id_obra_envio_idx_12ee3eed\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.grupo_envio.grupo_envio_id_categoria_fkey",
+    "label": "Add foreign key \"grupo_envio_id_categoria_fkey\" on \"grupo_envio\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "grupo_envio_id_categoria_fkey",
+        "table": "grupo_envio"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"grupo_envio_id_categoria_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "grupo_envio_id_categoria_fkey",
+          "public",
+          "\"public\".\"grupo_envio\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"grupo_envio_id_categoria_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"grupo_envio\"\nADD CONSTRAINT \"grupo_envio_id_categoria_fkey\"\nFOREIGN KEY (\"id_categoria\")\nREFERENCES \"public\".\"categoria\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"grupo_envio_id_categoria_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "grupo_envio_id_categoria_fkey",
+          "public",
+          "\"public\".\"grupo_envio\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.obra_envio.obra_envio_id_centro_costo_fkey",
+    "label": "Add foreign key \"obra_envio_id_centro_costo_fkey\" on \"obra_envio\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "obra_envio_id_centro_costo_fkey",
+        "table": "obra_envio"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"obra_envio_id_centro_costo_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_envio_id_centro_costo_fkey",
+          "public",
+          "\"public\".\"obra_envio\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"obra_envio_id_centro_costo_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"obra_envio\"\nADD CONSTRAINT \"obra_envio_id_centro_costo_fkey\"\nFOREIGN KEY (\"id_centro_costo\")\nREFERENCES \"public\".\"CentroCostos\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"obra_envio_id_centro_costo_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_envio_id_centro_costo_fkey",
+          "public",
+          "\"public\".\"obra_envio\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.obra_envio.obra_envio_id_plantilla_fkey",
+    "label": "Add foreign key \"obra_envio_id_plantilla_fkey\" on \"obra_envio\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "obra_envio_id_plantilla_fkey",
+        "table": "obra_envio"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"obra_envio_id_plantilla_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_envio_id_plantilla_fkey",
+          "public",
+          "\"public\".\"obra_envio\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"obra_envio_id_plantilla_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"obra_envio\"\nADD CONSTRAINT \"obra_envio_id_plantilla_fkey\"\nFOREIGN KEY (\"id_plantilla\")\nREFERENCES \"public\".\"plantilla_fur\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"obra_envio_id_plantilla_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_envio_id_plantilla_fkey",
+          "public",
+          "\"public\".\"obra_envio\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.obra_envio.obra_envio_id_aprobador_fkey",
+    "label": "Add foreign key \"obra_envio_id_aprobador_fkey\" on \"obra_envio\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "obra_envio_id_aprobador_fkey",
+        "table": "obra_envio"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"obra_envio_id_aprobador_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_envio_id_aprobador_fkey",
+          "public",
+          "\"public\".\"obra_envio\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"obra_envio_id_aprobador_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"obra_envio\"\nADD CONSTRAINT \"obra_envio_id_aprobador_fkey\"\nFOREIGN KEY (\"id_aprobador\")\nREFERENCES \"public\".\"anexos\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"obra_envio_id_aprobador_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_envio_id_aprobador_fkey",
+          "public",
+          "\"public\".\"obra_envio\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.almacen_documento.almacen_documento_id_obra_envio_fkey",
+    "label": "Add foreign key \"almacen_documento_id_obra_envio_fkey\" on \"almacen_documento\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "almacen_documento_id_obra_envio_fkey",
+        "table": "almacen_documento"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"almacen_documento_id_obra_envio_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "almacen_documento_id_obra_envio_fkey",
+          "public",
+          "\"public\".\"almacen_documento\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"almacen_documento_id_obra_envio_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"almacen_documento\"\nADD CONSTRAINT \"almacen_documento_id_obra_envio_fkey\"\nFOREIGN KEY (\"id_obra_envio\")\nREFERENCES \"public\".\"obra_envio\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"almacen_documento_id_obra_envio_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "almacen_documento_id_obra_envio_fkey",
+          "public",
+          "\"public\".\"almacen_documento\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.almacen_prestamo.almacen_prestamo_id_obra_envio_fkey",
+    "label": "Add foreign key \"almacen_prestamo_id_obra_envio_fkey\" on \"almacen_prestamo\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "almacen_prestamo_id_obra_envio_fkey",
+        "table": "almacen_prestamo"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"almacen_prestamo_id_obra_envio_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "almacen_prestamo_id_obra_envio_fkey",
+          "public",
+          "\"public\".\"almacen_prestamo\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"almacen_prestamo_id_obra_envio_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"almacen_prestamo\"\nADD CONSTRAINT \"almacen_prestamo_id_obra_envio_fkey\"\nFOREIGN KEY (\"id_obra_envio\")\nREFERENCES \"public\".\"obra_envio\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"almacen_prestamo_id_obra_envio_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "almacen_prestamo_id_obra_envio_fkey",
+          "public",
+          "\"public\".\"almacen_prestamo\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.obra_envio_detalle.obra_envio_detalle_id_envio_fkey",
+    "label": "Add foreign key \"obra_envio_detalle_id_envio_fkey\" on \"obra_envio_detalle\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "obra_envio_detalle_id_envio_fkey",
+        "table": "obra_envio_detalle"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"obra_envio_detalle_id_envio_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_envio_detalle_id_envio_fkey",
+          "public",
+          "\"public\".\"obra_envio_detalle\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"obra_envio_detalle_id_envio_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"obra_envio_detalle\"\nADD CONSTRAINT \"obra_envio_detalle_id_envio_fkey\"\nFOREIGN KEY (\"id_envio\")\nREFERENCES \"public\".\"obra_envio\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"obra_envio_detalle_id_envio_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_envio_detalle_id_envio_fkey",
+          "public",
+          "\"public\".\"obra_envio_detalle\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.obra_envio_detalle.obra_envio_detalle_id_producto_fkey",
+    "label": "Add foreign key \"obra_envio_detalle_id_producto_fkey\" on \"obra_envio_detalle\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "obra_envio_detalle_id_producto_fkey",
+        "table": "obra_envio_detalle"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"obra_envio_detalle_id_producto_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_envio_detalle_id_producto_fkey",
+          "public",
+          "\"public\".\"obra_envio_detalle\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"obra_envio_detalle_id_producto_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"obra_envio_detalle\"\nADD CONSTRAINT \"obra_envio_detalle_id_producto_fkey\"\nFOREIGN KEY (\"id_producto\")\nREFERENCES \"public\".\"producto\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"obra_envio_detalle_id_producto_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_envio_detalle_id_producto_fkey",
+          "public",
+          "\"public\".\"obra_envio_detalle\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.obra_envio_detalle.obra_envio_detalle_id_grupo_fkey",
+    "label": "Add foreign key \"obra_envio_detalle_id_grupo_fkey\" on \"obra_envio_detalle\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "obra_envio_detalle_id_grupo_fkey",
+        "table": "obra_envio_detalle"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"obra_envio_detalle_id_grupo_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_envio_detalle_id_grupo_fkey",
+          "public",
+          "\"public\".\"obra_envio_detalle\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"obra_envio_detalle_id_grupo_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"obra_envio_detalle\"\nADD CONSTRAINT \"obra_envio_detalle_id_grupo_fkey\"\nFOREIGN KEY (\"id_grupo\")\nREFERENCES \"public\".\"grupo_envio\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"obra_envio_detalle_id_grupo_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_envio_detalle_id_grupo_fkey",
+          "public",
+          "\"public\".\"obra_envio_detalle\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.obra_envio_detalle.obra_envio_detalle_id_proveedor_fkey",
+    "label": "Add foreign key \"obra_envio_detalle_id_proveedor_fkey\" on \"obra_envio_detalle\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "obra_envio_detalle_id_proveedor_fkey",
+        "table": "obra_envio_detalle"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"obra_envio_detalle_id_proveedor_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_envio_detalle_id_proveedor_fkey",
+          "public",
+          "\"public\".\"obra_envio_detalle\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"obra_envio_detalle_id_proveedor_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"obra_envio_detalle\"\nADD CONSTRAINT \"obra_envio_detalle_id_proveedor_fkey\"\nFOREIGN KEY (\"id_proveedor\")\nREFERENCES \"public\".\"anexos\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"obra_envio_detalle_id_proveedor_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_envio_detalle_id_proveedor_fkey",
+          "public",
+          "\"public\".\"obra_envio_detalle\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.almacen_documento_detalle.almacen_documento_detalle_id_envio_detalle_fkey",
+    "label": "Add foreign key \"almacen_documento_detalle_id_envio_detalle_fkey\" on \"almacen_documento_detalle\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "almacen_documento_detalle_id_envio_detalle_fkey",
+        "table": "almacen_documento_detalle"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"almacen_documento_detalle_id_envio_detalle_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "almacen_documento_detalle_id_envio_detalle_fkey",
+          "public",
+          "\"public\".\"almacen_documento_detalle\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"almacen_documento_detalle_id_envio_detalle_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"almacen_documento_detalle\"\nADD CONSTRAINT \"almacen_documento_detalle_id_envio_detalle_fkey\"\nFOREIGN KEY (\"id_envio_detalle\")\nREFERENCES \"public\".\"obra_envio_detalle\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"almacen_documento_detalle_id_envio_detalle_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "almacen_documento_detalle_id_envio_detalle_fkey",
+          "public",
+          "\"public\".\"almacen_documento_detalle\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.plantilla_fur.plantilla_fur_id_cliente_fkey",
+    "label": "Add foreign key \"plantilla_fur_id_cliente_fkey\" on \"plantilla_fur\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "plantilla_fur_id_cliente_fkey",
+        "table": "plantilla_fur"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"plantilla_fur_id_cliente_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "plantilla_fur_id_cliente_fkey",
+          "public",
+          "\"public\".\"plantilla_fur\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"plantilla_fur_id_cliente_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"plantilla_fur\"\nADD CONSTRAINT \"plantilla_fur_id_cliente_fkey\"\nFOREIGN KEY (\"id_cliente\")\nREFERENCES \"public\".\"anexos\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"plantilla_fur_id_cliente_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "plantilla_fur_id_cliente_fkey",
+          "public",
+          "\"public\".\"plantilla_fur\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.plantilla_fur_detalle.plantilla_fur_detalle_id_plantilla_fkey",
+    "label": "Add foreign key \"plantilla_fur_detalle_id_plantilla_fkey\" on \"plantilla_fur_detalle\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "plantilla_fur_detalle_id_plantilla_fkey",
+        "table": "plantilla_fur_detalle"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"plantilla_fur_detalle_id_plantilla_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "plantilla_fur_detalle_id_plantilla_fkey",
+          "public",
+          "\"public\".\"plantilla_fur_detalle\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"plantilla_fur_detalle_id_plantilla_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"plantilla_fur_detalle\"\nADD CONSTRAINT \"plantilla_fur_detalle_id_plantilla_fkey\"\nFOREIGN KEY (\"id_plantilla\")\nREFERENCES \"public\".\"plantilla_fur\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"plantilla_fur_detalle_id_plantilla_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "plantilla_fur_detalle_id_plantilla_fkey",
+          "public",
+          "\"public\".\"plantilla_fur_detalle\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.plantilla_fur_detalle.plantilla_fur_detalle_id_producto_fkey",
+    "label": "Add foreign key \"plantilla_fur_detalle_id_producto_fkey\" on \"plantilla_fur_detalle\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "plantilla_fur_detalle_id_producto_fkey",
+        "table": "plantilla_fur_detalle"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"plantilla_fur_detalle_id_producto_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "plantilla_fur_detalle_id_producto_fkey",
+          "public",
+          "\"public\".\"plantilla_fur_detalle\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"plantilla_fur_detalle_id_producto_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"plantilla_fur_detalle\"\nADD CONSTRAINT \"plantilla_fur_detalle_id_producto_fkey\"\nFOREIGN KEY (\"id_producto\")\nREFERENCES \"public\".\"producto\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"plantilla_fur_detalle_id_producto_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "plantilla_fur_detalle_id_producto_fkey",
+          "public",
+          "\"public\".\"plantilla_fur_detalle\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.plantilla_fur_detalle.plantilla_fur_detalle_id_grupo_fkey",
+    "label": "Add foreign key \"plantilla_fur_detalle_id_grupo_fkey\" on \"plantilla_fur_detalle\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "plantilla_fur_detalle_id_grupo_fkey",
+        "table": "plantilla_fur_detalle"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"plantilla_fur_detalle_id_grupo_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "plantilla_fur_detalle_id_grupo_fkey",
+          "public",
+          "\"public\".\"plantilla_fur_detalle\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"plantilla_fur_detalle_id_grupo_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"plantilla_fur_detalle\"\nADD CONSTRAINT \"plantilla_fur_detalle_id_grupo_fkey\"\nFOREIGN KEY (\"id_grupo\")\nREFERENCES \"public\".\"grupo_envio\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"plantilla_fur_detalle_id_grupo_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "plantilla_fur_detalle_id_grupo_fkey",
+          "public",
+          "\"public\".\"plantilla_fur_detalle\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.plantilla_fur_detalle.plantilla_fur_detalle_id_proveedor_fkey",
+    "label": "Add foreign key \"plantilla_fur_detalle_id_proveedor_fkey\" on \"plantilla_fur_detalle\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "plantilla_fur_detalle_id_proveedor_fkey",
+        "table": "plantilla_fur_detalle"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"plantilla_fur_detalle_id_proveedor_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "plantilla_fur_detalle_id_proveedor_fkey",
+          "public",
+          "\"public\".\"plantilla_fur_detalle\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"plantilla_fur_detalle_id_proveedor_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"plantilla_fur_detalle\"\nADD CONSTRAINT \"plantilla_fur_detalle_id_proveedor_fkey\"\nFOREIGN KEY (\"id_proveedor\")\nREFERENCES \"public\".\"anexos\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"plantilla_fur_detalle_id_proveedor_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "plantilla_fur_detalle_id_proveedor_fkey",
+          "public",
+          "\"public\".\"plantilla_fur_detalle\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.requerimiento.requerimiento_id_obra_envio_fkey",
+    "label": "Add foreign key \"requerimiento_id_obra_envio_fkey\" on \"requerimiento\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "requerimiento_id_obra_envio_fkey",
+        "table": "requerimiento"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"requerimiento_id_obra_envio_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "requerimiento_id_obra_envio_fkey",
+          "public",
+          "\"public\".\"requerimiento\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"requerimiento_id_obra_envio_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"requerimiento\"\nADD CONSTRAINT \"requerimiento_id_obra_envio_fkey\"\nFOREIGN KEY (\"id_obra_envio\")\nREFERENCES \"public\".\"obra_envio\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"requerimiento_id_obra_envio_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "requerimiento_id_obra_envio_fkey",
+          "public",
+          "\"public\".\"requerimiento\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "data.envios-obra.grupos",
+    "label": "Sembrar los grupos de materiales de los envíos",
+    "summary": "Los títulos de los cuadros del check list y de los envíos 2 y 3 (RN-71)",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "grupo_envio"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "alta de los grupos que faltan",
+        "sql": "INSERT INTO \"public\".\"grupo_envio\" (\"nombre\", \"id_categoria\", \"orden\") SELECT g.\"nombre\", (SELECT c.\"id\" FROM \"public\".\"categoria\" c WHERE c.\"codigo\" = g.\"categoria\" LIMIT 1), g.\"orden\" FROM (VALUES\n  ('Check list · Equipos y herramientas', NULL, 1),\n  ('Check list · EPP', NULL, 2),\n  ('Climatización', 'CPDU', 10),\n  ('Luminarias', 'ELEC', 11),\n  ('Sanitarios', 'SANI', 12),\n  ('Otros materiales de la tienda', NULL, 13),\n  ('Activos', NULL, 20),\n  ('Botiquín', NULL, 21),\n  ('Candados', NULL, 22),\n  ('Señalización', NULL, 23),\n  ('Espejos', NULL, 24),\n  ('Tachos', NULL, 25),\n  ('Perfiles', NULL, 26),\n  ('Tableros eléctricos', NULL, 27),\n  ('Almacén', NULL, 28),\n  ('Consumibles', NULL, 29)\n) AS g(\"nombre\", \"categoria\", \"orden\") ON CONFLICT (\"nombre\") DO NOTHING",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "los grupos están",
+        "sql": "SELECT NOT EXISTS (SELECT 1 FROM (VALUES\n  ('Check list · Equipos y herramientas', NULL, 1),\n  ('Check list · EPP', NULL, 2),\n  ('Climatización', 'CPDU', 10),\n  ('Luminarias', 'ELEC', 11),\n  ('Sanitarios', 'SANI', 12),\n  ('Otros materiales de la tienda', NULL, 13),\n  ('Activos', NULL, 20),\n  ('Botiquín', NULL, 21),\n  ('Candados', NULL, 22),\n  ('Señalización', NULL, 23),\n  ('Espejos', NULL, 24),\n  ('Tachos', NULL, 25),\n  ('Perfiles', NULL, 26),\n  ('Tableros eléctricos', NULL, 27),\n  ('Almacén', NULL, 28),\n  ('Consumibles', NULL, 29)\n) AS g(\"nombre\", \"categoria\", \"orden\") WHERE NOT EXISTS (SELECT 1 FROM \"public\".\"grupo_envio\" x WHERE x.\"nombre\" = g.\"nombre\")) AS \"result\"",
+        "params": []
+      }
+    ]
+  },
+  {
+    "id": "data.modulo.envios",
+    "label": "Módulos «Plantillas de FUR» (48.º) y «Logística» (49.º): sin permisos por defecto, solo el Administrador",
+    "summary": "Inserta requerimientos.plantillas y operaciones.logistica en la tabla modulo (T-D9)",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "modulo"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "Módulos requerimientos.plantillas y operaciones.logistica",
+        "sql": "INSERT INTO \"public\".\"modulo\" (\"clave\", \"nombre\", \"grupo\", \"ruta\", \"orden\", \"admite_aprobar\", \"admite_anular\")\n                  VALUES ('requerimientos.plantillas', 'Plantillas de FUR', 'Documentos', '/requerimientos/plantillas', 47, false, false),\n                         ('operaciones.logistica', 'Logística y proveedores', 'Proyectos', '/operaciones/logistica', 48, false, false)\n                  ON CONFLICT (\"clave\") DO NOTHING",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "los módulos existen",
+        "sql": "SELECT (SELECT count(*) FROM \"public\".\"modulo\" WHERE \"clave\" IN ('requerimientos.plantillas', 'operaciones.logistica')) = 2 AS \"result\"",
+        "params": []
+      }
+    ]
+  }
+]

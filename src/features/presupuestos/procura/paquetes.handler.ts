@@ -4,6 +4,7 @@ import { DB, type Database } from '../../../prisma/prisma.module.js';
 import { AlmacenSql, I, IN, T, TN, sqlTag, type Tx } from '../../almacen/shared/almacen-sql.js';
 import { bloquearPresupuesto, leerPresupuesto, subpartidaPresupuesto, type PresupuestoBloqueado } from '../cotizaciones-ppto/contexto-ppto.js';
 import { esAprobado } from '../aprobacion/estados.js';
+import { EnviosHandler } from '../../operaciones-obra/envios/envios.handler.js';
 import { cargarProcura, type DatosProcura, type ItemProcura, type PaqueteProcura } from './carga-procura.js';
 import { asignarItems, generarPaquetes, insertarPaquete } from './generar-paquetes.js';
 import type {
@@ -68,6 +69,7 @@ export class PaquetesHandler {
   constructor(
     @Inject(DB) private readonly db: Database,
     private readonly sql: AlmacenSql,
+    private readonly envios: EnviosHandler,
   ) {}
 
   // ---------------------------------------------------------------- lectura
@@ -147,10 +149,12 @@ export class PaquetesHandler {
          AND (${filtro}::text = '' OR p.estado_ppto::text = ${filtro}::text)
        ORDER BY p.id DESC`;
     // Solo los aprobados tienen avance: así no se leen los ítems de los que todavía se están armando.
-    const datos = await cargarProcura(
-      this.sql,
-      presupuestos.filter((p) => esAprobado(p.estado)),
-    );
+    const aprobados = presupuestos.filter((p) => esAprobado(p.estado));
+    const datos = await cargarProcura(this.sql, aprobados);
+    for (const p of aprobados) {
+      const d = datos.get(p.id);
+      if (d) await this.conProgresoDeEnvios(d, p.id_centro_costo);
+    }
     return presupuestos.flatMap((p) => {
       const d = datos.get(p.id);
       const resumen = d ? armarResumen(d.paquetes, d.items, d.metaPresupuesto) : null;
@@ -321,7 +325,16 @@ export class PaquetesHandler {
   private async datos(ppto: PresupuestoBloqueado, tx?: Tx): Promise<DatosProcura> {
     const datos = (await cargarProcura(this.sql, [ppto], tx)).get(ppto.id);
     if (!datos) throw new NotFoundException(`Presupuesto ${ppto.id} no encontrado`);
+    await this.conProgresoDeEnvios(datos, ppto.id_centro_costo);
     return datos;
+  }
+
+  /** Plan 20 (RN-43): un paquete «Por envíos» muestra cuántos envíos de la obra están atendidos. */
+  private async conProgresoDeEnvios(datos: DatosProcura, idCentroCosto: number | null): Promise<void> {
+    const porEnvios = datos.paquetes.filter((p) => p.modalidad === 'ENVIOS');
+    if (porEnvios.length === 0) return;
+    const progreso = idCentroCosto === null ? { total: 0, atendidos: 0 } : await this.envios.progreso(idCentroCosto);
+    for (const p of porEnvios) p.envios = progreso;
   }
 
   private armar(ppto: PresupuestoBloqueado, datos: DatosProcura): ResumenProcuraDto {

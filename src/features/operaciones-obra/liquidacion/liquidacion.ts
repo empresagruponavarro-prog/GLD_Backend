@@ -8,7 +8,7 @@ import type { ResumenPlanos } from '../planos-requeridos/planos-requeridos.js';
 export const ESTADO_POR_LIQUIDAR = 'POR LIQUIDAR';
 export const ESTADO_CERRADO = 'CERRADO';
 
-export type CodigoRequisito = 'ESTADO' | 'AVANCE' | 'FIN_REAL' | 'PLANOS' | 'VALORIZACIONES' | 'COSTOS' | 'FONDO_FIJO';
+export type CodigoRequisito = 'ESTADO' | 'AVANCE' | 'FIN_REAL' | 'PLANOS' | 'VALORIZACIONES' | 'COSTOS' | 'FONDO_FIJO' | 'ENVIOS' | 'RETORNOS';
 
 export interface Requisito {
   codigo: CodigoRequisito;
@@ -36,6 +36,16 @@ export interface EntradaLiquidacion {
    * se muestra cumplido.
    */
   fondosFijosAbiertos?: string[];
+  /**
+   * Envíos a la obra sin atender (ni despachados ni cerrados con motivo; plan 20, RN-47), en la forma «N.º nombre». Sin este dato el
+   * requisito no se evalúa; con `[]` se muestra cumplido.
+   */
+  enviosAbiertos?: string[];
+  /**
+   * Préstamos de los envíos con equipos sin destino (volvieron, pasaron a otra obra o no retornaron; plan 20, RN-78), en la forma
+   * «PRE-… (n por destinar)». Sin este dato el requisito no se evalúa; con `[]` se muestra cumplido.
+   */
+  retornosPendientes?: string[];
 }
 
 export interface SituacionLiquidacion {
@@ -104,6 +114,28 @@ export function evaluarLiquidacion(e: EntradaLiquidacion): SituacionLiquidacion 
         abiertos.length === 0
           ? 'La obra no tiene un fondo fijo abierto'
           : `El fondo fijo sigue abierto (a cargo de ${abiertos.join(', ')}): rinda sus gastos, registre la devolución del saldo y ciérrelo`,
+    });
+  }
+  if (e.enviosAbiertos !== undefined) {
+    const abiertos = e.enviosAbiertos;
+    requisitos.push({
+      codigo: 'ENVIOS',
+      cumplido: abiertos.length === 0,
+      mensaje:
+        abiertos.length === 0
+          ? 'Todos los envíos a la obra están atendidos'
+          : `Hay ${abiertos.length} envío(s) sin atender: ${abiertos.join(', ')}. Despáchelos o ciérrelos con motivo`,
+    });
+  }
+  if (e.retornosPendientes !== undefined) {
+    const pendientes = e.retornosPendientes;
+    requisitos.push({
+      codigo: 'RETORNOS',
+      cumplido: pendientes.length === 0,
+      mensaje:
+        pendientes.length === 0
+          ? 'Todo lo prestado tiene su destino (volvió, pasó a otra obra o no retornó)'
+          : `Falta dar destino a lo prestado: ${pendientes.join(', ')}`,
     });
   }
   return { liquidada, puedeLiquidar: !liquidada && requisitos.every((r) => r.cumplido), requisitos };

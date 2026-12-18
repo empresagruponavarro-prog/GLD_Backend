@@ -20,6 +20,11 @@ import { AvanceController } from './avance/avance.controller.js';
 import { AlmacenModule } from '../almacen/almacen.module.js';
 import { GerenciaModule } from '../gerencia/publico.js';
 import { AvanceHandler } from './avance/avance.handler.js';
+import { EnviosController } from './envios/envios.controller.js';
+import { EnviosHandler } from './envios/envios.handler.js';
+import { EnviosPreciosController } from './envios/envios-precios.controller.js';
+import { EnviosIngresoController, EnviosPrestamoController, EnviosSalidaController } from './envios/envios-despacho.controller.js';
+import { EnviosDespachoHandler } from './envios/envios-despacho.handler.js';
 import { LookAheadController } from './look-ahead/look-ahead.controller.js';
 import { LookAheadHandler } from './look-ahead/look-ahead.handler.js';
 import { AvanceActividadesController } from './avance-actividades/avance-actividades.controller.js';
@@ -59,6 +64,11 @@ import { ReprogramacionesHandler } from './reprogramaciones/reprogramaciones.han
     AvanceController,
     AvancePaquetesController,
     AvanceActividadesController,
+    EnviosController,
+    EnviosPreciosController,
+    EnviosSalidaController,
+    EnviosIngresoController,
+    EnviosPrestamoController,
     ReprogramacionesController,
     ControlController,
     // Dashboard de Operaciones: vistas con todas las obras (módulo de permisos `operaciones`)
@@ -84,6 +94,8 @@ import { ReprogramacionesHandler } from './reprogramaciones/reprogramaciones.han
     AvanceHandler,
     AvancePaquetesHandler,
     AvanceActividadesHandler,
+    EnviosHandler,
+    EnviosDespachoHandler,
     ReprogramacionesHandler,
     ControlHandler,
     PortafolioHandler,
@@ -94,5 +106,7 @@ import { ReprogramacionesHandler } from './reprogramaciones/reprogramaciones.han
     LiquidacionHandler,
     GastoHandler,
   ],
+  // Procura lee el avance de los envíos para el estado «En envíos» (plan 20, RN-43).
+  exports: [EnviosHandler],
 })
 export class OperacionesObraModule {}

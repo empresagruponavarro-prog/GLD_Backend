@@ -308,6 +308,10 @@
       "model": "gerencia_rubro",
       "namespace": "public"
     },
+    "grupo_envio": {
+      "model": "grupo_envio",
+      "namespace": "public"
+    },
     "incidencia": {
       "model": "Incidencia",
       "namespace": "public"
@@ -350,6 +354,14 @@
     },
     "obra_documentos_actas": {
       "model": "obra_documentos_actas",
+      "namespace": "public"
+    },
+    "obra_envio": {
+      "model": "obra_envio",
+      "namespace": "public"
+    },
+    "obra_envio_detalle": {
+      "model": "obra_envio_detalle",
       "namespace": "public"
     },
     "obra_evento": {
@@ -418,6 +430,14 @@
     },
     "planillaPago": {
       "model": "PlanillaPago",
+      "namespace": "public"
+    },
+    "plantilla_fur": {
+      "model": "plantilla_fur",
+      "namespace": "public"
+    },
+    "plantilla_fur_detalle": {
+      "model": "plantilla_fur_detalle",
       "namespace": "public"
     },
     "ppto_DetalleFases": {
@@ -886,6 +906,14 @@
               {
                 "name": "DANADO",
                 "value": "DANADO"
+              },
+              {
+                "name": "NO_RETORNADO",
+                "value": "NO_RETORNADO"
+              },
+              {
+                "name": "OTRA_OBRA",
+                "value": "OTRA_OBRA"
               }
             ]
           },
@@ -1294,6 +1322,10 @@
               {
                 "name": "OTRA_AREA",
                 "value": "OTRA_AREA"
+              },
+              {
+                "name": "ENVIOS",
+                "value": "ENVIOS"
               }
             ]
           },
@@ -1451,6 +1483,19 @@
               }
             ]
           },
+          "origen_envio": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "EMPRESA",
+                "value": "EMPRESA"
+              },
+              {
+                "name": "CLIENTE",
+                "value": "CLIENTE"
+              }
+            ]
+          },
           "origen_monto_val": {
             "codecId": "pg/text@1",
             "members": [
@@ -1482,6 +1527,10 @@
               {
                 "name": "PPTO_ADJUDICACION",
                 "value": "PPTO_ADJUDICACION"
+              },
+              {
+                "name": "ENVIO_OBRA",
+                "value": "ENVIO_OBRA"
               }
             ]
           },
@@ -1557,6 +1606,10 @@
               {
                 "name": "FONDO_FIJO",
                 "value": "FONDO_FIJO"
+              },
+              {
+                "name": "ENVIO",
+                "value": "ENVIO"
               }
             ]
           },
@@ -2421,6 +2474,36 @@
                   "namespace": "public"
                 }
               },
+              "envioLineas": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_proveedor"
+                  ]
+                },
+                "to": {
+                  "model": "obra_envio_detalle",
+                  "namespace": "public"
+                }
+              },
+              "enviosAprobados": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_aprobador"
+                  ]
+                },
+                "to": {
+                  "model": "obra_envio",
+                  "namespace": "public"
+                }
+              },
               "especialidad": {
                 "cardinality": "N:1",
                 "on": {
@@ -2538,6 +2621,36 @@
                 },
                 "to": {
                   "model": "OrdenCompra",
+                  "namespace": "public"
+                }
+              },
+              "plantillaLineas": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_proveedor"
+                  ]
+                },
+                "to": {
+                  "model": "plantilla_fur_detalle",
+                  "namespace": "public"
+                }
+              },
+              "plantillasCliente": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_cliente"
+                  ]
+                },
+                "to": {
+                  "model": "plantilla_fur",
                   "namespace": "public"
                 }
               },
@@ -3989,6 +4102,21 @@
                 },
                 "to": {
                   "model": "Empresas",
+                  "namespace": "public"
+                }
+              },
+              "envios": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_centro_costo"
+                  ]
+                },
+                "to": {
+                  "model": "obra_envio",
                   "namespace": "public"
                 }
               },
@@ -11070,6 +11198,13 @@
                   "kind": "scalar"
                 }
               },
+              "id_obra_envio": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
               "id_orden_compra": {
                 "nullable": true,
                 "type": {
@@ -11240,6 +11375,21 @@
                   "namespace": "public"
                 }
               },
+              "obraEnvio": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_obra_envio"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "obra_envio",
+                  "namespace": "public"
+                }
+              },
               "ordenCompra": {
                 "cardinality": "N:1",
                 "on": {
@@ -11342,6 +11492,9 @@
                 "id_entregado_a": {
                   "column": "id_entregado_a"
                 },
+                "id_obra_envio": {
+                  "column": "id_obra_envio"
+                },
                 "id_orden_compra": {
                   "column": "id_orden_compra"
                 },
@@ -11404,6 +11557,13 @@
                   "kind": "scalar"
                 }
               },
+              "id_envio_detalle": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
               "id_orden_compra_detalle": {
                 "nullable": true,
                 "type": {
@@ -11461,6 +11621,21 @@
                 },
                 "to": {
                   "model": "almacen_documento",
+                  "namespace": "public"
+                }
+              },
+              "envioDetalle": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_envio_detalle"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "obra_envio_detalle",
                   "namespace": "public"
                 }
               },
@@ -11538,6 +11713,9 @@
                 },
                 "id_documento": {
                   "column": "id_documento"
+                },
+                "id_envio_detalle": {
+                  "column": "id_envio_detalle"
                 },
                 "id_orden_compra_detalle": {
                   "column": "id_orden_compra_detalle"
@@ -11858,6 +12036,13 @@
                   "kind": "scalar"
                 }
               },
+              "id_obra_envio": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
               "id_responsable": {
                 "nullable": false,
                 "type": {
@@ -11929,6 +12114,21 @@
                   "namespace": "public"
                 }
               },
+              "obraEnvio": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_obra_envio"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "obra_envio",
+                  "namespace": "public"
+                }
+              },
               "responsable": {
                 "cardinality": "N:1",
                 "on": {
@@ -11973,6 +12173,9 @@
                 },
                 "id_centro_costo": {
                   "column": "id_centro_costo"
+                },
+                "id_obra_envio": {
+                  "column": "id_obra_envio"
                 },
                 "id_responsable": {
                   "column": "id_responsable"
@@ -12138,6 +12341,13 @@
                   "kind": "scalar"
                 }
               },
+              "id_prestamo_destino": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
               "id_prestamo_detalle": {
                 "nullable": false,
                 "type": {
@@ -12186,6 +12396,9 @@
                 },
                 "id": {
                   "column": "id"
+                },
+                "id_prestamo_destino": {
+                  "column": "id_prestamo_destino"
                 },
                 "id_prestamo_detalle": {
                   "column": "id_prestamo_detalle"
@@ -14022,6 +14235,21 @@
                 },
                 "to": {
                   "model": "actividad_equivalencia",
+                  "namespace": "public"
+                }
+              },
+              "gruposEnvio": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_categoria"
+                  ]
+                },
+                "to": {
+                  "model": "grupo_envio",
                   "namespace": "public"
                 }
               },
@@ -17107,6 +17335,116 @@
               "table": "gerencia_rubro"
             }
           },
+          "grupo_envio": {
+            "fields": {
+              "activo": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_categoria": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "nombre": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 80
+                  }
+                }
+              },
+              "orden": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "categoria": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_categoria"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "categoria",
+                  "namespace": "public"
+                }
+              },
+              "envios": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_grupo"
+                  ]
+                },
+                "to": {
+                  "model": "obra_envio_detalle",
+                  "namespace": "public"
+                }
+              },
+              "plantillas": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_grupo"
+                  ]
+                },
+                "to": {
+                  "model": "plantilla_fur_detalle",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "activo": {
+                  "column": "activo"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "id_categoria": {
+                  "column": "id_categoria"
+                },
+                "nombre": {
+                  "column": "nombre"
+                },
+                "orden": {
+                  "column": "orden"
+                }
+              },
+              "namespaceId": "public",
+              "table": "grupo_envio"
+            }
+          },
           "local": {
             "fields": {
               "codigo": {
@@ -17891,6 +18229,13 @@
                   "kind": "scalar"
                 }
               },
+              "fecha_pre_entrega": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              },
               "id": {
                 "nullable": false,
                 "type": {
@@ -18203,6 +18548,9 @@
                 "fecha_cierre_postventa": {
                   "column": "fecha_cierre_postventa"
                 },
+                "fecha_pre_entrega": {
+                  "column": "fecha_pre_entrega"
+                },
                 "id": {
                   "column": "id"
                 },
@@ -18421,6 +18769,551 @@
               },
               "namespaceId": "public",
               "table": "obra_documentos_actas"
+            }
+          },
+          "obra_envio": {
+            "fields": {
+              "anulado_en": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "kind": "scalar"
+                }
+              },
+              "anulado_por": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 255
+                  }
+                }
+              },
+              "aprobado_en": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "kind": "scalar"
+                }
+              },
+              "aprobado_por": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 255
+                  }
+                }
+              },
+              "cerrado_en": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "kind": "scalar"
+                }
+              },
+              "cerrado_por": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 255
+                  }
+                }
+              },
+              "created_at": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "kind": "scalar"
+                }
+              },
+              "fecha_programada": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_aprobador": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_centro_costo": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_plantilla": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "motivo_agregado": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "motivo_anulacion": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "motivo_cierre": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "motivo_sobre_meta": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "nombre": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 120
+                  }
+                }
+              },
+              "numero": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "origen": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "origen_envio",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "preparado_por": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 255
+                  }
+                }
+              },
+              "updated_at": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "aprobador": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_aprobador"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Anexos",
+                  "namespace": "public"
+                }
+              },
+              "centroCosto": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_centro_costo"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "CentroCostos",
+                  "namespace": "public"
+                }
+              },
+              "detalles": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_envio"
+                  ]
+                },
+                "to": {
+                  "model": "obra_envio_detalle",
+                  "namespace": "public"
+                }
+              },
+              "documentos": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_obra_envio"
+                  ]
+                },
+                "to": {
+                  "model": "almacen_documento",
+                  "namespace": "public"
+                }
+              },
+              "plantilla": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_plantilla"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "plantilla_fur",
+                  "namespace": "public"
+                }
+              },
+              "prestamos": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_obra_envio"
+                  ]
+                },
+                "to": {
+                  "model": "almacen_prestamo",
+                  "namespace": "public"
+                }
+              },
+              "requerimientos": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_obra_envio"
+                  ]
+                },
+                "to": {
+                  "model": "requerimiento",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "anulado_en": {
+                  "column": "anulado_en"
+                },
+                "anulado_por": {
+                  "column": "anulado_por"
+                },
+                "aprobado_en": {
+                  "column": "aprobado_en"
+                },
+                "aprobado_por": {
+                  "column": "aprobado_por"
+                },
+                "cerrado_en": {
+                  "column": "cerrado_en"
+                },
+                "cerrado_por": {
+                  "column": "cerrado_por"
+                },
+                "created_at": {
+                  "column": "created_at"
+                },
+                "fecha_programada": {
+                  "column": "fecha_programada"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "id_aprobador": {
+                  "column": "id_aprobador"
+                },
+                "id_centro_costo": {
+                  "column": "id_centro_costo"
+                },
+                "id_plantilla": {
+                  "column": "id_plantilla"
+                },
+                "motivo_agregado": {
+                  "column": "motivo_agregado"
+                },
+                "motivo_anulacion": {
+                  "column": "motivo_anulacion"
+                },
+                "motivo_cierre": {
+                  "column": "motivo_cierre"
+                },
+                "motivo_sobre_meta": {
+                  "column": "motivo_sobre_meta"
+                },
+                "nombre": {
+                  "column": "nombre"
+                },
+                "numero": {
+                  "column": "numero"
+                },
+                "origen": {
+                  "column": "origen"
+                },
+                "preparado_por": {
+                  "column": "preparado_por"
+                },
+                "updated_at": {
+                  "column": "updated_at"
+                }
+              },
+              "namespaceId": "public",
+              "table": "obra_envio"
+            }
+          },
+          "obra_envio_detalle": {
+            "fields": {
+              "agregado": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "cantidad": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar"
+                }
+              },
+              "cantidad_almacen": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_envio": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_grupo": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_producto": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_proveedor": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "observaciones": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "precio": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar"
+                }
+              },
+              "retorna": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "envio": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_envio"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "obra_envio",
+                  "namespace": "public"
+                }
+              },
+              "grupo": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_grupo"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "grupo_envio",
+                  "namespace": "public"
+                }
+              },
+              "producto": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_producto"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "producto",
+                  "namespace": "public"
+                }
+              },
+              "proveedor": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_proveedor"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Anexos",
+                  "namespace": "public"
+                }
+              },
+              "salidas": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_envio_detalle"
+                  ]
+                },
+                "to": {
+                  "model": "almacen_documento_detalle",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "agregado": {
+                  "column": "agregado"
+                },
+                "cantidad": {
+                  "column": "cantidad"
+                },
+                "cantidad_almacen": {
+                  "column": "cantidad_almacen"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "id_envio": {
+                  "column": "id_envio"
+                },
+                "id_grupo": {
+                  "column": "id_grupo"
+                },
+                "id_producto": {
+                  "column": "id_producto"
+                },
+                "id_proveedor": {
+                  "column": "id_proveedor"
+                },
+                "observaciones": {
+                  "column": "observaciones"
+                },
+                "precio": {
+                  "column": "precio"
+                },
+                "retorna": {
+                  "column": "retorna"
+                }
+              },
+              "namespaceId": "public",
+              "table": "obra_envio_detalle"
             }
           },
           "obra_evento": {
@@ -20871,6 +21764,311 @@
               },
               "namespaceId": "public",
               "table": "periodo_fiscal"
+            }
+          },
+          "plantilla_fur": {
+            "fields": {
+              "activa": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "creado_por": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 255
+                  }
+                }
+              },
+              "created_at": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_cliente": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "nombre": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 120
+                  }
+                }
+              },
+              "numero_envio": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "updated_at": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "cliente": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_cliente"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Anexos",
+                  "namespace": "public"
+                }
+              },
+              "detalles": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_plantilla"
+                  ]
+                },
+                "to": {
+                  "model": "plantilla_fur_detalle",
+                  "namespace": "public"
+                }
+              },
+              "envios": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_plantilla"
+                  ]
+                },
+                "to": {
+                  "model": "obra_envio",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "activa": {
+                  "column": "activa"
+                },
+                "creado_por": {
+                  "column": "creado_por"
+                },
+                "created_at": {
+                  "column": "created_at"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "id_cliente": {
+                  "column": "id_cliente"
+                },
+                "nombre": {
+                  "column": "nombre"
+                },
+                "numero_envio": {
+                  "column": "numero_envio"
+                },
+                "updated_at": {
+                  "column": "updated_at"
+                }
+              },
+              "namespaceId": "public",
+              "table": "plantilla_fur"
+            }
+          },
+          "plantilla_fur_detalle": {
+            "fields": {
+              "cantidad": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_grupo": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_plantilla": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_producto": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_proveedor": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "orden": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "precio": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar"
+                }
+              },
+              "retorna": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "grupo": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_grupo"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "grupo_envio",
+                  "namespace": "public"
+                }
+              },
+              "plantilla": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_plantilla"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "plantilla_fur",
+                  "namespace": "public"
+                }
+              },
+              "producto": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_producto"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "producto",
+                  "namespace": "public"
+                }
+              },
+              "proveedor": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_proveedor"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Anexos",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "cantidad": {
+                  "column": "cantidad"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "id_grupo": {
+                  "column": "id_grupo"
+                },
+                "id_plantilla": {
+                  "column": "id_plantilla"
+                },
+                "id_producto": {
+                  "column": "id_producto"
+                },
+                "id_proveedor": {
+                  "column": "id_proveedor"
+                },
+                "orden": {
+                  "column": "orden"
+                },
+                "precio": {
+                  "column": "precio"
+                },
+                "retorna": {
+                  "column": "retorna"
+                }
+              },
+              "namespaceId": "public",
+              "table": "plantilla_fur_detalle"
             }
           },
           "ppto_DetalleFases": {
@@ -24848,6 +26046,21 @@
                   "namespace": "public"
                 }
               },
+              "envioLineas": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_producto"
+                  ]
+                },
+                "to": {
+                  "model": "obra_envio_detalle",
+                  "namespace": "public"
+                }
+              },
               "familia": {
                 "cardinality": "N:1",
                 "on": {
@@ -24890,6 +26103,21 @@
                 },
                 "to": {
                   "model": "OrdenCompraDetalle",
+                  "namespace": "public"
+                }
+              },
+              "plantillaLineas": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_producto"
+                  ]
+                },
+                "to": {
+                  "model": "plantilla_fur_detalle",
                   "namespace": "public"
                 }
               },
@@ -25367,6 +26595,13 @@
                   "kind": "scalar"
                 }
               },
+              "id_obra_envio": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
               "id_ppto_paquete": {
                 "nullable": true,
                 "type": {
@@ -25568,6 +26803,21 @@
                   "namespace": "public"
                 }
               },
+              "obraEnvio": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_obra_envio"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "obra_envio",
+                  "namespace": "public"
+                }
+              },
               "ordenesCompra": {
                 "cardinality": "1:N",
                 "on": {
@@ -25675,6 +26925,9 @@
                 },
                 "id_fase": {
                   "column": "id_fase"
+                },
+                "id_obra_envio": {
+                  "column": "id_obra_envio"
                 },
                 "id_ppto_paquete": {
                   "column": "id_ppto_paquete"
@@ -29770,6 +31023,11 @@
                   "nativeType": "int4",
                   "nullable": true
                 },
+                "id_obra_envio": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                },
                 "id_orden_compra": {
                   "codecId": "pg/int4@1",
                   "nativeType": "int4",
@@ -29945,6 +31203,23 @@
                   }
                 },
                 {
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "id_obra_envio"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "almacen_documento"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "obra_envio"
+                  }
+                },
+                {
                   "onDelete": "restrict",
                   "source": {
                     "columns": [
@@ -29993,6 +31268,14 @@
                   ],
                   "name": "almacen_documento_id_entregado_a_idx_216d3850",
                   "prefix": "almacen_documento_id_entregado_a_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "id_obra_envio"
+                  ],
+                  "name": "almacen_documento_id_obra_envio_idx_12ee3eed",
+                  "prefix": "almacen_documento_id_obra_envio_idx",
                   "unique": false
                 },
                 {
@@ -30075,6 +31358,11 @@
                   "codecId": "pg/int4@1",
                   "nativeType": "int4",
                   "nullable": false
+                },
+                "id_envio_detalle": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
                 },
                 "id_orden_compra_detalle": {
                   "codecId": "pg/int4@1",
@@ -30164,6 +31452,23 @@
                     "namespaceId": "public",
                     "tableName": "ppto_DetalleFasesCate"
                   }
+                },
+                {
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "id_envio_detalle"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "almacen_documento_detalle"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "obra_envio_detalle"
+                  }
                 }
               ],
               "indexes": [
@@ -30180,6 +31485,14 @@
                   ],
                   "name": "almacen_documento_detalle_id_documento_idx_d2ce5840",
                   "prefix": "almacen_documento_detalle_id_documento_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "id_envio_detalle"
+                  ],
+                  "name": "almacen_documento_detalle_id_envio_detalle_idx_fa367cdd",
+                  "prefix": "almacen_documento_detalle_id_envio_detalle_idx",
                   "unique": false
                 },
                 {
@@ -30525,6 +31838,11 @@
                   "nativeType": "int4",
                   "nullable": true
                 },
+                "id_obra_envio": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                },
                 "id_responsable": {
                   "codecId": "pg/int4@1",
                   "nativeType": "int4",
@@ -30545,6 +31863,23 @@
                 }
               },
               "foreignKeys": [
+                {
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "id_obra_envio"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "almacen_prestamo"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "obra_envio"
+                  }
+                },
                 {
                   "source": {
                     "columns": [
@@ -30609,6 +31944,14 @@
                   ],
                   "name": "almacen_prestamo_id_centro_costo_idx_8c84570b",
                   "prefix": "almacen_prestamo_id_centro_costo_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "id_obra_envio"
+                  ],
+                  "name": "almacen_prestamo_id_obra_envio_idx_12ee3eed",
+                  "prefix": "almacen_prestamo_id_obra_envio_idx",
                   "unique": false
                 },
                 {
@@ -30732,8 +32075,8 @@
             "almacen_prestamo_retorno": {
               "checks": [
                 {
-                  "expression": "\"condicion\" IN ('OPERATIVO', 'NO_OPERATIVO', 'CON_FALTANTES', 'DANADO')",
-                  "name": "almacen_prestamo_retorno_condicion_check_2386ef64",
+                  "expression": "\"condicion\" IN ('OPERATIVO', 'NO_OPERATIVO', 'CON_FALTANTES', 'DANADO', 'NO_RETORNADO', 'OTRA_OBRA')",
+                  "name": "almacen_prestamo_retorno_condicion_check_8903c1c0",
                   "prefix": "almacen_prestamo_retorno_condicion_check"
                 }
               ],
@@ -30776,6 +32119,11 @@
                   },
                   "nativeType": "int4",
                   "nullable": false
+                },
+                "id_prestamo_destino": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
                 },
                 "id_prestamo_detalle": {
                   "codecId": "pg/int4@1",
@@ -38138,6 +39486,91 @@
                 }
               ]
             },
+            "grupo_envio": {
+              "columns": {
+                "activo": {
+                  "codecId": "pg/bool@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": true
+                  },
+                  "nativeType": "bool",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "id_categoria": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                },
+                "nombre": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 80
+                  }
+                },
+                "orden": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "id_categoria"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "grupo_envio"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "categoria"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "id_categoria"
+                  ],
+                  "name": "grupo_envio_id_categoria_idx_dc879264",
+                  "prefix": "grupo_envio_id_categoria_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "nombre"
+                  ]
+                }
+              ]
+            },
             "incidencia": {
               "columns": {
                 "accionPrevia": {
@@ -39109,6 +40542,11 @@
                   "nativeType": "date",
                   "nullable": true
                 },
+                "fecha_pre_entrega": {
+                  "codecId": "pg/date-string@1",
+                  "nativeType": "date",
+                  "nullable": true
+                },
                 "id": {
                   "codecId": "pg/int4@1",
                   "default": {
@@ -39596,11 +41034,448 @@
               },
               "uniques": []
             },
+            "obra_envio": {
+              "checks": [
+                {
+                  "expression": "\"origen\" IN ('EMPRESA', 'CLIENTE')",
+                  "name": "obra_envio_origen_check_515a812a",
+                  "prefix": "obra_envio_origen_check"
+                }
+              ],
+              "columns": {
+                "anulado_en": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "nativeType": "timestamptz",
+                  "nullable": true
+                },
+                "anulado_por": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 255
+                  }
+                },
+                "aprobado_en": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "nativeType": "timestamptz",
+                  "nullable": true
+                },
+                "aprobado_por": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 255
+                  }
+                },
+                "cerrado_en": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "nativeType": "timestamptz",
+                  "nullable": true
+                },
+                "cerrado_por": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 255
+                  }
+                },
+                "created_at": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "fecha_programada": {
+                  "codecId": "pg/date-string@1",
+                  "nativeType": "date",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "id_aprobador": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                },
+                "id_centro_costo": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "id_plantilla": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                },
+                "motivo_agregado": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
+                "motivo_anulacion": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
+                "motivo_cierre": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
+                "motivo_sobre_meta": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
+                "nombre": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 120
+                  }
+                },
+                "numero": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "origen": {
+                  "codecId": "pg/text@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": "EMPRESA"
+                  },
+                  "nativeType": "text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "origen_envio",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "preparado_por": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 255
+                  }
+                },
+                "updated_at": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "id_centro_costo"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "obra_envio"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "CentroCostos"
+                  }
+                },
+                {
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "id_plantilla"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "obra_envio"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "plantilla_fur"
+                  }
+                },
+                {
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "id_aprobador"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "obra_envio"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "anexos"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "id_aprobador"
+                  ],
+                  "name": "obra_envio_id_aprobador_idx_450234e5",
+                  "prefix": "obra_envio_id_aprobador_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "id_centro_costo"
+                  ],
+                  "name": "obra_envio_id_centro_costo_idx_8c84570b",
+                  "prefix": "obra_envio_id_centro_costo_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "id_plantilla"
+                  ],
+                  "name": "obra_envio_id_plantilla_idx_b880aabe",
+                  "prefix": "obra_envio_id_plantilla_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "id_centro_costo",
+                    "numero"
+                  ]
+                }
+              ]
+            },
+            "obra_envio_detalle": {
+              "columns": {
+                "agregado": {
+                  "codecId": "pg/bool@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nativeType": "bool",
+                  "nullable": false
+                },
+                "cantidad": {
+                  "codecId": "pg/numeric@1",
+                  "nativeType": "numeric",
+                  "nullable": false
+                },
+                "cantidad_almacen": {
+                  "codecId": "pg/numeric@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": "0"
+                  },
+                  "nativeType": "numeric",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "id_envio": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "id_grupo": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                },
+                "id_producto": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "id_proveedor": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                },
+                "observaciones": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
+                "precio": {
+                  "codecId": "pg/numeric@1",
+                  "nativeType": "numeric",
+                  "nullable": true
+                },
+                "retorna": {
+                  "codecId": "pg/bool@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nativeType": "bool",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "id_envio"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "obra_envio_detalle"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "obra_envio"
+                  }
+                },
+                {
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "id_producto"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "obra_envio_detalle"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "producto"
+                  }
+                },
+                {
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "id_grupo"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "obra_envio_detalle"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "grupo_envio"
+                  }
+                },
+                {
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "id_proveedor"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "obra_envio_detalle"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "anexos"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "id_envio"
+                  ],
+                  "name": "obra_envio_detalle_id_envio_idx_6f9dd450",
+                  "prefix": "obra_envio_detalle_id_envio_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "id_grupo"
+                  ],
+                  "name": "obra_envio_detalle_id_grupo_idx_e9f31339",
+                  "prefix": "obra_envio_detalle_id_grupo_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "id_producto"
+                  ],
+                  "name": "obra_envio_detalle_id_producto_idx_f4d96d2e",
+                  "prefix": "obra_envio_detalle_id_producto_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "id_proveedor"
+                  ],
+                  "name": "obra_envio_detalle_id_proveedor_idx_4edef4d1",
+                  "prefix": "obra_envio_detalle_id_proveedor_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "id_envio",
+                    "id_producto"
+                  ]
+                }
+              ]
+            },
             "obra_evento": {
               "checks": [
                 {
-                  "expression": "\"tipo\" IN ('ALTA', 'ESTADO', 'AVANCE', 'PLAZO', 'EQUIPO', 'REPROGRAMACION', 'SITUACION', 'VENCIDO', 'SOBRECARGA', 'FONDO_FIJO')",
-                  "name": "obra_evento_tipo_check_96091a67",
+                  "expression": "\"tipo\" IN ('ALTA', 'ESTADO', 'AVANCE', 'PLAZO', 'EQUIPO', 'REPROGRAMACION', 'SITUACION', 'VENCIDO', 'SOBRECARGA', 'FONDO_FIJO', 'ENVIO')",
+                  "name": "obra_evento_tipo_check_11e9278f",
                   "prefix": "obra_evento_tipo_check"
                 }
               ],
@@ -42259,6 +44134,292 @@
               },
               "uniques": []
             },
+            "plantilla_fur": {
+              "columns": {
+                "activa": {
+                  "codecId": "pg/bool@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": true
+                  },
+                  "nativeType": "bool",
+                  "nullable": false
+                },
+                "creado_por": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 255
+                  }
+                },
+                "created_at": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "id_cliente": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "nombre": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 120
+                  }
+                },
+                "numero_envio": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "updated_at": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "id_cliente"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "plantilla_fur"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "anexos"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "id_cliente"
+                  ],
+                  "name": "plantilla_fur_id_cliente_idx_87686a70",
+                  "prefix": "plantilla_fur_id_cliente_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "id_cliente",
+                    "numero_envio"
+                  ]
+                }
+              ]
+            },
+            "plantilla_fur_detalle": {
+              "columns": {
+                "cantidad": {
+                  "codecId": "pg/numeric@1",
+                  "nativeType": "numeric",
+                  "nullable": true
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "id_grupo": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                },
+                "id_plantilla": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "id_producto": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "id_proveedor": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                },
+                "orden": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "precio": {
+                  "codecId": "pg/numeric@1",
+                  "nativeType": "numeric",
+                  "nullable": true
+                },
+                "retorna": {
+                  "codecId": "pg/bool@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nativeType": "bool",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "id_plantilla"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "plantilla_fur_detalle"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "plantilla_fur"
+                  }
+                },
+                {
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "id_producto"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "plantilla_fur_detalle"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "producto"
+                  }
+                },
+                {
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "id_grupo"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "plantilla_fur_detalle"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "grupo_envio"
+                  }
+                },
+                {
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "id_proveedor"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "plantilla_fur_detalle"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "anexos"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "id_grupo"
+                  ],
+                  "name": "plantilla_fur_detalle_id_grupo_idx_e9f31339",
+                  "prefix": "plantilla_fur_detalle_id_grupo_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "id_plantilla"
+                  ],
+                  "name": "plantilla_fur_detalle_id_plantilla_idx_b880aabe",
+                  "prefix": "plantilla_fur_detalle_id_plantilla_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "id_producto"
+                  ],
+                  "name": "plantilla_fur_detalle_id_producto_idx_f4d96d2e",
+                  "prefix": "plantilla_fur_detalle_id_producto_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "id_proveedor"
+                  ],
+                  "name": "plantilla_fur_detalle_id_proveedor_idx_4edef4d1",
+                  "prefix": "plantilla_fur_detalle_id_proveedor_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "id_plantilla",
+                    "id_producto"
+                  ]
+                }
+              ]
+            },
             "ppto_DetalleFases": {
               "columns": {
                 "CodCentroCto": {
@@ -44642,8 +46803,8 @@
             "ppto_paquete": {
               "checks": [
                 {
-                  "expression": "\"modalidad\" IN ('COTIZA', 'PERSONAL_PROPIO', 'OTRA_AREA')",
-                  "name": "ppto_paquete_modalidad_check_29b80e99",
+                  "expression": "\"modalidad\" IN ('COTIZA', 'PERSONAL_PROPIO', 'OTRA_AREA', 'ENVIOS')",
+                  "name": "ppto_paquete_modalidad_check_89149433",
                   "prefix": "ppto_paquete_modalidad_check"
                 }
               ],
@@ -45720,8 +47881,8 @@
                   "prefix": "requerimiento_estado_check"
                 },
                 {
-                  "expression": "\"origen\" IN ('MANUAL', 'PPTO_FASE', 'PPTO_ADJUDICACION')",
-                  "name": "requerimiento_origen_check_6c1ac36d",
+                  "expression": "\"origen\" IN ('MANUAL', 'PPTO_FASE', 'PPTO_ADJUDICACION', 'ENVIO_OBRA')",
+                  "name": "requerimiento_origen_check_32ddf964",
                   "prefix": "requerimiento_origen_check"
                 },
                 {
@@ -45827,6 +47988,11 @@
                   "nativeType": "int4",
                   "nullable": true
                 },
+                "id_obra_envio": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                },
                 "id_ppto_paquete": {
                   "codecId": "pg/int4@1",
                   "nativeType": "int4",
@@ -45887,6 +48053,23 @@
                 }
               },
               "foreignKeys": [
+                {
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "id_obra_envio"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "requerimiento"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "obra_envio"
+                  }
+                },
                 {
                   "onDelete": "setNull",
                   "source": {
@@ -46091,6 +48274,14 @@
                   ],
                   "name": "requerimiento_id_fase_idx_f598027b",
                   "prefix": "requerimiento_id_fase_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "id_obra_envio"
+                  ],
+                  "name": "requerimiento_id_obra_envio_idx_12ee3eed",
+                  "prefix": "requerimiento_id_obra_envio_idx",
                   "unique": false
                 },
                 {
@@ -48959,7 +51150,9 @@
                 "OPERATIVO",
                 "NO_OPERATIVO",
                 "CON_FALTANTES",
-                "DANADO"
+                "DANADO",
+                "NO_RETORNADO",
+                "OTRA_OBRA"
               ]
             },
             "estado_activo_fijo": {
@@ -49136,7 +51329,8 @@
               "values": [
                 "COTIZA",
                 "PERSONAL_PROPIO",
-                "OTRA_AREA"
+                "OTRA_AREA",
+                "ENVIOS"
               ]
             },
             "modo_avance_obra": {
@@ -49200,6 +51394,13 @@
                 "TRANSFERENCIA"
               ]
             },
+            "origen_envio": {
+              "kind": "valueSet",
+              "values": [
+                "EMPRESA",
+                "CLIENTE"
+              ]
+            },
             "origen_monto_val": {
               "kind": "valueSet",
               "values": [
@@ -49213,7 +51414,8 @@
               "values": [
                 "MANUAL",
                 "PPTO_FASE",
-                "PPTO_ADJUDICACION"
+                "PPTO_ADJUDICACION",
+                "ENVIO_OBRA"
               ]
             },
             "tipo_archivo_cotizacion": {
@@ -49243,7 +51445,8 @@
                 "SITUACION",
                 "VENCIDO",
                 "SOBRECARGA",
-                "FONDO_FIJO"
+                "FONDO_FIJO",
+                "ENVIO"
               ]
             },
             "tipo_item": {
@@ -49286,7 +51489,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "70b2bb42cf9f2e30c8b6ef8ed160e1f1eab8ca6fee91e9328f2efb1a2fd6be52"
+    "storageHash": "7ef3e982a964a5455ba16bdc95d4d9c52060ff593b361d9ddf41329e0da0d65c"
   },
   "capabilities": {
     "postgres": {

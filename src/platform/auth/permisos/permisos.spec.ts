@@ -5,6 +5,7 @@ import {
   MODULOS_ADMINISTRACION,
   MODULOS_ADMITEN_ANULAR,
   MODULOS_ADMITEN_APROBAR,
+  MODULOS_ESTRICTOS_ENVIOS,
   MODULOS_ESTRICTOS_GERENCIA,
   MODULOS_ESTRICTOS_PROCURA,
   MODULOS_ESTRICTOS_VALORIZACIONES,
@@ -41,6 +42,7 @@ const OPS_JSON_MODULOS_NUEVOS = [
   new URL('../../../../migrations/app/20261128T1534_procura_paquetes/ops.json', import.meta.url),
   new URL('../../../../migrations/app/20261209T1726_gerencia_liquidacion_economica/ops.json', import.meta.url),
   new URL('../../../../migrations/app/20261209T2126_caja_chica/ops.json', import.meta.url),
+  new URL('../../../../migrations/app/20261218T0248_envios_obra_plantillas/ops.json', import.meta.url),
 ];
 
 interface Operacion {
@@ -72,6 +74,7 @@ function semillaModulos() {
     sqlDe('data.modulo.procura', OPS_JSON_MODULOS_NUEVOS[8]),
     sqlDe('data.modulo.gerencia', OPS_JSON_MODULOS_NUEVOS[9]),
     sqlDe('data.modulo.caja_chica', OPS_JSON_MODULOS_NUEVOS[10]),
+    sqlDe('data.modulo.envios', OPS_JSON_MODULOS_NUEVOS[11]),
   ];
   return sqls.flatMap((sql) => [...sql.matchAll(patron)]).map((m) => ({
     clave: m[1],
@@ -94,12 +97,12 @@ function aprobarHabilitadoPorGrp(): string[] {
 describe('CLAVES_MODULO vs semilla de la tabla modulo', () => {
   const semilla = semillaModulos();
 
-  it('las semillas traen los 47 módulos de CLAVES_MODULO, en el mismo orden', () => {
-    expect(CLAVES_MODULO).toHaveLength(47);
+  it('las semillas traen los 49 módulos de CLAVES_MODULO, en el mismo orden', () => {
+    expect(CLAVES_MODULO).toHaveLength(49);
     expect(semilla.map((m) => m.clave)).toEqual([...CLAVES_MODULO]);
     // Los primeros 43 van 1..43; `proyectos.categorias` (rama paralela a valorizaciones) también nació con orden 42 en el grupo
-    // Proyectos, y `procura` nació con orden 44, `gerencia` con 45 y `caja-chica` con 46.
-    expect(semilla.map((m) => m.orden)).toEqual([...CLAVES_MODULO.slice(0, 43).map((_c, i) => i + 1), 42, 44, 45, 46]);
+    // Proyectos, y `procura` nació con orden 44, `gerencia` con 45, `caja-chica` con 46 y los dos de envíos (plantillas, logística) con 47 y 48.
+    expect(semilla.map((m) => m.orden)).toEqual([...CLAVES_MODULO.slice(0, 43).map((_c, i) => i + 1), 42, 44, 45, 46, 47, 48]);
     expect(new Set(CLAVES_MODULO).size).toBe(CLAVES_MODULO.length);
   });
 
@@ -184,6 +187,15 @@ describe('CLAVES_MODULO vs semilla de la tabla modulo', () => {
     expect(moduloAdmiteAccion('gerencia', 'anular')).toBe(false);
     const sql = sqlDe('data.modulo.gerencia', OPS_JSON_MODULOS_NUEVOS[9]);
     expect(sql).toContain(`('gerencia', 'Gerencia', 'Gerencia', '/gerencia', 45, true, false)`);
+    expect(sql).not.toContain('rol_permiso');
+  });
+
+  it('Plantillas de FUR y Logística (plan 20) van siempre en estricto y no dan permisos a ningún rol por defecto', () => {
+    expect([...MODULOS_ESTRICTOS_ENVIOS]).toEqual(['requerimientos.plantillas', 'operaciones.logistica']);
+    expect(esModuloEstricto('requerimientos.plantillas')).toBe(true);
+    expect(esModuloEstricto('operaciones.logistica')).toBe(true);
+    const sql = sqlDe('data.modulo.envios', OPS_JSON_MODULOS_NUEVOS[11]);
+    expect(sql).toContain(`('requerimientos.plantillas', 'Plantillas de FUR', 'Documentos', '/requerimientos/plantillas', 47, false, false)`);
     expect(sql).not.toContain('rol_permiso');
   });
 

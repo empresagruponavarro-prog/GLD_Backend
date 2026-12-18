@@ -8,13 +8,16 @@ import { CotizacionHandler } from './cotizaciones/cotizacion.handler.js';
 import { FlujoAprobacionController } from './flujo/flujo-aprobacion.controller.js';
 import { FlujoController } from './flujo/flujo.controller.js';
 import { FlujoHandler } from './flujo/flujo.handler.js';
+import { PlantillaController } from './plantillas/plantilla.controller.js';
+import { PlantillaHandler } from './plantillas/plantilla.handler.js';
+import { PlantillaPreciosController } from './plantillas/plantilla-precios.controller.js';
 import { RequerimientoController } from './requerimiento/requerimiento.controller.js';
 import { RequerimientoHandler } from './requerimiento/requerimiento.handler.js';
 
 @Module({
   imports: [PrismaModule, AlmacenModule],
-  controllers: [RequerimientoController, FlujoController, FlujoAprobacionController, CotizacionController, ArchivosCotizacionController],
-  providers: [RequerimientoHandler, FlujoHandler, CotizacionHandler, ArchivosCotizacionHandler],
-  exports: [RequerimientoHandler, CotizacionHandler],
+  controllers: [RequerimientoController, FlujoController, FlujoAprobacionController, CotizacionController, ArchivosCotizacionController, PlantillaController, PlantillaPreciosController],
+  providers: [RequerimientoHandler, FlujoHandler, CotizacionHandler, ArchivosCotizacionHandler, PlantillaHandler],
+  exports: [RequerimientoHandler, CotizacionHandler, PlantillaHandler],
 })
 export class RequerimientosModule {}

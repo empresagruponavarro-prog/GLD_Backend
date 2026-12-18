@@ -4,6 +4,8 @@ import { toDateOnly } from '../shared/obra-shared.js';
 import { toVarchar } from '../../../platform/db/varchar-helpers.js';
 import { DB, type Database } from '../../../prisma/prisma.module.js';
 import { AlmacenSql, T, sqlTag } from '../../almacen/shared/almacen-sql.js';
+import { EnviosHandler } from '../envios/envios.handler.js';
+import { envioAbierto } from '../envios/shared/estado-envio.js';
 import { GerenciaPublico } from '../../gerencia/publico.js';
 import { esAdicional, textoLegado } from '../../presupuestos/aprobacion/estados.js';
 import { sincronizarPresupuestoCc } from '../../presupuestos/aprobacion/sincronizar-cc.js';
@@ -20,6 +22,7 @@ export class LiquidacionHandler {
     @Inject(DB) private readonly db: Database,
     private readonly sql: AlmacenSql,
     private readonly gerencia: GerenciaPublico,
+    private readonly envios: EnviosHandler,
   ) {}
 
   /** Requisitos de la liquidación y su estado actual. */
@@ -29,12 +32,14 @@ export class LiquidacionHandler {
     const [avance, items] = await Promise.all([cargarAvanceObra(orm, idCentroCosto, hoy), cargarPlanosRequeridos(orm, idCentroCosto)]);
     const planos = resumenPlanos(items);
     const fechaFinReal = cc.fecha_fin_real ? readDateOnly(cc.fecha_fin_real) : null;
-    const [contratosAbiertos, costosPendientes, fondosFijosAbiertos] = await Promise.all([
+    const [contratosAbiertos, costosPendientes, fondosFijosAbiertos, enviosAbiertos, retornosPendientes] = await Promise.all([
       this.contratosAbiertos(idCentroCosto),
       this.gerencia.costosPendientes(idCentroCosto),
       this.fondosFijosAbiertos(idCentroCosto),
+      this.enviosSinAtender(idCentroCosto),
+      this.retornosPendientes(idCentroCosto),
     ]);
-    const s = evaluarLiquidacion({ estadoCc: cc.estado ?? null, fechaFinReal, avance, planos, contratosAbiertos, costosPendientes, fondosFijosAbiertos });
+    const s = evaluarLiquidacion({ estadoCc: cc.estado ?? null, fechaFinReal, avance, planos, contratosAbiertos, costosPendientes, fondosFijosAbiertos, enviosAbiertos, retornosPendientes });
     return {
       id_centro_costo: idCentroCosto,
       estado_cc: cc.estado ?? null,
@@ -57,6 +62,22 @@ export class LiquidacionHandler {
         FROM contrato_valorizacion c JOIN "documentosOrigen" o ON o.id = c.id_documento_origen
        WHERE o.id_centro_costo = ${idCentroCosto}::int AND c.estado::text IN ('BORRADOR', 'VIGENTE') ORDER BY o.id`;
     return filas.map((f) => f.numero);
+  }
+
+  /** Envíos de la obra que no están despachados, cerrados ni anulados (plan 20, RN-47). Una obra sin envíos cumple. */
+  private async enviosSinAtender(idCentroCosto: number): Promise<string[]> {
+    const envios = await this.envios.listar(idCentroCosto);
+    return envios.filter((e) => envioAbierto(e.estado)).map((e) => `${e.numero} ${e.nombre}`);
+  }
+
+  /** Préstamos de los envíos con equipos sin destino (plan 20, RN-78). */
+  private async retornosPendientes(idCentroCosto: number): Promise<string[]> {
+    const filas = await sqlTag(this.sql).rows<{ numero: string; pendiente: string }>({ numero: T, pendiente: T })`
+      SELECT pr.numero::text AS numero, SUM(pd.cantidad - pd.cantidad_devuelta)::text AS pendiente
+        FROM almacen_prestamo pr JOIN almacen_prestamo_detalle pd ON pd.id_prestamo = pr.id
+       WHERE pr.id_centro_costo = ${idCentroCosto}::int AND pr.id_obra_envio IS NOT NULL AND pr.estado::text <> 'ANULADO'
+       GROUP BY pr.id, pr.numero HAVING SUM(pd.cantidad - pd.cantidad_devuelta) > 0 ORDER BY pr.id`;
+    return filas.map((f) => `${f.numero} (${f.pendiente} por destinar)`);
   }
 
   /** Responsables de los fondos fijos de la obra sin cerrar (cerrarlos exige la devolución del saldo). */
