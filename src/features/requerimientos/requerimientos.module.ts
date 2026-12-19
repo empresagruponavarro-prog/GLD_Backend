@@ -16,7 +16,8 @@ import { RequerimientoHandler } from './requerimiento/requerimiento.handler.js';
 
 @Module({
   imports: [PrismaModule, AlmacenModule],
-  controllers: [RequerimientoController, FlujoController, FlujoAprobacionController, CotizacionController, ArchivosCotizacionController, PlantillaController, PlantillaPreciosController],
+  // PlantillaController va primero: `GET requerimientos/plantillas` no debe caer en `GET requerimientos/:id` (ParseIntPipe)
+  controllers: [PlantillaController, PlantillaPreciosController, RequerimientoController, FlujoController, FlujoAprobacionController, CotizacionController, ArchivosCotizacionController],
   providers: [RequerimientoHandler, FlujoHandler, CotizacionHandler, ArchivosCotizacionHandler, PlantillaHandler],
   exports: [RequerimientoHandler, CotizacionHandler, PlantillaHandler],
 })

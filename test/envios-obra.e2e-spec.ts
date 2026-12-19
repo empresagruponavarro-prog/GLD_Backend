@@ -176,6 +176,9 @@ describe('Envíos a la obra (e2e)', () => {
       .send({ id_cliente: cliente, numero_envio: 2, nombre: 'Materiales de la tienda', lineas: [{ id_producto: pA, cantidad: 10 }, { id_producto: pB }] })
       .expect(201);
     idPlantilla = r.body.id;
+    // la lista (`GET requerimientos/plantillas`) no debe caer en `GET requerimientos/:id`
+    const lista = await admin().get(`/requerimientos/plantillas?id_cliente=${cliente}&incluir_inactivas=true`).expect(200);
+    expect(lista.body.some((p: { id: number }) => p.id === idPlantilla)).toBe(true);
     expect(r.body).toMatchObject({ estado: 'INCOMPLETA', total_lineas: 2, lineas_sin_cantidad: 1, nombre: 'MATERIALES DE LA TIENDA' });
     await admin().post('/requerimientos/plantillas').send({ id_cliente: cliente, numero_envio: 2, nombre: 'otra', lineas: [] }).expect(409);
     const e = await admin().post(envios()).send({ id_plantilla: idPlantilla, fecha_programada: '2026-12-30' }).expect(409);
