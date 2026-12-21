@@ -202,6 +202,10 @@ describe('Caja chica (e2e)', () => {
       const otro = await auxiliar().post('/caja-chica/gastos').send(gasto({ monto: 1, medio_pago: 'YAPE', nro_operacion: 'E2E-OP-1' })).expect(201);
       expect(otro.body.avisos.join(' ')).toMatch(/operación está repetido/);
       await admin().delete(`/caja-chica/gastos/${otro.body.id}`).expect(200);
+      // Con un medio de pago distinto de efectivo, el número de operación es obligatorio.
+      const sinOperacion = await auxiliar().post('/caja-chica/gastos').send(gasto({ monto: 1, medio_pago: 'YAPE' })).expect(400);
+      expect(JSON.stringify(sinOperacion.body)).toMatch(/número de operación/);
+      await auxiliar().post('/caja-chica/gastos').send(gasto({ monto: 1, medio_pago: 'YAPE', nro_operacion: '   ' })).expect(400);
     } finally {
       await db.query(`update caja_parametro set valor = '' where clave = 'MOVILIDAD_TOPE_DIARIO'`);
     }
@@ -352,7 +356,7 @@ describe('Caja chica (e2e)', () => {
 
     const g = await auxiliar()
       .post('/caja-chica/gastos')
-      .send(gasto({ id_fondo: f.id, monto: 8.9, fecha: '2026-11-23', descripcion: 'TAXI A TIENDA', medio_pago: 'YAPE', es_movilidad: true, origen: 'OFICINA', destino_movilidad: 'TIENDA', motivo_movilidad: 'VISITA' }))
+      .send(gasto({ id_fondo: f.id, monto: 8.9, fecha: '2026-11-23', descripcion: 'TAXI A TIENDA', medio_pago: 'YAPE', nro_operacion: 'E2E-OP-MOV', es_movilidad: true, origen: 'OFICINA', destino_movilidad: 'TIENDA', motivo_movilidad: 'VISITA' }))
       .expect(201);
     await adjuntar(g.body.id).expect(201);
     const r = (await armar('2026-11-23', '2026-11-23', { id_fondo: f.id }).expect(201)).body;
