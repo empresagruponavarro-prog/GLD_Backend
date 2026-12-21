@@ -56,6 +56,12 @@ export class CotizacionLineaDto {
   @IsOptional()
   @IsString()
   observaciones?: string;
+
+  @ApiPropertyOptional({ description: 'Especificaciones técnicas de lo que ofrece: medidas, material, etc.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  especificaciones?: string;
 }
 
 export class CreateCotizacionDto {
@@ -155,6 +161,13 @@ export class CreateCotizacionDto {
 
 export class UpdateCotizacionDto extends PartialType(CreateCotizacionDto) {}
 
+export class ArchivoCotizacionDto {
+  @ApiProperty() id: number;
+  @ApiProperty({ enum: ['FOTO', 'FICHA'] }) tipo: 'FOTO' | 'FICHA';
+  @ApiProperty() nombre: string;
+  @ApiProperty() bytes: number;
+}
+
 export class CotizacionLineaResponseDto {
   @ApiProperty() id: number;
   @ApiProperty() id_requerimiento_detalle: number;
@@ -170,6 +183,10 @@ export class CotizacionLineaResponseDto {
   @ApiPropertyOptional() plazo_entrega_dias: number | null;
   @ApiPropertyOptional() marca_modelo: string | null;
   @ApiPropertyOptional() observaciones: string | null;
+  @ApiPropertyOptional() especificaciones: string | null;
+  @ApiProperty({ enum: ['PRODUCTO', 'SERVICIO'] }) tipo_producto: string;
+  @ApiProperty({ type: [ArchivoCotizacionDto] }) fotos: ArchivoCotizacionDto[];
+  @ApiPropertyOptional({ type: ArchivoCotizacionDto }) ficha: ArchivoCotizacionDto | null;
 }
 
 export class CotizacionResponseDto {
@@ -208,6 +225,11 @@ export class CuadroLineaOfertaDto {
   @ApiProperty() precio_con_igv: string;
   @ApiProperty() subtotal_sin_igv: string;
   @ApiPropertyOptional() plazo_entrega_dias: number | null;
+  @ApiPropertyOptional() marca_modelo: string | null;
+  @ApiPropertyOptional() especificaciones: string | null;
+  @ApiProperty({ type: [ArchivoCotizacionDto] }) fotos: ArchivoCotizacionDto[];
+  @ApiPropertyOptional({ type: ArchivoCotizacionDto }) ficha: ArchivoCotizacionDto | null;
+  @ApiProperty({ description: 'Producto cotizado sin ninguna foto' }) sin_foto: boolean;
 }
 
 export class CuadroLineaDto {
@@ -216,6 +238,7 @@ export class CuadroLineaDto {
   @ApiProperty() descripcion: string;
   @ApiProperty() unidad: string;
   @ApiProperty() cantidad: string;
+  @ApiProperty({ enum: ['PRODUCTO', 'SERVICIO'] }) tipo_producto: string;
   @ApiProperty({ type: [CuadroLineaOfertaDto] }) ofertas: CuadroLineaOfertaDto[];
 }
 

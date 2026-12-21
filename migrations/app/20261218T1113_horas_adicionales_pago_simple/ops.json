@@ -1,0 +1,413 @@
+[
+  {
+    "id": "table.orden_hora_adicional",
+    "label": "Create table \"orden_hora_adicional\"",
+    "summary": "Creates table \"orden_hora_adicional\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "orden_hora_adicional"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"orden_hora_adicional\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"orden_hora_adicional\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"orden_hora_adicional\"",
+        "sql": "CREATE TABLE \"public\".\"orden_hora_adicional\" (\n  \"anulado_en\" timestamptz,\n  \"anulado_por\" character varying(255),\n  \"aprobado_en\" timestamptz,\n  \"aprobado_por\" character varying(255),\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"estado\" text DEFAULT 'REGISTRADA' NOT NULL,\n  \"fecha\" date NOT NULL,\n  \"horas\" numeric NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"id_aprobado_por\" int4,\n  \"id_documento_origen\" int4 NOT NULL,\n  \"id_orden_adicional\" int4,\n  \"id_registrado_por\" int4,\n  \"monto\" numeric NOT NULL,\n  \"motivo\" text NOT NULL,\n  \"motivo_anulacion\" text,\n  \"motivo_sobre_meta\" text,\n  \"registrado_por\" character varying(255) NOT NULL,\n  \"tarifa\" numeric NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"orden_hora_adicional_estado_check_d6a38a7d\" CHECK (\"estado\" IN ('REGISTRADA', 'APROBADA', 'ANULADA'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"orden_hora_adicional\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"orden_hora_adicional\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.cotizacion.tarifa_hora",
+    "label": "Add column \"tarifa_hora\" to \"cotizacion\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "tarifa_hora",
+        "table": "cotizacion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"tarifa_hora\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "cotizacion",
+          "tarifa_hora"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"tarifa_hora\"",
+        "sql": "ALTER TABLE \"public\".\"cotizacion\" ADD COLUMN \"tarifa_hora\" numeric"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"tarifa_hora\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "cotizacion",
+          "tarifa_hora"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.documentosOrigen.id_orden_base",
+    "label": "Add column \"id_orden_base\" to \"documentosOrigen\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "id_orden_base",
+        "table": "documentosOrigen"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"id_orden_base\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "documentosOrigen",
+          "id_orden_base"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"id_orden_base\"",
+        "sql": "ALTER TABLE \"public\".\"documentosOrigen\" ADD COLUMN \"id_orden_base\" int4"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"id_orden_base\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "documentosOrigen",
+          "id_orden_base"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.ppto_cotizacion.tarifa_hora",
+    "label": "Add column \"tarifa_hora\" to \"ppto_cotizacion\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "tarifa_hora",
+        "table": "ppto_cotizacion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"tarifa_hora\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ppto_cotizacion",
+          "tarifa_hora"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"tarifa_hora\"",
+        "sql": "ALTER TABLE \"public\".\"ppto_cotizacion\" ADD COLUMN \"tarifa_hora\" numeric"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"tarifa_hora\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ppto_cotizacion",
+          "tarifa_hora"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.orden_hora_adicional.orden_hora_adicional_id_orden_adicional_key",
+    "label": "Add unique constraint on \"orden_hora_adicional\" (id_orden_adicional)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "orden_hora_adicional_id_orden_adicional_key",
+        "table": "orden_hora_adicional"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"orden_hora_adicional_id_orden_adicional_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "orden_hora_adicional_id_orden_adicional_key",
+          "public",
+          "\"public\".\"orden_hora_adicional\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"orden_hora_adicional_id_orden_adicional_key\"",
+        "sql": "ALTER TABLE \"public\".\"orden_hora_adicional\" ADD CONSTRAINT \"orden_hora_adicional_id_orden_adicional_key\" UNIQUE (\"id_orden_adicional\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"orden_hora_adicional_id_orden_adicional_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "orden_hora_adicional_id_orden_adicional_key",
+          "public",
+          "\"public\".\"orden_hora_adicional\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.documentosOrigen.documentosOrigen_id_orden_base_idx_c2da70f3",
+    "label": "Create index \"documentosOrigen_id_orden_base_idx_c2da70f3\" on \"documentosOrigen\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "documentosOrigen_id_orden_base_idx_c2da70f3",
+        "table": "documentosOrigen"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"documentosOrigen_id_orden_base_idx_c2da70f3\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"documentosOrigen_id_orden_base_idx_c2da70f3\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"documentosOrigen_id_orden_base_idx_c2da70f3\"",
+        "sql": "CREATE INDEX \"documentosOrigen_id_orden_base_idx_c2da70f3\" ON \"public\".\"documentosOrigen\" (\"id_orden_base\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"documentosOrigen_id_orden_base_idx_c2da70f3\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"documentosOrigen_id_orden_base_idx_c2da70f3\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.orden_hora_adicional.orden_hora_adicional_id_documento_origen_idx_90e8b67c",
+    "label": "Create index \"orden_hora_adicional_id_documento_origen_idx_90e8b67c\" on \"orden_hora_adicional\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "orden_hora_adicional_id_documento_origen_idx_90e8b67c",
+        "table": "orden_hora_adicional"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"orden_hora_adicional_id_documento_origen_idx_90e8b67c\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"orden_hora_adicional_id_documento_origen_idx_90e8b67c\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"orden_hora_adicional_id_documento_origen_idx_90e8b67c\"",
+        "sql": "CREATE INDEX \"orden_hora_adicional_id_documento_origen_idx_90e8b67c\" ON \"public\".\"orden_hora_adicional\" (\"id_documento_origen\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"orden_hora_adicional_id_documento_origen_idx_90e8b67c\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"orden_hora_adicional_id_documento_origen_idx_90e8b67c\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.documentosOrigen.documentosOrigen_id_orden_base_fkey",
+    "label": "Add foreign key \"documentosOrigen_id_orden_base_fkey\" on \"documentosOrigen\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "documentosOrigen_id_orden_base_fkey",
+        "table": "documentosOrigen"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"documentosOrigen_id_orden_base_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "documentosOrigen_id_orden_base_fkey",
+          "public",
+          "\"public\".\"documentosOrigen\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"documentosOrigen_id_orden_base_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"documentosOrigen\"\nADD CONSTRAINT \"documentosOrigen_id_orden_base_fkey\"\nFOREIGN KEY (\"id_orden_base\")\nREFERENCES \"public\".\"documentosOrigen\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"documentosOrigen_id_orden_base_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "documentosOrigen_id_orden_base_fkey",
+          "public",
+          "\"public\".\"documentosOrigen\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.orden_hora_adicional.orden_hora_adicional_id_documento_origen_fkey",
+    "label": "Add foreign key \"orden_hora_adicional_id_documento_origen_fkey\" on \"orden_hora_adicional\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "orden_hora_adicional_id_documento_origen_fkey",
+        "table": "orden_hora_adicional"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"orden_hora_adicional_id_documento_origen_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "orden_hora_adicional_id_documento_origen_fkey",
+          "public",
+          "\"public\".\"orden_hora_adicional\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"orden_hora_adicional_id_documento_origen_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"orden_hora_adicional\"\nADD CONSTRAINT \"orden_hora_adicional_id_documento_origen_fkey\"\nFOREIGN KEY (\"id_documento_origen\")\nREFERENCES \"public\".\"documentosOrigen\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"orden_hora_adicional_id_documento_origen_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "orden_hora_adicional_id_documento_origen_fkey",
+          "public",
+          "\"public\".\"orden_hora_adicional\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.orden_hora_adicional.orden_hora_adicional_id_orden_adicional_fkey",
+    "label": "Add foreign key \"orden_hora_adicional_id_orden_adicional_fkey\" on \"orden_hora_adicional\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "orden_hora_adicional_id_orden_adicional_fkey",
+        "table": "orden_hora_adicional"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"orden_hora_adicional_id_orden_adicional_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "orden_hora_adicional_id_orden_adicional_fkey",
+          "public",
+          "\"public\".\"orden_hora_adicional\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"orden_hora_adicional_id_orden_adicional_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"orden_hora_adicional\"\nADD CONSTRAINT \"orden_hora_adicional_id_orden_adicional_fkey\"\nFOREIGN KEY (\"id_orden_adicional\")\nREFERENCES \"public\".\"documentosOrigen\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"orden_hora_adicional_id_orden_adicional_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "orden_hora_adicional_id_orden_adicional_fkey",
+          "public",
+          "\"public\".\"orden_hora_adicional\""
+        ]
+      }
+    ]
+  }
+]

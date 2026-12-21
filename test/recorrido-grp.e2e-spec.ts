@@ -11,6 +11,7 @@ import { pedirPorGenerarFurs } from './helpers/procura.js';
 import { sinCierreDeCostos } from './helpers/gerencia.js';
 import { apiConSesion, borrarUsuarioE2E, crearUsuarioE2E } from './helpers/sesion.js';
 import { AppModule } from './../src/app.module.js';
+import { guiaUnica } from './helpers/comprobantes.js';
 
 /**
  * Recorrido completo de la cadena presupuesto Meta → obra → liquidación (GRP, plan §7.2) sobre UNA obra, contra la BD de
@@ -206,7 +207,7 @@ describe('Recorrido GRP: del presupuesto a la liquidación (e2e)', () => {
 
       const res = await api()
         .post('/centros-costos')
-        .send({ CentroCosto: 'e2e-rec-obra', CodCliente: 'e2e-rec', periodo: 2026, FechaIncio: inicio, FechaFinProg: fin, Estado: 'ABIERTO', id_anexo: cliente, id_tipo_proyecto: tipoProyecto })
+        .send({ CentroCosto: 'e2e-rec-obra', CodCliente: 'e2e-rec', periodo: 2026, FechaIncio: inicio, FechaFinProg: fin, Estado: 'ABIERTO', id_anexo: cliente, id_tipo_proyecto: tipoProyecto, id_tipo_obra: (await db.query(`select id from tipo_obra where nombre = 'OBRA'`)).rows[0].id })
         .expect(201);
       cc = res.body.id;
       expect(res.body.CentroCosto).toBe('E2E-REC-OBRA'); // mayúsculas
@@ -345,7 +346,7 @@ describe('Recorrido GRP: del presupuesto a la liquidación (e2e)', () => {
       const oc = (await api().get(`/documentos/origen/${ocBienes}`).expect(200)).body;
       await api()
         .post('/almacen/recepciones')
-        .send({ id_orden_compra: ocBienes, id_almacen: 1, fecha: hoy, guia_remision: 'T001-00000001', lineas: [{ id_orden_compra_detalle: oc.detalles[0].id, cantidad: '10' }] })
+        .send({ id_orden_compra: ocBienes, id_almacen: 1, fecha: hoy, guia_remision: guiaUnica(), lineas: [{ id_orden_compra_detalle: oc.detalles[0].id, cantidad: '10' }] })
         .expect(201);
 
       // Con presupuesto aprobado la subfase es obligatoria en la salida.

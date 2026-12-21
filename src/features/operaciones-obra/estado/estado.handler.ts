@@ -74,6 +74,11 @@ export class EstadoHandler {
       if (carga.inicio && carga.fin && carga.fin < carga.inicio) throw new BadRequestException('El fin programado es anterior al inicio');
     }
 
+    // Plan 19 (RN-03): la obra no pasa a ejecución sin su fecha de inicio; las fechas de las partidas no la reemplazan.
+    if (nuevo === 'EN_EJECUCION' && !cc.fecha_inicio) {
+      throw new ConflictException({ codigo: 'SIN_INICIO_OBRA', message: 'Registre la fecha de inicio de obra antes de pasarla a «En ejecución»' });
+    }
+
     const fecha = dto.fecha ?? hoy;
     if (!esFechaIso(fecha)) throw new BadRequestException(`Fecha inválida: ${fecha}`);
     const observaciones = dto.observaciones?.trim() || null;

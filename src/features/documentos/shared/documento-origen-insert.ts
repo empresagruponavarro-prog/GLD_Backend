@@ -56,6 +56,10 @@ export interface NuevoDocumentoOrigen {
   idPaquete?: number | null;
   /** Plan 18 (RN-16): orden interna (costo de la obra, sin programación ni pago en Tesorería). */
   interna?: boolean;
+  /** Plan 19: empresa que paga el documento (los CCH de caja chica). */
+  idEmpresa?: number | null;
+  /** Plan 20 (RN-05): la OS adicional de horas extra apunta a la orden de la que nace. */
+  idOrdenBase?: number | null;
   /** `undefined` = `REGISTRADO`. `PROVISIONAL` (plan 09): lo genera un presupuesto sin aprobar (ver `estado-documento.ts`). */
   estado?: 'PROVISIONAL' | 'REGISTRADO';
   /** `undefined` = proponer (10 % en servicios sobre S/ 700); 0 = sin detraccion. */
@@ -157,7 +161,7 @@ export async function insertarDocumentoOrigen(
   ledger: InventarioLedger,
   tx: Tx,
   d: NuevoDocumentoOrigen,
-): Promise<{ id: number; numero_documento: string }> {
+): Promise<{ id: number; numero_documento: string; total: number }> {
   const q = sqlTag(sql);
   const numero = await ledger.siguienteNumero(tx, SERIE_POR_CLASE[d.clase]);
   const { monto, igv, total, trib } = await calcularMontosDocumento(sql, tx, d);
@@ -170,7 +174,7 @@ export async function insertarDocumentoOrigen(
       forma_pago, moneda_id, moneda_simbolo, monto, igv, renta_4ta, dscto_compras, dscto_intervencion, dscto_otros, total,
       comentarios, fecha_creacion, id_requerimiento, clase_documento, numero_documento, estado, id_area, afecto_igv,
       dias_credito, fecha_vencimiento, detraccion_porcentaje, detraccion_monto, retencion_porcentaje, retencion_monto,
-      retencion_manual, id_cotizacion, id_ppto_paquete, interna)
+      retencion_manual, id_cotizacion, id_ppto_paquete, interna, id_empresa, id_orden_base)
     VALUES (
       'REGULAR', NULLIF(${d.tipoOc ?? ''}::text, ''), ${numero}::text, NULLIF(${d.idCentroCosto ?? 0}::int, 0),
       NULLIF(${d.idCategoria ?? 0}::int, 0), NULLIF(${d.idFase ?? 0}::int, 0), ${String(anio)}::text, ${MESES[mes - 1]}::text,
@@ -187,9 +191,9 @@ export async function insertarDocumentoOrigen(
       CASE WHEN ${trib.retencion_porcentaje !== null}::boolean THEN ${String(trib.retencion_porcentaje ?? 0)}::numeric END,
       CASE WHEN ${trib.retencion_monto !== null}::boolean THEN ${String(trib.retencion_monto ?? 0)}::numeric END,
       ${trib.retencion_manual}::boolean, NULLIF(${d.idCotizacion ?? 0}::int, 0), NULLIF(${d.idPaquete ?? 0}::int, 0),
-      ${d.interna === true}::boolean)
+      ${d.interna === true}::boolean, NULLIF(${d.idEmpresa ?? 0}::int, 0), NULLIF(${d.idOrdenBase ?? 0}::int, 0))
     RETURNING id`;
 
   await insertarLineasDocumento(sql, tx, doc.id, d.lineas);
-  return { id: doc.id, numero_documento: numero };
+  return { id: doc.id, numero_documento: numero, total };
 }

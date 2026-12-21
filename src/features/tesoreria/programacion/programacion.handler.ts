@@ -6,7 +6,7 @@ import { csv } from '../../almacen/shared/oc-saldos.js';
 import { bloquearYConsultar, exigirNoInterna, consultarDocumentos, type DocumentoConsultado } from '../shared/documentos-consulta.js';
 import { ConversorSoles } from '../shared/conversor-soles.js';
 import { cargarTopesAvance, type InfoTope } from '../shared/tope-avance-carga.js';
-import { esViernes, redondear } from '../shared/tributos.js';
+import { errorDeFechaDePago, pagoUrgente, redondear } from '../shared/tributos.js';
 import { marcarExceso, verificarTope } from '../shared/verificar-tope.js';
 import {
   CreateProgramacionDto,
@@ -42,6 +42,9 @@ export interface ProgramacionRow {
   id_valorizacion: number | null;
   cuota_tipo: string | null;
   cuota_numero: number | null;
+  /** Plan 19: empresa que debe pagar el documento (los CCH de caja chica). */
+  id_empresa: number | null;
+  empresa: string | null;
 }
 
 const PROG_SPEC = {
@@ -66,6 +69,8 @@ const PROG_SPEC = {
   id_valorizacion: IN,
   cuota_tipo: TN,
   cuota_numero: IN,
+  id_empresa: IN,
+  empresa: TN,
 } as const;
 
 /** Saldo que todavia se puede programar de un concepto del documento (descontando pagado y programado). */
@@ -159,7 +164,8 @@ export class ProgramacionHandler {
       for (const item of items) {
         const concepto = item.concepto ?? 'PROVEEDOR';
         const doc = await this.bloquearDocumento(tx, item.id_documento_origen);
-        this.validarFecha(item.fecha_programada, item.urgente ?? false, item.observaciones);
+        this.validarFecha(item.fecha_programada, item.urgente ?? false, item.observaciones, doc.pago_simple);
+        const urgenteFinal = pagoUrgente(doc.pago_simple, item.urgente ?? false);
         if (Number(item.monto) <= 0) throw new BadRequestException('El monto debe ser mayor a 0');
         if (concepto === 'DETRACCION' && Number(doc.detraccion_monto ?? 0) <= 0) {
           throw new BadRequestException(`El documento ${doc.numero_documento ?? doc.id} no tiene detracción`);
@@ -183,7 +189,7 @@ export class ProgramacionHandler {
         const [fila] = await q.rows<{ id: number }>({ id: I }, tx)`
           INSERT INTO pago_programado (id_documento_origen, concepto, fecha_programada, urgente, monto, medio_pago, id_cuenta,
                                        cuenta_destino, id_programado_por, observaciones, id_valorizacion)
-          VALUES (${item.id_documento_origen}::int, ${concepto}::text, ${item.fecha_programada}::date, ${item.urgente ?? false}::boolean,
+          VALUES (${item.id_documento_origen}::int, ${concepto}::text, ${item.fecha_programada}::date, ${urgenteFinal}::boolean,
                   ${item.monto}::numeric, ${item.medio_pago}::text, NULLIF(${item.id_cuenta ?? 0}::int, 0),
                   NULLIF(${destino ?? ''}::text, ''), NULLIF(${dto.id_programado_por ?? 0}::int, 0),
                   NULLIF(${observaciones ?? ''}::text, ''), NULLIF(${item.id_valorizacion ?? 0}::int, 0))
@@ -215,8 +221,8 @@ export class ProgramacionHandler {
       const doc = await this.bloquearDocumento(tx, prog.id_documento_origen);
 
       const fecha = dto.fecha_programada ?? prog.fecha;
-      const urgente = dto.urgente ?? prog.urgente;
-      this.validarFecha(fecha, urgente, dto.observaciones ?? prog.observaciones ?? undefined);
+      const urgente = pagoUrgente(doc.pago_simple, dto.urgente ?? prog.urgente);
+      this.validarFecha(fecha, urgente, dto.observaciones ?? prog.observaciones ?? undefined, doc.pago_simple);
       const monto = dto.monto ?? prog.monto;
       if (Number(monto) <= 0) throw new BadRequestException('El monto debe ser mayor a 0');
       const disponible = saldoProgramable(doc, prog.concepto, Number(prog.monto));
@@ -270,16 +276,9 @@ export class ProgramacionHandler {
     return doc;
   }
 
-  private validarFecha(fecha: string, urgente: boolean, observaciones?: string): void {
-    if (urgente) {
-      if (!observaciones || observaciones.trim() === '') {
-        throw new BadRequestException('Un pago urgente (fuera de viernes) necesita el motivo en observaciones');
-      }
-      return;
-    }
-    if (!esViernes(fecha)) {
-      throw new BadRequestException(`Los pagos se programan los viernes (${fecha} no lo es); marque el pago como urgente e indique el motivo`);
-    }
+  private validarFecha(fecha: string, urgente: boolean, observaciones: string | undefined, pagoSimple: boolean): void {
+    const error = errorDeFechaDePago({ fecha, urgente, observaciones, pagoSimple });
+    if (error) throw new BadRequestException(error);
   }
 
   private async validarCuenta(tx: Tx, idCuenta: number): Promise<void> {
@@ -310,13 +309,14 @@ export class ProgramacionHandler {
              o.moneda_id::text AS moneda_id, o.moneda_simbolo::text AS moneda_simbolo, g.concepto::text AS concepto,
              g.fecha_programada::text AS fecha_programada, g.urgente, g.monto::text AS monto, g.medio_pago::text AS medio_pago,
              g.id_cuenta, c.nombre::text AS cuenta, g.cuenta_destino::text AS cuenta_destino, g.estado::text AS estado, g.observaciones,
-             g.id_valorizacion, v.tipo::text AS cuota_tipo, v.numero AS cuota_numero
+             g.id_valorizacion, v.tipo::text AS cuota_tipo, v.numero AS cuota_numero, o.id_empresa, e.razon_social::text AS empresa
         FROM pago_programado g
         LEFT JOIN valorizacion v ON v.id = g.id_valorizacion
         JOIN "documentosOrigen" o ON o.id = g.id_documento_origen
         LEFT JOIN anexos a ON a.id = o.id_anexo
         LEFT JOIN "CentroCostos" cc ON cc.id = o.id_centro_costo
         LEFT JOIN cuenta_tesoreria c ON c.id = g.id_cuenta
+        LEFT JOIN empresas e ON e.id_empresa = o.id_empresa
        WHERE (${lista}::text = '' OR g.id = ANY(string_to_array(${lista}::text, ',')::int[]))
          AND g.fecha_programada >= ${desde}::date AND g.fecha_programada <= ${hasta}::date
          AND (${estado}::text = '' OR g.estado = ${estado}::text)

@@ -16,9 +16,15 @@ export interface CondicionesSugeridas {
 export const CONDICIONES_PAGO_SIMPLE = { garantia_porcentaje: '0', numero_valorizaciones: 1, meses_garantia: 0 } as const;
 
 /**
+ * Plan 20 (RN-01, RN-02): el adelanto que propone un paquete de pago simple es el 100 %. Se puede bajar al cotizar; las cotizaciones que ya
+ * existen conservan el que tienen.
+ */
+export const ADELANTO_PAGO_SIMPLE = '100';
+
+/**
  * Condiciones que se proponen al cotizar un paquete (R-02, D-16; plan 13, RN-13): las del tipo de servicio de su categoría o, si esa
  * categoría no tiene fila, las generales. Sin ninguna fila configurada devuelve el 15 % de adelanto de uso común. En un paquete de
- * pago simple solo se propone el adelanto; lo demás es fijo.
+ * pago simple se propone el adelanto al 100 % (RN-01) y lo demás es fijo.
  */
 export async function condicionesSugeridas(sql: AlmacenSql, idPaquete: number, tx?: Tx): Promise<CondicionesSugeridas> {
   const q = sqlTag(sql);
@@ -34,5 +40,5 @@ export async function condicionesSugeridas(sql: AlmacenSql, idPaquete: number, t
   const propuestas: CondicionesSugeridas = c
     ? { adelanto_porcentaje: c.adelanto, garantia_porcentaje: c.garantia, numero_valorizaciones: c.numero, meses_garantia: c.meses, id_categoria: c.id_categoria }
     : { adelanto_porcentaje: '15', garantia_porcentaje: '10', numero_valorizaciones: 3, meses_garantia: 3, id_categoria: null };
-  return paquete?.simple ? { ...propuestas, ...CONDICIONES_PAGO_SIMPLE } : propuestas;
+  return paquete?.simple ? { ...propuestas, ...CONDICIONES_PAGO_SIMPLE, adelanto_porcentaje: ADELANTO_PAGO_SIMPLE } : propuestas;
 }

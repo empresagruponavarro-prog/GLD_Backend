@@ -7,6 +7,16 @@ import { leerContrato, leerDeductivos, leerDocumento, type ContratoFila } from '
 import { m2 } from '../shared/serializar.js';
 import type { AnularDeductivoDto, CreateDeductivoDto } from './deductivos.dto.js';
 
+/**
+ * Plan 20 (RN-04): con el 100 % adelantado (pago simple) no queda saldo del que descontar. El deductivo se registra igual, pero el sistema
+ * avisa que se cobrará aparte.
+ */
+export function avisoSinSaldo(adelantoPorcentaje: number | string | null | undefined): string | null {
+  return Number(adelantoPorcentaje ?? 0) >= 100
+    ? 'La orden se paga al 100 % por adelantado: no queda saldo del que descontar, el deductivo se cobrará aparte.'
+    : null;
+}
+
 @Injectable()
 export class DeductivosHandler {
   constructor(
@@ -104,7 +114,7 @@ export class DeductivosHandler {
     });
     const c = await this.contrato(idContrato);
     const d = (await leerDeductivos(this.sql, c.id_documento_origen)).find((x) => x.id === id)!;
-    return { ...d, monto: m2(d.monto), aplicado: m2(d.aplicado), pendiente: m2(d.pendiente), cantidad: d.cantidad === null ? null : String(d.cantidad) };
+    return { ...d, monto: m2(d.monto), aplicado: m2(d.aplicado), pendiente: m2(d.pendiente), cantidad: d.cantidad === null ? null : String(d.cantidad), aviso: avisoSinSaldo(c.adelanto_porcentaje) };
   }
 
   /** Se anula un deductivo que todavía no descontó nada: lo ya descontado se corrige anulando la valorización. */

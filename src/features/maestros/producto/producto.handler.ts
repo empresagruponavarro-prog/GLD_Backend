@@ -158,7 +158,7 @@ export class ProductoHandler {
               ? [p.id_unidad_medida.eq(forced.id_unidad_medida)]
               : []),
             ...(query.codigo ? [p.codigo.ilike(`%${query.codigo}%`)] : []),
-            ...(query.descripcion ? [p.descripcion.ilike(`%${query.descripcion}%`)] : []),
+            ...(query.descripcion?.trim() ? [p.descripcion.ilike(`%${query.descripcion.trim().split(/\s+/).join('%')}%`)] : []),
             ...(query.id_categoria !== undefined ? [p.id_categoria.eq(query.id_categoria)] : []),
             ...(query.id_unidad_medida !== undefined
               ? [p.id_unidad_medida.eq(query.id_unidad_medida)]

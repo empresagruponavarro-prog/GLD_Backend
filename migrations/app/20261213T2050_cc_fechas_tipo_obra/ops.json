@@ -1,0 +1,306 @@
+[
+  {
+    "id": "table.tipo_obra",
+    "label": "Create table \"tipo_obra\"",
+    "summary": "Creates table \"tipo_obra\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "tipo_obra"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"tipo_obra\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"tipo_obra\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"tipo_obra\"",
+        "sql": "CREATE TABLE \"public\".\"tipo_obra\" (\n  \"activo\" bool DEFAULT true NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"nombre\" character varying(80) NOT NULL,\n  \"orden\" int4 DEFAULT 0 NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"tipo_obra\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"tipo_obra\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.CentroCostos.fecha_creacion",
+    "label": "Add column \"fecha_creacion\" to \"CentroCostos\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "fecha_creacion",
+        "table": "CentroCostos"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"fecha_creacion\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "CentroCostos",
+          "fecha_creacion"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"fecha_creacion\"",
+        "sql": "ALTER TABLE \"public\".\"CentroCostos\" ADD COLUMN \"fecha_creacion\" date DEFAULT (CURRENT_DATE) NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"fecha_creacion\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "CentroCostos",
+          "fecha_creacion"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.CentroCostos.id_tipo_obra",
+    "label": "Add column \"id_tipo_obra\" to \"CentroCostos\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "id_tipo_obra",
+        "table": "CentroCostos"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"id_tipo_obra\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "CentroCostos",
+          "id_tipo_obra"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"id_tipo_obra\"",
+        "sql": "ALTER TABLE \"public\".\"CentroCostos\" ADD COLUMN \"id_tipo_obra\" int4"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"id_tipo_obra\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "CentroCostos",
+          "id_tipo_obra"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.tipo_obra.tipo_obra_nombre_key",
+    "label": "Add unique constraint on \"tipo_obra\" (nombre)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "tipo_obra_nombre_key",
+        "table": "tipo_obra"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"tipo_obra_nombre_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "tipo_obra_nombre_key",
+          "public",
+          "\"public\".\"tipo_obra\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"tipo_obra_nombre_key\"",
+        "sql": "ALTER TABLE \"public\".\"tipo_obra\" ADD CONSTRAINT \"tipo_obra_nombre_key\" UNIQUE (\"nombre\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"tipo_obra_nombre_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "tipo_obra_nombre_key",
+          "public",
+          "\"public\".\"tipo_obra\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.CentroCostos.CentroCostos_id_tipo_obra_idx_ef2464b9",
+    "label": "Create index \"CentroCostos_id_tipo_obra_idx_ef2464b9\" on \"CentroCostos\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "CentroCostos_id_tipo_obra_idx_ef2464b9",
+        "table": "CentroCostos"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"CentroCostos_id_tipo_obra_idx_ef2464b9\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"CentroCostos_id_tipo_obra_idx_ef2464b9\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"CentroCostos_id_tipo_obra_idx_ef2464b9\"",
+        "sql": "CREATE INDEX \"CentroCostos_id_tipo_obra_idx_ef2464b9\" ON \"public\".\"CentroCostos\" (\"id_tipo_obra\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"CentroCostos_id_tipo_obra_idx_ef2464b9\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"CentroCostos_id_tipo_obra_idx_ef2464b9\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.CentroCostos.CentroCostos_id_tipo_obra_fkey",
+    "label": "Add foreign key \"CentroCostos_id_tipo_obra_fkey\" on \"CentroCostos\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "CentroCostos_id_tipo_obra_fkey",
+        "table": "CentroCostos"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"CentroCostos_id_tipo_obra_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "CentroCostos_id_tipo_obra_fkey",
+          "public",
+          "\"public\".\"CentroCostos\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"CentroCostos_id_tipo_obra_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"CentroCostos\"\nADD CONSTRAINT \"CentroCostos_id_tipo_obra_fkey\"\nFOREIGN KEY (\"id_tipo_obra\")\nREFERENCES \"public\".\"tipo_obra\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"CentroCostos_id_tipo_obra_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "CentroCostos_id_tipo_obra_fkey",
+          "public",
+          "\"public\".\"CentroCostos\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "data.cc-fechas-tipo-obra.tipos-obra",
+    "label": "Sembrar el catálogo de tipos de obra",
+    "summary": "Obra, Reforzamiento e Implementación",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "tipo_obra"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "alta de los tres tipos que faltan",
+        "sql": "INSERT INTO \"public\".\"tipo_obra\" (\"nombre\", \"orden\") SELECT t.\"nombre\", t.\"orden\" FROM (VALUES ('OBRA', 1), ('REFORZAMIENTO', 2), ('IMPLEMENTACIÓN', 3)) AS t(\"nombre\", \"orden\") ON CONFLICT (\"nombre\") DO NOTHING",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "los tres tipos están",
+        "sql": "SELECT NOT EXISTS (SELECT 1 FROM (VALUES ('OBRA', 1), ('REFORZAMIENTO', 2), ('IMPLEMENTACIÓN', 3)) AS t(\"nombre\", \"orden\") WHERE NOT EXISTS (SELECT 1 FROM \"public\".\"tipo_obra\" x WHERE x.\"nombre\" = t.\"nombre\")) AS \"result\"",
+        "params": []
+      }
+    ]
+  },
+  {
+    "id": "data.cc-fechas-tipo-obra.fecha-creacion",
+    "label": "Rellenar la fecha de creación de los centros de costos anteriores",
+    "summary": "CentroCostos.fecha_creacion desde la ficha de obra o la fecha de inicio; fecha_inicio queda como inicio de obra",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "CentroCostos"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "fecha de creación de cada centro de costos",
+        "sql": "UPDATE \"public\".\"CentroCostos\" c SET \"fecha_creacion\" = COALESCE(\n  (SELECT (o.\"created_at\" AT TIME ZONE 'America/Lima')::date FROM \"public\".\"obra_datos_generales\" o WHERE o.\"id_centro_costo\" = c.\"id\"),\n  c.\"fecha_inicio\",\n  c.\"fecha_creacion\"\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "ningún centro de costos queda con otra fecha",
+        "sql": "SELECT NOT EXISTS (SELECT 1 FROM \"public\".\"CentroCostos\" c WHERE c.\"fecha_creacion\" IS DISTINCT FROM COALESCE(\n  (SELECT (o.\"created_at\" AT TIME ZONE 'America/Lima')::date FROM \"public\".\"obra_datos_generales\" o WHERE o.\"id_centro_costo\" = c.\"id\"),\n  c.\"fecha_inicio\",\n  c.\"fecha_creacion\"\n)) AS \"result\"",
+        "params": []
+      }
+    ]
+  }
+]

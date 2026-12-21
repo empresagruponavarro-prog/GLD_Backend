@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
-import { ArrayMinSize, IsArray, IsInt, IsOptional, IsString, Matches, MaxLength, Min, ValidateNested } from 'class-validator';
+import { Transform, Type } from 'class-transformer';
+import { ArrayMinSize, IsArray, IsIn, IsInt, IsOptional, IsString, Matches, MaxLength, Min, MinLength, ValidateNested } from 'class-validator';
 import { COMPROBANTE_MAX, DECIMAL_REGEX, FECHA_REGEX } from '../documentos/documento.dto.js';
 
 export class RecepcionLineaDto {
@@ -43,11 +43,15 @@ export class CreateRecepcionDto {
   @Matches(DECIMAL_REGEX, { message: 'tipo_cambio debe ser un decimal positivo' })
   tipo_cambio?: string;
 
-  @ApiProperty({ example: 'T001-00001234', description: 'N.º de la guía de remisión del proveedor (obligatoria, hasta 30 caracteres)' })
+  @ApiPropertyOptional({
+    example: 'T001-00001234',
+    description:
+      'Guía de remisión del proveedor, «serie-número» (se separa en el primer guion; hasta 30 caracteres). Obligatoria salvo que Gerencia haya autorizado recibir esa orden sin guía (409 GUIA_REQUERIDA, RN-20 y RN-69)',
+  })
+  @IsOptional()
   @IsString()
-  @Matches(/\S/, { message: 'La guía de remisión es obligatoria' })
   @MaxLength(COMPROBANTE_MAX)
-  guia_remision: string;
+  guia_remision?: string;
 
   @ApiPropertyOptional({ example: 'F001-00004567', description: 'N.º de la factura; si aún no llegó, se anota después en el ingreso' })
   @IsOptional()
@@ -86,6 +90,36 @@ export class RecepcionPendienteResponseDto {
   @ApiPropertyOptional() moneda_simbolo: string | null;
   @ApiPropertyOptional() total: string | null;
   @ApiProperty({ example: 2, description: 'Líneas de producto con saldo por recibir' }) lineas_pendientes: number;
+  @ApiProperty({ description: 'Gerencia autorizó recibir esta orden sin guía (RN-69)' }) sin_guia_autorizada: boolean;
+}
+
+export class PendientesQueryDto {
+  @ApiPropertyOptional({ enum: ['bienes', 'servicios'], description: 'bienes (por defecto): OC con productos por recibir; servicios: OS esperando conformidad (RN-09)' })
+  @IsOptional()
+  @IsIn(['bienes', 'servicios'])
+  clase?: 'bienes' | 'servicios';
+
+  @ApiPropertyOptional({ description: 'Número u código de la orden' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  search?: string;
+}
+
+export class AutorizarSinGuiaDto {
+  @ApiProperty({ example: 'El proveedor entrega la guía al cerrar el mes' })
+  @IsString()
+  @MinLength(3)
+  @MaxLength(500)
+  @Transform(({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value))
+  motivo: string;
+}
+
+export class AutorizacionSinGuiaDto {
+  @ApiProperty() id_documento_origen: number;
+  @ApiProperty() motivo: string;
+  @ApiProperty() por: string;
+  @ApiProperty() en: string;
 }
 
 export class RecepcionLineaPendienteResponseDto {
@@ -119,6 +153,8 @@ export class RecepcionOrdenCompraResponseDto {
   @ApiPropertyOptional() moneda_simbolo: string | null;
   @ApiProperty({ description: 'false → la recepción exige tipo_cambio' }) es_soles: boolean;
   @ApiPropertyOptional() total: string | null;
+  @ApiProperty({ description: 'Gerencia autorizó recibir esta orden sin guía (RN-69)' }) sin_guia_autorizada: boolean;
+  @ApiPropertyOptional() sin_guia_motivo: string | null;
   @ApiProperty({ type: [RecepcionLineaPendienteResponseDto] }) lineas: RecepcionLineaPendienteResponseDto[];
   @ApiProperty({ type: [RecepcionNoRecibibleResponseDto] }) no_recibibles: RecepcionNoRecibibleResponseDto[];
 }

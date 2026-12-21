@@ -10,7 +10,7 @@
  * El semáforo usa el margen considerado sobre el Meta. Todo en soles y sin IGV; las sumas van en céntimos enteros.
  */
 
-export type ModalidadPaquete = 'COTIZA' | 'PERSONAL_PROPIO' | 'OTRA_AREA';
+export type ModalidadPaquete = 'COTIZA' | 'PERSONAL_PROPIO' | 'OTRA_AREA' | 'ENVIOS';
 
 /** `SIN_ADJUDICAR`: todavía no hay orden de la adjudicación y tampoco descuentos. */
 export type Semaforo = 'AHORRO' | 'EN_META' | 'SOBRECOSTO' | 'DESCONTADO' | 'SIN_ADJUDICAR';

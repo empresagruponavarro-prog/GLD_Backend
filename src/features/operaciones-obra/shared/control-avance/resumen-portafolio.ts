@@ -23,6 +23,10 @@ export interface ObraResumen {
   tienda: string | null;
   departamento: string | null;
   comentario: string | null;
+  /** Tipo de obra del centro de costos (plan 19); `null` en los anteriores que nadie editó. */
+  tipo_obra: { id: number; nombre: string } | null;
+  /** El centro de costos no tiene fecha de inicio de obra: el plazo se calcula con las fechas de las partidas. */
+  sin_inicio_obra: boolean;
   equipo: EquipoObra;
   /** Estado guardado en la ficha. El efectivo (derivado de las fechas) está en `resultado.estadoEfectivo`. */
   estado_obra: EstadoObra;
@@ -39,6 +43,7 @@ export interface DatosPantalla {
   equipo: EquipoObra;
   /** Nombre del departamento (sale del distrito de la ficha). */
   departamento: string | null;
+  tipoObra?: { id: number; nombre: string } | null;
 }
 
 /** Combina la obra cargada, el resultado del motor y los nombres de pantalla en un resumen. */
@@ -55,6 +60,8 @@ export function resumirObra(carga: ObraCargada, r: ResultadoObra, pantalla: Dato
     tienda,
     departamento: pantalla.departamento,
     comentario: gen?.comentario ?? null,
+    tipo_obra: pantalla.tipoObra ?? null,
+    sin_inicio_obra: carga.inicioCc === null,
     equipo: pantalla.equipo,
     estado_obra: carga.estadoObra!,
     inicio: carga.inicio!,

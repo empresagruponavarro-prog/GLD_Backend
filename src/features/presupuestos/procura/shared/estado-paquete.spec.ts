@@ -32,6 +32,9 @@ describe('estadoPaquete (§9.3)', () => {
     ['personal propio', { modalidad: 'PERSONAL_PROPIO', cotizaciones: [cot], idPropuesta: 7 }, 'NO_COTIZA'],
     ['otra área', { modalidad: 'OTRA_AREA' }, 'NO_COTIZA'],
     ['vacío', { items: [] }, 'SIN_COTIZAR'],
+    ['por envíos, sin programar ninguno', { modalidad: 'ENVIOS' }, 'EN_ENVIOS'],
+    ['por envíos, 1 de 3 atendidos', { modalidad: 'ENVIOS', envios: { total: 3, atendidos: 1 } }, 'EN_ENVIOS'],
+    ['por envíos, los 3 atendidos (RN-43)', { modalidad: 'ENVIOS', envios: { total: 3, atendidos: 3 } }, 'ADJUDICADO'],
   ])('%s → %s', (_caso, extra, estado) => {
     expect(estadoPaquete(paquete(extra))).toBe(estado);
   });

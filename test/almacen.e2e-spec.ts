@@ -162,6 +162,19 @@ describe('Control de almacén (e2e)', () => {
     await api().post(`/almacen/inventario-inicial/${inicial.body.id}/anular`).expect(409);
   });
 
+  it('un consumo se puede entregar a un contratista; otro motivo de salida solo a un trabajador (plan 19, RN-20)', async () => {
+    const id = await crearProducto();
+    await api().post('/almacen/inventario-inicial').send({ fecha: '2026-10-01', motivo: 'INVENTARIO_INICIAL', id_almacen: 1, lineas: linea(id, '5', '20') }).expect(201);
+    const proveedor = (await db.query(`select id from anexos where "tipoAnexo" = 'Proveedor' limit 1`)).rows[0].id as number;
+    const cliente = (await db.query(`select id from anexos where "tipoAnexo" = 'Cliente' limit 1`)).rows[0]?.id as number | undefined;
+    const salida = (motivo: string, idEntregado: number) =>
+      api().post('/almacen/salidas').send({ fecha: '2026-10-02', motivo, id_almacen: 1, id_entregado_a: idEntregado, lineas: linea(id, '1') });
+    expect((await salida('CONSUMO', proveedor).expect(201)).body.id_entregado_a).toBe(proveedor);
+    await salida('CONSUMO', trabajadorId).expect(201);
+    await salida('BAJA', proveedor).expect(400);
+    if (cliente) await salida('CONSUMO', cliente).expect(400);
+  });
+
   it('los préstamos reducen el disponible, no el stock total, y los retornos dañados quedan no operativos', async () => {
     const id = await crearProducto({ clase: 'EQUIPO_RETORNABLE', descripcion: 'TALADRO DE PRUEBA' });
     await api().post('/almacen/inventario-inicial').send({ fecha: '2026-10-01', motivo: 'INVENTARIO_INICIAL', id_almacen: 1, lineas: linea(id, '3', '100') }).expect(201);

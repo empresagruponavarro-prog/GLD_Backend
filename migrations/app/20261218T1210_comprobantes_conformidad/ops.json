@@ -1,0 +1,890 @@
+[
+  {
+    "id": "table.comprobante",
+    "label": "Create table \"comprobante\"",
+    "summary": "Creates table \"comprobante\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "comprobante"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"comprobante\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"comprobante\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"comprobante\"",
+        "sql": "CREATE TABLE \"public\".\"comprobante\" (\n  \"anio\" int4 NOT NULL,\n  \"anulado_en\" timestamptz,\n  \"anulado_por\" character varying(255),\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"estado\" text DEFAULT 'VIGENTE' NOT NULL,\n  \"fecha_emision\" date NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"id_almacen_documento\" int4,\n  \"id_documento_origen\" int4 NOT NULL,\n  \"id_proveedor\" int4,\n  \"id_valorizacion\" int4,\n  \"importe\" numeric,\n  \"motivo_anulacion\" text,\n  \"numero\" character varying(30) NOT NULL,\n  \"observaciones\" text,\n  \"registrado_por\" character varying(255) NOT NULL,\n  \"serie\" character varying(20) DEFAULT '' NOT NULL,\n  \"tipo\" text NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"comprobante_estado_check_7c7f68a9\" CHECK (\"estado\" IN ('VIGENTE', 'ANULADO')),\n  CONSTRAINT \"comprobante_tipo_check_0501160a\" CHECK (\"tipo\" IN ('FACTURA', 'BOLETA', 'RECIBO_HONORARIOS', 'NOTA_CREDITO', 'GUIA_REMISION', 'GUIA_TRANSPORTISTA'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"comprobante\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"comprobante\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.comprobante_archivo",
+    "label": "Create table \"comprobante_archivo\"",
+    "summary": "Creates table \"comprobante_archivo\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "comprobante_archivo"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"comprobante_archivo\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"comprobante_archivo\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"comprobante_archivo\"",
+        "sql": "CREATE TABLE \"public\".\"comprobante_archivo\" (\n  \"archivo_url\" character varying(400) NOT NULL,\n  \"bytes\" int4 NOT NULL,\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"id_comprobante\" int4 NOT NULL,\n  \"nombre\" character varying(200) NOT NULL,\n  \"registrado_por\" character varying(255),\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"comprobante_archivo\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"comprobante_archivo\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.conformidad_servicio",
+    "label": "Create table \"conformidad_servicio\"",
+    "summary": "Creates table \"conformidad_servicio\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "conformidad_servicio"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"conformidad_servicio\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"conformidad_servicio\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"conformidad_servicio\"",
+        "sql": "CREATE TABLE \"public\".\"conformidad_servicio\" (\n  \"cerro_contrato\" bool DEFAULT false NOT NULL,\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"dada_por\" character varying(255) NOT NULL,\n  \"fecha\" date NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"id_documento_origen\" int4 NOT NULL,\n  \"id_trabajador\" int4,\n  \"numero\" character varying(20) NOT NULL,\n  \"observacion\" text,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"conformidad_servicio\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"conformidad_servicio\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.documentosOrigen.recepcion_sin_guia_en",
+    "label": "Add column \"recepcion_sin_guia_en\" to \"documentosOrigen\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "recepcion_sin_guia_en",
+        "table": "documentosOrigen"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"recepcion_sin_guia_en\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "documentosOrigen",
+          "recepcion_sin_guia_en"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"recepcion_sin_guia_en\"",
+        "sql": "ALTER TABLE \"public\".\"documentosOrigen\" ADD COLUMN \"recepcion_sin_guia_en\" timestamptz"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"recepcion_sin_guia_en\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "documentosOrigen",
+          "recepcion_sin_guia_en"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.documentosOrigen.recepcion_sin_guia_motivo",
+    "label": "Add column \"recepcion_sin_guia_motivo\" to \"documentosOrigen\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "recepcion_sin_guia_motivo",
+        "table": "documentosOrigen"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"recepcion_sin_guia_motivo\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "documentosOrigen",
+          "recepcion_sin_guia_motivo"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"recepcion_sin_guia_motivo\"",
+        "sql": "ALTER TABLE \"public\".\"documentosOrigen\" ADD COLUMN \"recepcion_sin_guia_motivo\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"recepcion_sin_guia_motivo\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "documentosOrigen",
+          "recepcion_sin_guia_motivo"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.documentosOrigen.recepcion_sin_guia_por",
+    "label": "Add column \"recepcion_sin_guia_por\" to \"documentosOrigen\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "recepcion_sin_guia_por",
+        "table": "documentosOrigen"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"recepcion_sin_guia_por\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "documentosOrigen",
+          "recepcion_sin_guia_por"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"recepcion_sin_guia_por\"",
+        "sql": "ALTER TABLE \"public\".\"documentosOrigen\" ADD COLUMN \"recepcion_sin_guia_por\" character varying(255)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"recepcion_sin_guia_por\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "documentosOrigen",
+          "recepcion_sin_guia_por"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.conformidad_servicio.conformidad_servicio_numero_key",
+    "label": "Add unique constraint on \"conformidad_servicio\" (numero)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "conformidad_servicio_numero_key",
+        "table": "conformidad_servicio"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"conformidad_servicio_numero_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "conformidad_servicio_numero_key",
+          "public",
+          "\"public\".\"conformidad_servicio\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"conformidad_servicio_numero_key\"",
+        "sql": "ALTER TABLE \"public\".\"conformidad_servicio\" ADD CONSTRAINT \"conformidad_servicio_numero_key\" UNIQUE (\"numero\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"conformidad_servicio_numero_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "conformidad_servicio_numero_key",
+          "public",
+          "\"public\".\"conformidad_servicio\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.conformidad_servicio.conformidad_servicio_id_documento_origen_key",
+    "label": "Add unique constraint on \"conformidad_servicio\" (id_documento_origen)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "conformidad_servicio_id_documento_origen_key",
+        "table": "conformidad_servicio"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"conformidad_servicio_id_documento_origen_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "conformidad_servicio_id_documento_origen_key",
+          "public",
+          "\"public\".\"conformidad_servicio\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"conformidad_servicio_id_documento_origen_key\"",
+        "sql": "ALTER TABLE \"public\".\"conformidad_servicio\" ADD CONSTRAINT \"conformidad_servicio_id_documento_origen_key\" UNIQUE (\"id_documento_origen\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"conformidad_servicio_id_documento_origen_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "conformidad_servicio_id_documento_origen_key",
+          "public",
+          "\"public\".\"conformidad_servicio\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.comprobante.comprobante_fecha_emision_idx_eda9ce3d",
+    "label": "Create index \"comprobante_fecha_emision_idx_eda9ce3d\" on \"comprobante\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "comprobante_fecha_emision_idx_eda9ce3d",
+        "table": "comprobante"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"comprobante_fecha_emision_idx_eda9ce3d\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"comprobante_fecha_emision_idx_eda9ce3d\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"comprobante_fecha_emision_idx_eda9ce3d\"",
+        "sql": "CREATE INDEX \"comprobante_fecha_emision_idx_eda9ce3d\" ON \"public\".\"comprobante\" (\"fecha_emision\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"comprobante_fecha_emision_idx_eda9ce3d\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"comprobante_fecha_emision_idx_eda9ce3d\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.comprobante.comprobante_id_almacen_documento_idx_f96a9f1b",
+    "label": "Create index \"comprobante_id_almacen_documento_idx_f96a9f1b\" on \"comprobante\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "comprobante_id_almacen_documento_idx_f96a9f1b",
+        "table": "comprobante"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"comprobante_id_almacen_documento_idx_f96a9f1b\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"comprobante_id_almacen_documento_idx_f96a9f1b\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"comprobante_id_almacen_documento_idx_f96a9f1b\"",
+        "sql": "CREATE INDEX \"comprobante_id_almacen_documento_idx_f96a9f1b\" ON \"public\".\"comprobante\" (\"id_almacen_documento\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"comprobante_id_almacen_documento_idx_f96a9f1b\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"comprobante_id_almacen_documento_idx_f96a9f1b\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.comprobante.comprobante_id_documento_origen_idx_90e8b67c",
+    "label": "Create index \"comprobante_id_documento_origen_idx_90e8b67c\" on \"comprobante\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "comprobante_id_documento_origen_idx_90e8b67c",
+        "table": "comprobante"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"comprobante_id_documento_origen_idx_90e8b67c\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"comprobante_id_documento_origen_idx_90e8b67c\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"comprobante_id_documento_origen_idx_90e8b67c\"",
+        "sql": "CREATE INDEX \"comprobante_id_documento_origen_idx_90e8b67c\" ON \"public\".\"comprobante\" (\"id_documento_origen\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"comprobante_id_documento_origen_idx_90e8b67c\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"comprobante_id_documento_origen_idx_90e8b67c\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.comprobante.comprobante_id_valorizacion_idx_5f92de6f",
+    "label": "Create index \"comprobante_id_valorizacion_idx_5f92de6f\" on \"comprobante\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "comprobante_id_valorizacion_idx_5f92de6f",
+        "table": "comprobante"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"comprobante_id_valorizacion_idx_5f92de6f\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"comprobante_id_valorizacion_idx_5f92de6f\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"comprobante_id_valorizacion_idx_5f92de6f\"",
+        "sql": "CREATE INDEX \"comprobante_id_valorizacion_idx_5f92de6f\" ON \"public\".\"comprobante\" (\"id_valorizacion\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"comprobante_id_valorizacion_idx_5f92de6f\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"comprobante_id_valorizacion_idx_5f92de6f\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.comprobante_archivo.comprobante_archivo_id_comprobante_idx_75da8077",
+    "label": "Create index \"comprobante_archivo_id_comprobante_idx_75da8077\" on \"comprobante_archivo\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "comprobante_archivo_id_comprobante_idx_75da8077",
+        "table": "comprobante_archivo"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"comprobante_archivo_id_comprobante_idx_75da8077\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"comprobante_archivo_id_comprobante_idx_75da8077\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"comprobante_archivo_id_comprobante_idx_75da8077\"",
+        "sql": "CREATE INDEX \"comprobante_archivo_id_comprobante_idx_75da8077\" ON \"public\".\"comprobante_archivo\" (\"id_comprobante\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"comprobante_archivo_id_comprobante_idx_75da8077\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"comprobante_archivo_id_comprobante_idx_75da8077\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.comprobante.comprobante_id_documento_origen_fkey",
+    "label": "Add foreign key \"comprobante_id_documento_origen_fkey\" on \"comprobante\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "comprobante_id_documento_origen_fkey",
+        "table": "comprobante"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"comprobante_id_documento_origen_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "comprobante_id_documento_origen_fkey",
+          "public",
+          "\"public\".\"comprobante\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"comprobante_id_documento_origen_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"comprobante\"\nADD CONSTRAINT \"comprobante_id_documento_origen_fkey\"\nFOREIGN KEY (\"id_documento_origen\")\nREFERENCES \"public\".\"documentosOrigen\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"comprobante_id_documento_origen_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "comprobante_id_documento_origen_fkey",
+          "public",
+          "\"public\".\"comprobante\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.comprobante.comprobante_id_almacen_documento_fkey",
+    "label": "Add foreign key \"comprobante_id_almacen_documento_fkey\" on \"comprobante\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "comprobante_id_almacen_documento_fkey",
+        "table": "comprobante"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"comprobante_id_almacen_documento_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "comprobante_id_almacen_documento_fkey",
+          "public",
+          "\"public\".\"comprobante\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"comprobante_id_almacen_documento_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"comprobante\"\nADD CONSTRAINT \"comprobante_id_almacen_documento_fkey\"\nFOREIGN KEY (\"id_almacen_documento\")\nREFERENCES \"public\".\"almacen_documento\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"comprobante_id_almacen_documento_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "comprobante_id_almacen_documento_fkey",
+          "public",
+          "\"public\".\"comprobante\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.comprobante.comprobante_id_valorizacion_fkey",
+    "label": "Add foreign key \"comprobante_id_valorizacion_fkey\" on \"comprobante\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "comprobante_id_valorizacion_fkey",
+        "table": "comprobante"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"comprobante_id_valorizacion_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "comprobante_id_valorizacion_fkey",
+          "public",
+          "\"public\".\"comprobante\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"comprobante_id_valorizacion_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"comprobante\"\nADD CONSTRAINT \"comprobante_id_valorizacion_fkey\"\nFOREIGN KEY (\"id_valorizacion\")\nREFERENCES \"public\".\"valorizacion\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"comprobante_id_valorizacion_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "comprobante_id_valorizacion_fkey",
+          "public",
+          "\"public\".\"comprobante\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.comprobante_archivo.comprobante_archivo_id_comprobante_fkey",
+    "label": "Add foreign key \"comprobante_archivo_id_comprobante_fkey\" on \"comprobante_archivo\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "comprobante_archivo_id_comprobante_fkey",
+        "table": "comprobante_archivo"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"comprobante_archivo_id_comprobante_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "comprobante_archivo_id_comprobante_fkey",
+          "public",
+          "\"public\".\"comprobante_archivo\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"comprobante_archivo_id_comprobante_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"comprobante_archivo\"\nADD CONSTRAINT \"comprobante_archivo_id_comprobante_fkey\"\nFOREIGN KEY (\"id_comprobante\")\nREFERENCES \"public\".\"comprobante\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"comprobante_archivo_id_comprobante_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "comprobante_archivo_id_comprobante_fkey",
+          "public",
+          "\"public\".\"comprobante_archivo\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.conformidad_servicio.conformidad_servicio_id_documento_origen_fkey",
+    "label": "Add foreign key \"conformidad_servicio_id_documento_origen_fkey\" on \"conformidad_servicio\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "conformidad_servicio_id_documento_origen_fkey",
+        "table": "conformidad_servicio"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"conformidad_servicio_id_documento_origen_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "conformidad_servicio_id_documento_origen_fkey",
+          "public",
+          "\"public\".\"conformidad_servicio\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"conformidad_servicio_id_documento_origen_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"conformidad_servicio\"\nADD CONSTRAINT \"conformidad_servicio_id_documento_origen_fkey\"\nFOREIGN KEY (\"id_documento_origen\")\nREFERENCES \"public\".\"documentosOrigen\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"conformidad_servicio_id_documento_origen_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "conformidad_servicio_id_documento_origen_fkey",
+          "public",
+          "\"public\".\"conformidad_servicio\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.comprobante.unico_vigente",
+    "label": "Un comprobante vigente por proveedor, tipo, serie y numero (RN-17)",
+    "summary": "Unico parcial: no se repite un comprobante vigente; uno anulado libera su numero",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "comprobante_unico_vigente"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "crear el indice unico parcial",
+        "sql": "CREATE UNIQUE INDEX IF NOT EXISTS \"comprobante_unico_vigente\" ON \"public\".\"comprobante\" (COALESCE(\"id_proveedor\", 0), \"tipo\", \"serie\", \"numero\") WHERE \"estado\" = 'VIGENTE'",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "el indice existe",
+        "sql": "SELECT EXISTS (SELECT 1 FROM pg_indexes WHERE schemaname = 'public' AND indexname = 'comprobante_unico_vigente') AS \"result\"",
+        "params": []
+      }
+    ]
+  },
+  {
+    "id": "data.comprobante.guias",
+    "label": "Copiar las guias de remision de las recepciones de compra",
+    "summary": "Copiar las guias de remision de las recepciones de compra",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "comprobante"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "Copiar las guias de remision de las recepciones de compra",
+        "sql": "INSERT INTO \"public\".\"comprobante\" (\"id_documento_origen\", \"id_almacen_documento\", \"id_proveedor\", \"tipo\", \"serie\", \"numero\", \"fecha_emision\", \"anio\", \"estado\", \"registrado_por\")\n   SELECT o.\"id\", d.\"id\", o.\"id_anexo\", 'GUIA_REMISION', CASE WHEN position('-' in trim(d.\"guia_remision\")) > 0 THEN left(split_part(trim(d.\"guia_remision\"), '-', 1), 20) ELSE '' END, left(CASE WHEN position('-' in trim(d.\"guia_remision\")) > 0 THEN substr(trim(d.\"guia_remision\"), position('-' in trim(d.\"guia_remision\")) + 1) ELSE trim(d.\"guia_remision\") END, 30), d.\"fecha\", EXTRACT(YEAR FROM d.\"fecha\")::int, 'VIGENTE', 'MIGRACION'\n     FROM \"public\".\"almacen_documento\" d JOIN \"public\".\"documentosOrigen\" o ON o.\"id\" = d.\"id_orden_compra\"\n    WHERE d.\"naturaleza\" = 'INGRESO' AND d.\"motivo\" = 'COMPRA' AND d.\"estado\" = 'REGISTRADO' AND trim(COALESCE(d.\"guia_remision\", '')) <> ''\n    ORDER BY d.\"id\"\n   ON CONFLICT DO NOTHING",
+        "params": []
+      }
+    ],
+    "postcheck": []
+  },
+  {
+    "id": "data.comprobante.facturas_ingresos",
+    "label": "Copiar las facturas anotadas en los ingresos de compra",
+    "summary": "Copiar las facturas anotadas en los ingresos de compra",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "comprobante"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "Copiar las facturas anotadas en los ingresos de compra",
+        "sql": "INSERT INTO \"public\".\"comprobante\" (\"id_documento_origen\", \"id_almacen_documento\", \"id_proveedor\", \"tipo\", \"serie\", \"numero\", \"fecha_emision\", \"anio\", \"estado\", \"registrado_por\")\n   SELECT o.\"id\", d.\"id\", o.\"id_anexo\", 'FACTURA', CASE WHEN position('-' in trim(d.\"factura_numero\")) > 0 THEN left(split_part(trim(d.\"factura_numero\"), '-', 1), 20) ELSE '' END, left(CASE WHEN position('-' in trim(d.\"factura_numero\")) > 0 THEN substr(trim(d.\"factura_numero\"), position('-' in trim(d.\"factura_numero\")) + 1) ELSE trim(d.\"factura_numero\") END, 30), COALESCE(d.\"factura_fecha\", d.\"fecha\"), EXTRACT(YEAR FROM COALESCE(d.\"factura_fecha\", d.\"fecha\"))::int, 'VIGENTE', 'MIGRACION'\n     FROM \"public\".\"almacen_documento\" d JOIN \"public\".\"documentosOrigen\" o ON o.\"id\" = d.\"id_orden_compra\"\n    WHERE d.\"naturaleza\" = 'INGRESO' AND d.\"motivo\" = 'COMPRA' AND d.\"estado\" = 'REGISTRADO' AND trim(COALESCE(d.\"factura_numero\", '')) <> ''\n    ORDER BY d.\"id\"\n   ON CONFLICT DO NOTHING",
+        "params": []
+      }
+    ],
+    "postcheck": []
+  },
+  {
+    "id": "data.comprobante.facturas_cuotas",
+    "label": "Copiar las facturas anotadas en las cuotas de valorizacion",
+    "summary": "Copiar las facturas anotadas en las cuotas de valorizacion",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "comprobante"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "Copiar las facturas anotadas en las cuotas de valorizacion",
+        "sql": "INSERT INTO \"public\".\"comprobante\" (\"id_documento_origen\", \"id_valorizacion\", \"id_proveedor\", \"tipo\", \"serie\", \"numero\", \"fecha_emision\", \"anio\", \"estado\", \"registrado_por\")\n   SELECT o.\"id\", v.\"id\", o.\"id_anexo\", 'FACTURA', CASE WHEN position('-' in trim(v.\"factura_numero\")) > 0 THEN left(split_part(trim(v.\"factura_numero\"), '-', 1), 20) ELSE '' END, left(CASE WHEN position('-' in trim(v.\"factura_numero\")) > 0 THEN substr(trim(v.\"factura_numero\"), position('-' in trim(v.\"factura_numero\")) + 1) ELSE trim(v.\"factura_numero\") END, 30), COALESCE(v.\"factura_fecha\", v.\"fecha_corte\", v.\"created_at\"::date),\n          EXTRACT(YEAR FROM COALESCE(v.\"factura_fecha\", v.\"fecha_corte\", v.\"created_at\"::date))::int, 'VIGENTE', 'MIGRACION'\n     FROM \"public\".\"valorizacion\" v\n     JOIN \"public\".\"contrato_valorizacion\" c ON c.\"id\" = v.\"id_contrato\"\n     JOIN \"public\".\"documentosOrigen\" o ON o.\"id\" = c.\"id_documento_origen\"\n    WHERE v.\"estado\" = 'APROBADA' AND trim(COALESCE(v.\"factura_numero\", '')) <> ''\n    ORDER BY v.\"id\"\n   ON CONFLICT DO NOTHING",
+        "params": []
+      }
+    ],
+    "postcheck": []
+  },
+  {
+    "id": "data.modulo.comprobantes",
+    "label": "Modulo «Comprobantes» (50.º): sin permisos por defecto, solo el Administrador",
+    "summary": "Inserta documentos.comprobantes en la tabla modulo (T-D9)",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "modulo"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "Modulo documentos.comprobantes",
+        "sql": "INSERT INTO \"public\".\"modulo\" (\"clave\", \"nombre\", \"grupo\", \"ruta\", \"orden\", \"admite_aprobar\", \"admite_anular\")\n            VALUES ('documentos.comprobantes', 'Comprobantes', 'Documentos', '/documentos/comprobantes', 49, false, false)\n            ON CONFLICT (\"clave\") DO NOTHING",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "el modulo existe",
+        "sql": "SELECT EXISTS (SELECT 1 FROM \"public\".\"modulo\" WHERE \"clave\" = 'documentos.comprobantes') AS \"result\"",
+        "params": []
+      }
+    ]
+  },
+  {
+    "id": "data.modulo.aprobar.recepciones",
+    "label": "Recepciones admite «Aprobar»: Gerencia autoriza recibir una compra sin guia (RN-69)",
+    "summary": "admite_aprobar = true en almacen.recepciones; ningun rol lo recibe por defecto",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "modulo"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "almacen.recepciones admite aprobar",
+        "sql": "UPDATE \"public\".\"modulo\" SET \"admite_aprobar\" = true WHERE \"clave\" = 'almacen.recepciones'",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "el modulo admite aprobar",
+        "sql": "SELECT EXISTS (SELECT 1 FROM \"public\".\"modulo\" WHERE \"clave\" = 'almacen.recepciones' AND \"admite_aprobar\") AS \"result\"",
+        "params": []
+      }
+    ]
+  }
+]

@@ -51,8 +51,9 @@ describe('Gerencia: caja chica por obra (e2e)', () => {
       await db.query(`insert into "documentosOrigen" (id_centro_costo, clase_documento, estado, monto, moneda_simbolo, fecha_emision) values ($1, 'CAJA_CHICA', 'REGISTRADO', 180, 'S/', now()) returning id`, [obraA])
     ).rows[0].id;
     rendAprobada = (
-      await db.query(`insert into caja_rendicion (numero, id_fondo, desde, hasta, estado, total, id_documento_origen) values ('E2E-GCC-1', $1, '2026-11-01', '2026-11-30', 'APROBADA', 180, $2) returning id`, [fondo, docCch])
+      await db.query(`insert into caja_rendicion (numero, id_fondo, desde, hasta, estado, total) values ('E2E-GCC-1', $1, '2026-11-01', '2026-11-30', 'APROBADA', 180) returning id`, [fondo])
     ).rows[0].id;
+    await db.query(`insert into caja_rendicion_documento (id_rendicion, id_documento_origen, numero_documento, monto) values ($1, $2, 'E2E-CCH', 180)`, [rendAprobada, docCch]);
     rendBorrador = (await db.query(`insert into caja_rendicion (numero, id_fondo, desde, hasta, estado, total) values ('E2E-GCC-2', $1, '2026-11-01', '2026-11-30', 'BORRADOR', 70) returning id`, [fondo])).rows[0].id;
     await gasto(rendAprobada, obraA, 100);
     await gasto(rendAprobada, obraB, 80);

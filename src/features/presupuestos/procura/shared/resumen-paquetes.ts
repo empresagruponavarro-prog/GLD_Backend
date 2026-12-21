@@ -1,5 +1,5 @@
 import { IGV_PCT } from '../../../tesoreria/shared/tributos.js';
-import { estadoPaquete, type CotizacionEstado, type EstadoPaquete } from './estado-paquete.js';
+import { estadoPaquete, type CotizacionEstado, type EstadoPaquete, type ProgresoEnvios } from './estado-paquete.js';
 import type { Modalidad } from './paquetes.js';
 
 /**
@@ -18,6 +18,8 @@ export interface PaqueteEntrada {
   idPropuesta: number | null;
   /** Plan 18: tiene una orden interna propuesta. */
   ordenInternaPendiente?: boolean;
+  /** Plan 20: avance de los envíos de la obra, para un paquete con modalidad `ENVIOS`. */
+  envios?: ProgresoEnvios;
   cotizaciones: readonly CotizacionEstado[];
 }
 
@@ -82,6 +84,8 @@ export interface FilaResumen extends Montos {
   /** Adjudicado − Meta (negativo = por debajo del Meta). */
   diferencia: number | null;
   items_adjudicados: number;
+  /** Solo en un paquete «Por envíos»: «En envíos (1 de 3)». */
+  envios: ProgresoEnvios | null;
 }
 
 export interface Resumen {
@@ -108,7 +112,9 @@ function montos(items: readonly ItemEntrada[]): Montos {
   return { items: items.filter((i) => i.cantidad > 0).length, meta_sin_igv: soles(meta), meta_con_igv: conIgv(meta) };
 }
 
-function etapaDe(estado: EstadoPaquete): EtapaPaquete {
+function etapaDe(estado: EstadoPaquete, modalidad: Modalidad): EtapaPaquete {
+  // Un paquete «Por envíos» no se cotiza: queda fuera del tablero de cotización aunque ya figure como Adjudicado.
+  if (modalidad === 'ENVIOS') return 'NO_COTIZA';
   if (estado === 'NO_COTIZA' || estado === 'SIN_COTIZAR' || estado === 'ADJUDICADO') return estado;
   return 'EN_COTIZACION';
 }
@@ -169,7 +175,7 @@ export function armarResumen(paquetes: readonly PaqueteEntrada[], items: readonl
       const m = montos(suyos);
       const ganados = suyos.filter((i) => i.cantidad > 0 && i.adjudicado !== null);
       const adjudicado = ganados.length === 0 ? null : sumar(suyos, (i) => i.adjudicado ?? i.totalMeta);
-      const estado = estadoPaquete({ modalidad: p.modalidad, items: suyos, cotizaciones: p.cotizaciones, idPropuesta: p.idPropuesta, ordenInternaPendiente: p.ordenInternaPendiente });
+      const estado = estadoPaquete({ modalidad: p.modalidad, items: suyos, cotizaciones: p.cotizaciones, idPropuesta: p.idPropuesta, ordenInternaPendiente: p.ordenInternaPendiente, envios: p.envios });
       return {
         ...m,
         id: p.id,
@@ -181,10 +187,11 @@ export function armarResumen(paquetes: readonly PaqueteEntrada[], items: readonl
         cotizaciones: p.cotizaciones.length,
         id_propuesta: p.idPropuesta,
         estado,
-        etapa: etapaDe(estado),
+        etapa: etapaDe(estado, p.modalidad),
         adjudicado: adjudicado === null ? null : soles(adjudicado),
         diferencia: adjudicado === null ? null : soles(adjudicado - centimos(m.meta_sin_igv)),
         items_adjudicados: ganados.length,
+        envios: p.modalidad === 'ENVIOS' ? (p.envios ?? { total: 0, atendidos: 0 }) : null,
       };
     });
 

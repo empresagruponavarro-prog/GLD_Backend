@@ -1,7 +1,9 @@
 import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import type { AuthUser } from '../../../platform/auth/jwt/auth-user.js';
 import { pageParams, toPaginated, type Paginated } from '../../../platform/db/pagination.js';
 import { DB, type Database } from '../../../prisma/prisma.module.js';
 import { AlmacenSql, B, I, IN, T, TN, sqlTag, type Tx } from '../../almacen/shared/almacen-sql.js';
+import { insertarFondoCajaChica } from '../../caja-chica/shared/crear-fondo.js';
 import { exigirMontosEditables, exigirSinValorizaciones } from '../../valorizaciones/shared/guardas.js';
 import { impedimentosDePagoYAlmacen, marcarDocumentoAnulado } from '../shared/anular-documento.js';
 import { InventarioLedger } from '../../almacen/shared/inventario-ledger.js';
@@ -115,10 +117,15 @@ export class AdministracionHandler {
       precio: T,
       monto: T,
       id_requerimiento_detalle: IN,
+      especificaciones: TN,
     })`
       SELECT l.id, l."ProductoCodigo"::text AS codigo, p.descripcion::text AS descripcion, l."TipoProducto"::text AS tipo_producto,
              COALESCE(l."Cantidad", 0)::text AS cantidad, COALESCE(l."Precio", 0)::text AS precio, COALESCE(l.monto, 0)::text AS monto,
-             l.id_requerimiento_detalle
+             l.id_requerimiento_detalle,
+             -- Plan 19 (RN-11): las especificaciones de la cotización con la que se generó la orden.
+             (SELECT x.especificaciones FROM "documentosOrigen" o
+                JOIN cotizacion_detalle x ON x.id_cotizacion = o.id_cotizacion AND x.id_requerimiento_detalle = l.id_requerimiento_detalle
+               WHERE o.id = l.id_orden_compra) AS especificaciones
         FROM "ordenCompraDetalle" l LEFT JOIN producto p ON p.id = l.id_producto
        WHERE l.id_orden_compra = ${id}::int ORDER BY l.id`;
 
@@ -272,13 +279,22 @@ export class AdministracionHandler {
   // -------------------------------------------------------------- escritura
 
   /** Gasto financiero, pago de servicios, otros, planillas o caja chica sin pasar por FUR (sin lineas). */
-  async crearDirecto(dto: CreateDocumentoDirectoDto): Promise<DocumentoDetalle> {
+  async crearDirecto(dto: CreateDocumentoDirectoDto, user?: AuthUser): Promise<DocumentoDetalle> {
     const id = await this.db.transaction(async (tx) => {
       await this.validarReferencias(tx, dto.id_anexo, dto.id_centro_costo, dto.id_fase, dto.id_area);
       if (dto.id_ppto_paquete) {
         if (!dto.id_centro_costo) throw new BadRequestException({ codigo: 'PAQUETE_INVALIDO', message: 'Para imputar a un paquete indique el centro de costos' });
         await exigirPaqueteDelCc(this.sql, dto.id_ppto_paquete, dto.id_centro_costo, tx);
       }
+      const esCajaChica = dto.clase_documento === 'CAJA_CHICA';
+      let idEmpresa: number | null = null;
+      if (esCajaChica && dto.id_centro_costo) {
+        const [cc] = await sqlTag(this.sql).rows<{ id_empresa: number | null }>({ id_empresa: IN }, tx)`
+          SELECT id_empresa FROM "CentroCostos" WHERE id = ${dto.id_centro_costo}::int`;
+        idEmpresa = cc?.id_empresa ?? null;
+      }
+      const monedaId = dto.moneda_id ?? 'PEN';
+      const monedaSimbolo = dto.moneda_simbolo ?? (dto.moneda_id && dto.moneda_id !== 'PEN' ? null : 'S/');
       const doc = await insertarDocumentoOrigen(this.sql, this.ledger, tx, {
         clase: dto.clase_documento as never,
         tipoOc: null,
@@ -289,8 +305,8 @@ export class AdministracionHandler {
         idCategoria: null,
         fechaEmision: dto.fecha_emision,
         formaPago: dto.forma_pago ?? null,
-        monedaId: dto.moneda_id ?? 'PEN',
-        monedaSimbolo: dto.moneda_simbolo ?? (dto.moneda_id && dto.moneda_id !== 'PEN' ? null : 'S/'),
+        monedaId,
+        monedaSimbolo,
         monto: Number(dto.monto),
         afectoIgv: dto.afecto_igv ?? true,
         diasCredito: dto.dias_credito ?? null,
@@ -299,6 +315,7 @@ export class AdministracionHandler {
         idRequerimiento: null,
         idCotizacion: null,
         idPaquete: dto.id_ppto_paquete ?? null,
+        idEmpresa,
         detraccionPorcentaje: dto.detraccion_porcentaje,
         retencionManual: dto.retencion_monto,
         renta4ta: dto.renta_4ta,
@@ -307,6 +324,16 @@ export class AdministracionHandler {
         dsctoOtros: dto.dscto_otros,
         lineas: [],
       });
+      if (esCajaChica) {
+        const montoFondo = await totalEnSoles(this.sql, tx, doc.total, monedaId, monedaSimbolo, dto.fecha_emision);
+        await insertarFondoCajaChica(this.sql, tx, {
+          idTrabajador: dto.id_anexo,
+          monto: montoFondo,
+          fecha: dto.fecha_emision,
+          idEmpresa,
+          registradoPor: user?.usuario ?? 'SISTEMA',
+        });
+      }
       return doc.id;
     });
     return this.getById(id);

@@ -79,6 +79,20 @@ describe('Valorizaciones de contratistas (e2e)', () => {
   };
 
   const detalle = async () => (await api().get(`/valorizaciones/contratos/${idContrato}`).expect(200)).body;
+  const resumen = async (query = '') => (await api().get(`/valorizaciones/contratos/${idContrato}/resumen${query}`).expect(200)).body;
+
+  /** El cuadro de montos cuadra al céntimo con la cuenta corriente y con sus propias filas (plan 19, CF-05). */
+  const comprobarResumen = async () => {
+    const d = await detalle();
+    const r = await resumen();
+    expect(r.saldo).toBe(d.cuenta_corriente.saldo);
+    expect(r.garantia_retenida).toBe(d.cuenta_corriente.garantia_retenida);
+    const porCuota = r.cuotas.reduce((a: number, c: { saldo: string }) => a + num(c.saldo), 0);
+    expect(porCuota - num(r.pagos_a_cuenta)).toBeCloseTo(num(r.saldo), 2);
+    expect(num(r.a_favor) - num(r.pagado.total) - num(r.detraccion_por_depositar)).toBeCloseTo(num(r.saldo), 2);
+    return r;
+  };
+
   const avances = (a: number, b: number) => [
     { id_orden_detalle: lineaA, avance_pct: a },
     { id_orden_detalle: lineaB, avance_pct: b },
@@ -276,6 +290,22 @@ describe('Valorizaciones de contratistas (e2e)', () => {
     expect(libre.find((m: { id_almacen_detalle: number }) => m.id_almacen_detalle === det).saldo).toBe('10');
   });
 
+  it('el resumen lista la PECOSA entregada al contratista hasta que se descuenta; no la descuenta solo (plan 19)', async () => {
+    const det = (await db.query(`select l.id from almacen_documento_detalle l join almacen_documento d on d.id = l.id_documento where d.numero = 'E2E-VAL-S1'`)).rows[0].id as number;
+    expect((await resumen()).pecosas_pendientes).toEqual([]); // sin «entregado a» no se le puede atribuir
+    await db.query(`update almacen_documento set id_entregado_a = $1 where numero = 'E2E-VAL-S1'`, [proveedor]);
+    const antes = await comprobarResumen();
+    expect(antes.pecosas_pendientes).toMatchObject([{ id_almacen_detalle: det, documento: 'E2E-VAL-S1', cantidad: '10', costo_unitario: '25.00', monto: '250.00' }]);
+    expect(antes.por_aplicar).toEqual({ materiales: '0.00', otros: '100.00' });
+
+    const d = (await api().post(`/valorizaciones/contratos/${idContrato}/deductivos`).send({ motivo: 'MATERIAL', fecha: hoy, descripcion: 'PECOSA por descontar', id_almacen_detalle: det, cantidad: 10 }).expect(201)).body;
+    const despues = await resumen();
+    expect(despues.pecosas_pendientes).toEqual([]);
+    expect(despues.por_aplicar.materiales).toBe('250.00');
+    expect(despues.materiales).toBe('0.00'); // todavía no lo descontó ninguna valorización
+    await api().post(`/valorizaciones/deductivos/${d.id}/anular`).send({ motivo: 'Prueba' }).expect(200);
+  });
+
   it('primera valorización: avance manual, deductivo descontado y borrador editable', async () => {
     const b = (await api().post(`/valorizaciones/contratos/${idContrato}/cuotas`).send({ fecha_corte: hoy, lineas: avances(60, 30) }).expect(201)).body;
     expect(b.estado).toBe('BORRADOR');
@@ -407,6 +437,38 @@ describe('Valorizaciones de contratistas (e2e)', () => {
     const despues = (await api().get('/valorizaciones/garantias').expect(200)).body;
     expect(despues.find((x: { id_contrato: number }) => x.id_contrato === idContrato)).toBeUndefined();
     await api().post(`/valorizaciones/administracion/contratos/${idContrato}/devolver-garantia`).send({ motivo: 'Otra vez' }).expect(409);
+  });
+
+  it('el resumen cuadra con la cuenta corriente, al final y al cierre de la primera valorización (plan 19)', async () => {
+    const r = await comprobarResumen();
+    expect(r).toMatchObject({ contratado: '11800.00', acumulado: '11800.00', por_valorizar: '0.00', adelanto: '1770.00', amortizacion: '1770.00', garantia_retenida: '0.00', otros_deductivos: '100.00', adicionales: [] });
+    expect(r.cuotas.map((c: { etiqueta: string }) => c.etiqueta)).toEqual(['Adelanto', 'Valorización 1', 'Valorización 2', 'Valorización 3', 'Devolución de la garantía']);
+    expect(num(r.pagado.contratista)).toBeGreaterThan(0);
+
+    const primera = r.cuotas[1];
+    const corte = await resumen(`?hasta=${primera.id}`);
+    expect(corte.corte).toEqual({ id: primera.id, etiqueta: 'Valorización 1' });
+    expect(corte.cuotas).toHaveLength(2);
+    expect(corte.acumulado).toBe(primera.valorizado);
+    expect(corte.saldo).toBe(primera.saldo);
+    await api().get(`/valorizaciones/contratos/${idContrato}/resumen?hasta=99999999`).expect(404);
+    await api().get('/valorizaciones/contratos/99999999/resumen').expect(404);
+  });
+
+  it('las otras OS del mismo contratista, obra y paquete salen como adicionales (plan 19, RN-14)', async () => {
+    const ppto = (await db.query(`insert into "ppto_Principal" ("IdPresupuesto", id_centro_costo, "TipoPpto", estado_ppto) values ('E2E-VAL-PPTO', $1, 'Principal', 'APROBADO') returning id`, [cc])).rows[0].id as number;
+    const paquete = (await db.query(`insert into ppto_paquete (id_presupuesto, codigo, nombre) values ($1, 'PQ-01', 'E2E-VAL PAQUETE') returning id`, [ppto])).rows[0].id as number;
+    try {
+      const adicional = await crearOs();
+      await db.query(`update "documentosOrigen" set id_ppto_paquete = $1 where id = any($2)`, [paquete, [idOs, adicional]]);
+      const r = await resumen();
+      expect(r.adicionales).toMatchObject([{ id_documento: adicional, id_contrato: null, contratado: '11800.00', acumulado: '0.00', saldo: null, misma_moneda: true }]);
+      expect(r.combinado).toEqual({ contratado: '23600.00', acumulado: '11800.00', saldo: r.saldo });
+    } finally {
+      await db.query(`update "documentosOrigen" set id_ppto_paquete = null where id_ppto_paquete = $1`, [paquete]);
+      await db.query('delete from ppto_paquete where id = $1', [paquete]);
+      await db.query('delete from "ppto_Principal" where id = $1', [ppto]);
+    }
   });
 
   it('el listado y la consulta por cliente reflejan el contrato', async () => {

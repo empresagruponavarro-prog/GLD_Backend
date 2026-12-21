@@ -5,7 +5,7 @@ import type { Modalidad } from './paquetes.js';
  * Estado de un paquete y reglas de propuesta y confirmación (plan 13, §9.3 y RN-14 a RN-16). Puro: el estado no se guarda.
  */
 
-export const ESTADOS_PAQUETE = ['NO_COTIZA', 'SIN_COTIZAR', 'COTIZANDO', 'DESACTUALIZADO', 'POR_CONFIRMAR', 'PARCIAL', 'ADJUDICADO'] as const;
+export const ESTADOS_PAQUETE = ['NO_COTIZA', 'EN_ENVIOS', 'SIN_COTIZAR', 'COTIZANDO', 'DESACTUALIZADO', 'POR_CONFIRMAR', 'PARCIAL', 'ADJUDICADO'] as const;
 
 export type EstadoPaquete = (typeof ESTADOS_PAQUETE)[number];
 
@@ -20,6 +20,13 @@ export interface CotizacionEstado {
   desactualizada: boolean;
 }
 
+/** Envíos de la empresa de la obra (plan 20, RN-43): los anulados y los del cliente no cuentan. */
+export interface ProgresoEnvios {
+  total: number;
+  /** Despachados o cerrados. */
+  atendidos: number;
+}
+
 export interface PaqueteEstado {
   modalidad: Modalidad;
   items: readonly ItemEstado[];
@@ -27,17 +34,24 @@ export interface PaqueteEstado {
   idPropuesta: number | null;
   /** Plan 18 (RN-16): tiene una orden interna propuesta y pendiente del jefe de procura. */
   ordenInternaPendiente?: boolean;
+  /** Solo con modalidad `ENVIOS`. */
+  envios?: ProgresoEnvios;
 }
 
 const conCantidad = <T extends ItemEstado>(items: readonly T[]): T[] => items.filter((i) => i.cantidad > 0);
 
-/** Precedencia: no cotiza > adjudicado > desactualizado > por confirmar > parcial > cotizando > sin cotizar. */
+/** Precedencia: en envíos > no cotiza > adjudicado > desactualizado > por confirmar > parcial > cotizando > sin cotizar. */
 export function estadoPaquete(p: PaqueteEstado): EstadoPaquete {
   if (p.modalidad === 'PERSONAL_PROPIO') {
     // Plan 18: el personal propio se «adjudica» con una orden interna, que el jefe de procura confirma.
     const propios = conCantidad(p.items);
     if (propios.length > 0 && propios.every((i) => i.cubierto)) return 'ADJUDICADO';
     return p.ordenInternaPendiente ? 'POR_CONFIRMAR' : 'NO_COTIZA';
+  }
+  if (p.modalidad === 'ENVIOS') {
+    // Plan 20 (RN-43): no se cotiza; pasa a Adjudicado cuando todos los envíos de la empresa están despachados o cerrados.
+    const e = p.envios ?? { total: 0, atendidos: 0 };
+    return e.total > 0 && e.atendidos >= e.total ? 'ADJUDICADO' : 'EN_ENVIOS';
   }
   if (p.modalidad !== 'COTIZA') return 'NO_COTIZA';
   const items = conCantidad(p.items);

@@ -64,6 +64,7 @@ export class MetaItemDto {
   @ApiProperty({ description: 'El ítem tiene un precio Meta propio (false = vale lo mismo que el Base)' }) pu_meta_propio: boolean;
   @ApiProperty({ example: '4375.00' }) total_base: string;
   @ApiProperty({ example: '3937.50' }) total_meta: string;
+  @ApiPropertyOptional({ nullable: true, type: String, description: 'Categoría del producto o servicio del ítem' }) categoria: string | null;
 }
 
 export class MetaSubfaseNodoDto {

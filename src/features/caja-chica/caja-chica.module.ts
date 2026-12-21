@@ -1,6 +1,10 @@
 import { Module } from '@nestjs/common';
 import { PrismaModule } from '../../prisma/prisma.module.js';
 import { AlmacenModule } from '../almacen/almacen.module.js';
+import { PlatformAuthModule } from '../../platform/auth/platform-auth.module.js';
+import { FondoFijoController } from './fondo-fijo/fondo-fijo.controller.js';
+import { FondoFijoHandler } from './fondo-fijo/fondo-fijo.handler.js';
+import { AccesoCajaService } from './shared/acceso-caja.service.js';
 import { FondosController } from './fondos/fondos.controller.js';
 import { FondosHandler } from './fondos/fondos.handler.js';
 import { GastosController } from './gastos/gastos.controller.js';
@@ -14,8 +18,8 @@ import { RendicionesHandler } from './rendiciones/rendiciones.handler.js';
  * Es autónoma: sus tablas (`caja_*`) no tienen llaves hacia el resto, así que quitar este módulo no afecta a nada más.
  */
 @Module({
-  imports: [PrismaModule, AlmacenModule],
-  controllers: [FondosController, GastosController, RendicionesController],
-  providers: [FondosHandler, GastosHandler, RendicionesHandler, SincronizarPagosService],
+  imports: [PrismaModule, AlmacenModule, PlatformAuthModule],
+  controllers: [FondosController, GastosController, RendicionesController, FondoFijoController],
+  providers: [FondosHandler, GastosHandler, RendicionesHandler, FondoFijoHandler, SincronizarPagosService, AccesoCajaService],
 })
 export class CajaChicaModule {}

@@ -65,6 +65,17 @@ describe('tablero de resultados', () => {
     expect(t.por_cliente).toHaveLength(1);
   });
 
+  it('filtra y agrupa por tipo de obra; las obras sin tipo van a «SIN TIPO»', () => {
+    const obras = [obra(1, { id_tipo_obra: 1, tipo_obra: 'OBRA' }), obra(2, { id_tipo_obra: 2, tipo_obra: 'REFORZAMIENTO' }), obra(3)];
+    const todo = armarTablero(obras);
+    expect(todo.tipos_obra).toEqual([{ id: 1, nombre: 'OBRA' }, { id: 2, nombre: 'REFORZAMIENTO' }]);
+    expect(todo.por_tipo_obra.map((t) => [t.tipo_obra, t.obras])).toEqual([['OBRA', 1], ['REFORZAMIENTO', 1], ['SIN TIPO', 1]]);
+
+    const filtrado = armarTablero(obras, { id_tipo_obra: 2 });
+    expect(filtrado.obras.map((o) => o.id_centro_costo)).toEqual([2]);
+    expect(filtrado.tipos_obra).toHaveLength(2);
+  });
+
   it('el rango deja las obras que estuvieron en ejecución en él', () => {
     expect(enElRango({ fecha_inicio: '2026-03-01', fecha_fin_real: '2026-05-31' }, '2026-04-01', '2026-04-30')).toBe(true);
     expect(enElRango({ fecha_inicio: '2026-03-01', fecha_fin_real: '2026-03-31' }, '2026-04-01', undefined)).toBe(false);

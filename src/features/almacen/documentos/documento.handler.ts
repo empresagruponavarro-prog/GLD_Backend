@@ -1,7 +1,9 @@
 import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { pageParams, toPaginated, type Paginated } from '../../../platform/db/pagination.js';
 import { DB, type Database } from '../../../prisma/prisma.module.js';
-import { AlmacenSql, I, IN, T, TN, sqlTag, type Tx } from '../shared/almacen-sql.js';
+import { AlmacenSql, B, I, IN, T, TN, sqlTag, type Tx } from '../shared/almacen-sql.js';
+import { actualizarComprobante, crearComprobante, ultimoDeIngreso } from '../../documentos/comprobantes/comprobantes.core.js';
+import { separarNumero } from '../../documentos/comprobantes/comprobantes.reglas.js';
 import { exigirSalidaSinDeductivos } from '../../valorizaciones/shared/guardas.js';
 import { InventarioLedger, type MotivoMovimiento } from '../shared/inventario-ledger.js';
 import { centroTienePrincipalAprobado, validarSubfases } from '../../presupuestos/shared/subfase-presupuesto.js';
@@ -25,6 +27,14 @@ export interface VinculoOrdenCompra {
   guiaRemision?: string;
   facturaNumero?: string;
   facturaFecha?: string;
+  /** Usuario que recibe: queda como quien registró la guía y la factura. */
+  registradoPor?: string;
+}
+
+/** Enlace opcional de una salida o un ingreso con un envío a obra (plan 20). `idsEnvioDetalle` va alineado con `dto.lineas`. */
+export interface VinculoEnvio {
+  idObraEnvio: number;
+  idsEnvioDetalle?: number[];
 }
 
 const SERIE: Record<Naturaleza, string> = { INGRESO: 'ING', SALIDA: 'SAL', TRANSFERENCIA: 'TRF' };
@@ -49,6 +59,7 @@ const CABECERA_SPEC = {
   guia_remision: TN,
   factura_numero: TN,
   factura_fecha: TN,
+  por_regularizar: B,
   id_proveedor: IN,
   proveedor: TN,
   id_centro_costo: IN,
@@ -90,9 +101,12 @@ export class DocumentoHandler {
     const cc = query.id_centro_costo ?? 0;
     const estado = query.estado ?? '';
 
+    const porReg = query.por_regularizar === 'true';
     const [count] = await q.rows<{ total: number }>({ total: I })`
       SELECT count(*)::int AS total FROM almacen_documento d
+        LEFT JOIN "documentosOrigen" oc ON oc.id = d.id_orden_compra
        WHERE d.naturaleza = ${naturaleza}
+         AND (${porReg}::boolean = false OR (d.naturaleza::text = 'INGRESO' AND d.motivo::text = 'COMPRA' AND d.estado::text = 'REGISTRADO' AND oc.recepcion_sin_guia_en IS NOT NULL AND COALESCE(trim(d.guia_remision), '') = ''))
          AND d.fecha >= ${desde}::date AND d.fecha <= ${hasta}::date
          AND (${idAlm}::int = 0 OR d.id_almacen = ${idAlm}::int OR d.id_almacen_destino = ${idAlm}::int)
          AND (${motivo}::text = '' OR d.motivo = ${motivo}::text)
@@ -112,7 +126,7 @@ export class DocumentoHandler {
              d.id_entregado_a, ea."Anexo"::text AS entregado_a,
              d.motivo_trabajo, d.observaciones, d.estado::text AS estado, d.id_documento_anula,
              d.id_orden_compra, COALESCE(NULLIF(oc.numero_documento, ''), NULLIF(oc.numero_oc, ''))::text AS numero_oc,
-             d.created_at::text AS created_at,
+             d.created_at::text AS created_at, (d.naturaleza::text = 'INGRESO' AND d.motivo::text = 'COMPRA' AND d.estado::text = 'REGISTRADO' AND oc.recepcion_sin_guia_en IS NOT NULL AND COALESCE(trim(d.guia_remision), '') = '') AS por_regularizar,
              (SELECT count(*)::int FROM almacen_documento_detalle x WHERE x.id_documento = d.id) AS total_lineas
         FROM almacen_documento d
         JOIN almacen a ON a.id = d.id_almacen
@@ -130,6 +144,7 @@ export class DocumentoHandler {
          AND (${prov}::int = 0 OR d.id_proveedor = ${prov}::int)
          AND (${cc}::int = 0 OR d.id_centro_costo = ${cc}::int)
          AND (${estado}::text = '' OR d.estado = ${estado}::text)
+         AND (${porReg}::boolean = false OR (d.naturaleza::text = 'INGRESO' AND d.motivo::text = 'COMPRA' AND d.estado::text = 'REGISTRADO' AND oc.recepcion_sin_guia_en IS NOT NULL AND COALESCE(trim(d.guia_remision), '') = ''))
        ORDER BY d.fecha DESC, d.id DESC
        LIMIT ${pageSize}::int OFFSET ${offset}::int`;
 
@@ -156,7 +171,7 @@ export class DocumentoHandler {
              d.id_entregado_a, ea."Anexo"::text AS entregado_a,
              d.motivo_trabajo, d.observaciones, d.estado::text AS estado, d.id_documento_anula,
              d.id_orden_compra, COALESCE(NULLIF(oc.numero_documento, ''), NULLIF(oc.numero_oc, ''))::text AS numero_oc,
-             d.created_at::text AS created_at,
+             d.created_at::text AS created_at, (d.naturaleza::text = 'INGRESO' AND d.motivo::text = 'COMPRA' AND d.estado::text = 'REGISTRADO' AND oc.recepcion_sin_guia_en IS NOT NULL AND COALESCE(trim(d.guia_remision), '') = '') AS por_regularizar,
              (SELECT count(*)::int FROM almacen_documento_detalle x WHERE x.id_documento = d.id) AS total_lineas
         FROM almacen_documento d
         JOIN almacen a ON a.id = d.id_almacen
@@ -210,30 +225,61 @@ export class DocumentoHandler {
    * Valida, inserta y aplica un documento dentro de una transaccion ya abierta (la usan las recepciones
    * de compra, que ademas bloquean la OC). Devuelve el id del documento creado.
    */
-  async registrarEnTx(tx: Tx, naturaleza: Naturaleza, dto: CreateDocumentoDto, vinculo?: VinculoOrdenCompra): Promise<number> {
+  async registrarEnTx(tx: Tx, naturaleza: Naturaleza, dto: CreateDocumentoDto, vinculo?: VinculoOrdenCompra, envio?: VinculoEnvio): Promise<number> {
     this.validarEstructura(naturaleza, dto, vinculo !== undefined);
     await this.validarReferencias(tx, naturaleza, dto);
-    return this.crearYAplicar(tx, naturaleza, dto, null, vinculo);
+    return this.crearYAplicar(tx, naturaleza, dto, null, vinculo, envio);
   }
 
   /**
    * Anota (o corrige) la factura de un ingreso de compra: la factura suele llegar días después de la mercadería (plan 17, Q 2).
    * Solo ingresos `COMPRA` vigentes; no mueve stock ni costos.
    */
-  async anotarFactura(id: number, dto: AnotarFacturaDto): Promise<DocumentoResponseDto> {
+  async anotarFactura(id: number, dto: AnotarFacturaDto, usuario?: string): Promise<DocumentoResponseDto> {
     await this.db.transaction(async (tx) => {
       const q = sqlTag(this.sql);
-      const [doc] = await q.rows<{ naturaleza: string; motivo: string; estado: string }>(
-        { naturaleza: T, motivo: T, estado: T },
+      const [doc] = await q.rows<{ naturaleza: string; motivo: string; estado: string; fecha: string; id_orden_compra: number | null }>(
+        { naturaleza: T, motivo: T, estado: T, fecha: T, id_orden_compra: IN },
         tx,
-      )`SELECT naturaleza::text AS naturaleza, motivo::text AS motivo, estado::text AS estado FROM almacen_documento WHERE id = ${id}::int FOR UPDATE`;
+      )`SELECT naturaleza::text AS naturaleza, motivo::text AS motivo, estado::text AS estado, fecha::text AS fecha, id_orden_compra
+          FROM almacen_documento WHERE id = ${id}::int FOR UPDATE`;
       if (!doc || doc.naturaleza !== 'INGRESO') throw new NotFoundException(`Ingreso ${id} no encontrado`);
       if (doc.motivo !== 'COMPRA') throw new ConflictException('Solo los ingresos por compra llevan factura del proveedor');
       if (doc.estado !== 'REGISTRADO') throw new ConflictException('El ingreso está anulado: no se puede anotar la factura');
-      await q.run(tx)`
-        UPDATE almacen_documento
-           SET factura_numero = ${dto.factura_numero.trim()}::text, factura_fecha = NULLIF(${dto.factura_fecha ?? ''}::text, '')::date
-         WHERE id = ${id}::int`;
+      if (doc.id_orden_compra === null) {
+        // Ingreso de compra sin orden (datos históricos): no hay a qué sustentar, se anota solo en el ingreso.
+        await q.run(tx)`
+          UPDATE almacen_documento
+             SET factura_numero = ${dto.factura_numero.trim()}::text, factura_fecha = NULLIF(${dto.factura_fecha ?? ''}::text, '')::date
+           WHERE id = ${id}::int`;
+        return;
+      }
+      // El comprobante es único (plan 20, RN-18): se corrige el de la factura vigente de este ingreso o se registra uno nuevo.
+      const { serie, numero } = separarNumero(dto.factura_numero);
+      const fecha = dto.factura_fecha ?? doc.fecha;
+      const vigente = await ultimoDeIngreso(this.sql, tx, id, 'FACTURA');
+      if (vigente) {
+        const [c] = await q.rows<{ importe: string | null; observaciones: string | null }>({ importe: TN, observaciones: TN }, tx)`
+          SELECT importe::text AS importe, observaciones FROM comprobante WHERE id = ${vigente}::int`;
+        await actualizarComprobante(this.sql, tx, vigente, {
+          tipo: 'FACTURA',
+          serie,
+          numero,
+          fechaEmision: fecha,
+          importe: c?.importe === null || c?.importe === undefined ? null : Number(c.importe),
+          observaciones: c?.observaciones ?? null,
+        });
+      } else {
+        await crearComprobante(this.sql, tx, {
+          idDocumentoOrigen: doc.id_orden_compra,
+          idAlmacenDocumento: id,
+          tipo: 'FACTURA',
+          serie,
+          numero,
+          fechaEmision: fecha,
+          registradoPor: usuario ?? 'SISTEMA',
+        });
+      }
     });
     return this.getById(id, 'INGRESO');
   }
@@ -349,16 +395,18 @@ export class DocumentoHandler {
       const [a] = await q.rows<{ id: number }>({ id: I }, tx)`SELECT id FROM almacen WHERE id = ${idAlm}::int AND estado = true`;
       if (!a) throw new BadRequestException(`Almacén ${idAlm} no existe o está inactivo`);
     }
-    const anexos: Array<[number | undefined, string, string]> = [
-      [dto.id_proveedor, 'Proveedor', 'id_proveedor'],
-      [dto.id_recibido_por, 'Trabajador', 'id_recibido_por'],
-      [dto.id_solicitado_por, 'Trabajador', 'id_solicitado_por'],
-      [dto.id_entregado_a, 'Trabajador', 'id_entregado_a'],
+    // Un material de consumo también se entrega a un contratista: de ahí sale la «PECOSA por descontar» de su contrato (plan 19, RN-20).
+    const entregadoA = naturaleza === 'SALIDA' && dto.motivo === 'CONSUMO' ? ['Trabajador', 'Proveedor'] : ['Trabajador'];
+    const anexos: Array<[number | undefined, string[], string]> = [
+      [dto.id_proveedor, ['Proveedor'], 'id_proveedor'],
+      [dto.id_recibido_por, ['Trabajador'], 'id_recibido_por'],
+      [dto.id_solicitado_por, ['Trabajador'], 'id_solicitado_por'],
+      [dto.id_entregado_a, entregadoA, 'id_entregado_a'],
     ];
-    for (const [idAnexo, tipo, campo] of anexos) {
+    for (const [idAnexo, tipos, campo] of anexos) {
       if (!idAnexo) continue;
-      const [a] = await q.rows<{ id: number }>({ id: I }, tx)`SELECT id FROM anexos WHERE id = ${idAnexo}::int AND "tipoAnexo" = ${tipo}`;
-      if (!a) throw new BadRequestException(`${campo} (${idAnexo}) no es un Anexo de tipo ${tipo}`);
+      const [a] = await q.rows<{ tipo: string }>({ tipo: T }, tx)`SELECT "tipoAnexo"::text AS tipo FROM anexos WHERE id = ${idAnexo}::int`;
+      if (!a || !tipos.includes(a.tipo)) throw new BadRequestException(`${campo} (${idAnexo}) no es un Anexo de tipo ${tipos.join(' o ')}`);
     }
     if (dto.id_centro_costo) {
       const [c] = await q.rows<{ id: number }>({ id: I }, tx)`SELECT id FROM "CentroCostos" WHERE id = ${dto.id_centro_costo}::int`;
@@ -391,12 +439,49 @@ export class DocumentoHandler {
   }
 
   /** Inserta cabecera + lineas y aplica el movimiento en el motor. Devuelve el id del documento. */
+  /**
+   * La guía y la factura de una recepción de compra se guardan en el registro único de comprobantes (plan 20, RN-18). Una guía o factura ya
+   * registrada en la MISMA orden (entregas parciales con la misma factura) se reutiliza; en otra orden es duplicado (409).
+   */
+  private async registrarComprobantesDeRecepcion(tx: Tx, idDocumento: number, fecha: string, v: VinculoOrdenCompra): Promise<void> {
+    const quien = v.registradoPor ?? 'SISTEMA';
+    const guia = v.guiaRemision?.trim();
+    if (guia) {
+      const { serie, numero } = separarNumero(guia);
+      await crearComprobante(
+        this.sql,
+        tx,
+        { idDocumentoOrigen: v.idOrdenCompra, idAlmacenDocumento: idDocumento, tipo: 'GUIA_REMISION', serie, numero, fechaEmision: fecha, registradoPor: quien },
+        { reutilizarDeLaMismaOrden: true },
+      );
+    }
+    const factura = v.facturaNumero?.trim();
+    if (factura) {
+      const { serie, numero } = separarNumero(factura);
+      await crearComprobante(
+        this.sql,
+        tx,
+        {
+          idDocumentoOrigen: v.idOrdenCompra,
+          idAlmacenDocumento: idDocumento,
+          tipo: 'FACTURA',
+          serie,
+          numero,
+          fechaEmision: v.facturaFecha ?? fecha,
+          registradoPor: quien,
+        },
+        { reutilizarDeLaMismaOrden: true },
+      );
+    }
+  }
+
   private async crearYAplicar(
     tx: Tx,
     naturaleza: Naturaleza,
     dto: CreateDocumentoDto,
     reversa: { anula: number; costoReversa: boolean } | null,
     vinculo?: VinculoOrdenCompra,
+    envio?: VinculoEnvio,
   ): Promise<number> {
     const q = sqlTag(this.sql);
     const numero = await this.ledger.siguienteNumero(tx, SERIE[naturaleza]);
@@ -404,7 +489,7 @@ export class DocumentoHandler {
       INSERT INTO almacen_documento
         (numero, naturaleza, motivo, fecha, id_almacen, id_almacen_destino, documento_referencia, id_proveedor,
          id_centro_costo, id_recibido_por, id_solicitado_por, id_entregado_a, motivo_trabajo, observaciones, id_documento_anula,
-         id_orden_compra, guia_remision, factura_numero, factura_fecha)
+         id_orden_compra, guia_remision, factura_numero, factura_fecha, id_obra_envio)
       VALUES
         (${numero}, ${naturaleza}, ${dto.motivo}, ${dto.fecha}::date, ${dto.id_almacen}::int,
          NULLIF(${dto.id_almacen_destino ?? 0}::int, 0), NULLIF(${dto.documento_referencia ?? ''}::text, ''),
@@ -413,8 +498,10 @@ export class DocumentoHandler {
          NULLIF(${dto.id_entregado_a ?? 0}::int, 0), NULLIF(${dto.motivo_trabajo ?? ''}::text, ''),
          NULLIF(${dto.observaciones ?? ''}::text, ''), NULLIF(${reversa?.anula ?? 0}::int, 0),
          NULLIF(${vinculo?.idOrdenCompra ?? 0}::int, 0), NULLIF(${vinculo?.guiaRemision?.trim() ?? ''}::text, ''),
-         NULLIF(${vinculo?.facturaNumero?.trim() ?? ''}::text, ''), NULLIF(${vinculo?.facturaFecha ?? ''}::text, '')::date)
+         NULLIF(${vinculo?.facturaNumero?.trim() ?? ''}::text, ''), NULLIF(${vinculo?.facturaFecha ?? ''}::text, '')::date,
+         NULLIF(${envio?.idObraEnvio ?? 0}::int, 0))
       RETURNING id`;
+    if (vinculo?.idOrdenCompra) await this.registrarComprobantesDeRecepcion(tx, doc.id, dto.fecha, vinculo);
 
     // Lineas en el orden del usuario; el movimiento se aplica ordenado por producto (orden de bloqueo estable).
     const detalles: Array<{ idDetalle: number; linea: CreateDocumentoDto['lineas'][number] }> = [];
@@ -422,11 +509,11 @@ export class DocumentoHandler {
       const idDetalleOc = vinculo?.idsDetalleOc?.[i] ?? 0;
       const [d] = await q.rows<{ id: number }>({ id: I }, tx)`
         INSERT INTO almacen_documento_detalle (id_documento, id_producto, cantidad, costo_unitario, observaciones, id_orden_compra_detalle,
-                                               id_ppto_detalle_categoria)
+                                               id_ppto_detalle_categoria, id_envio_detalle)
         VALUES (${doc.id}::int, ${linea.id_producto}::int, ${linea.cantidad}::numeric,
                 CASE WHEN ${linea.costo_unitario !== undefined}::boolean THEN ${linea.costo_unitario ?? '0'}::numeric ELSE NULL END,
                 NULLIF(${linea.observaciones ?? ''}::text, ''), NULLIF(${idDetalleOc}::int, 0),
-                NULLIF(${linea.id_ppto_detalle_categoria ?? 0}::int, 0))
+                NULLIF(${linea.id_ppto_detalle_categoria ?? 0}::int, 0), NULLIF(${envio?.idsEnvioDetalle?.[i] ?? 0}::int, 0))
         RETURNING id`;
       detalles.push({ idDetalle: d.id, linea });
     }

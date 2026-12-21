@@ -10,6 +10,6 @@ export class TableroHandler {
 
   async tablero(q: TableroQueryDto): Promise<Tablero> {
     const { obras } = await this.obras.listar();
-    return armarTablero(obras, { desde: q.desde, hasta: q.hasta, cliente: q.cliente });
+    return armarTablero(obras, { desde: q.desde, hasta: q.hasta, cliente: q.cliente, id_tipo_obra: q.id_tipo_obra });
   }
 }

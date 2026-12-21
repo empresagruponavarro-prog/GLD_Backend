@@ -1,4 +1,4 @@
-import { calcularTributos, diasDeCredito, esSoles, esViernes, netoProveedor, sumarDias } from './tributos.js';
+import { calcularTributos, diasDeCredito, errorDeFechaDePago, esSoles, esViernes, netoProveedor, pagoUrgente, sumarDias } from './tributos.js';
 
 const base = {
   clase: 'ORDEN_COMPRA',
@@ -101,5 +101,32 @@ describe('tributos / neto y fechas', () => {
     expect(esSoles('PEN', null)).toBe(true);
     expect(esSoles('30e2d31c', 'S/.')).toBe(true);
     expect(esSoles('USD', '$')).toBe(false);
+  });
+});
+
+describe('fecha de pago (plan 20, RN-03)', () => {
+  const martes = '2026-10-13';
+  const viernes = '2026-10-16';
+
+  it('una orden que no es de pago simple solo se programa los viernes', () => {
+    expect(errorDeFechaDePago({ fecha: viernes, urgente: false, pagoSimple: false })).toBeNull();
+    expect(errorDeFechaDePago({ fecha: martes, urgente: false, pagoSimple: false })).toMatch(/viernes/);
+  });
+
+  it('fuera de viernes exige marcarla urgente y escribir el motivo', () => {
+    expect(errorDeFechaDePago({ fecha: martes, urgente: true, pagoSimple: false })).toMatch(/motivo/);
+    expect(errorDeFechaDePago({ fecha: martes, urgente: true, observaciones: '   ', pagoSimple: false })).toMatch(/motivo/);
+    expect(errorDeFechaDePago({ fecha: martes, urgente: true, observaciones: 'emergencia', pagoSimple: false })).toBeNull();
+  });
+
+  it('el pago simple se programa cualquier día, sin urgencia ni motivo', () => {
+    expect(errorDeFechaDePago({ fecha: martes, urgente: false, pagoSimple: true })).toBeNull();
+    expect(errorDeFechaDePago({ fecha: martes, urgente: true, pagoSimple: true })).toBeNull();
+  });
+
+  it('en pago simple nunca queda marcado como urgente', () => {
+    expect(pagoUrgente(true, true)).toBe(false);
+    expect(pagoUrgente(false, true)).toBe(true);
+    expect(pagoUrgente(false, false)).toBe(false);
   });
 });

@@ -53,8 +53,8 @@ export class ValorizacionesAdministracionController {
   @Patch('cuotas/:id/factura')
   @ApiOperation({ summary: 'Anotar la factura que el contratista presenta por una cuota aprobada', description: 'Alimenta el control de facturas del contrato: lo valorizado debe estar facturado' })
   @ApiConflictResponse({ description: 'La cuota no está aprobada o es la devolución de la garantía' })
-  registrarFactura(@Param('id', ParseIntPipe) id: number, @Body() dto: RegistrarFacturaDto) {
-    return this.cuotas.registrarFactura(id, dto);
+  registrarFactura(@Param('id', ParseIntPipe) id: number, @Body() dto: RegistrarFacturaDto, @CurrentUser() user?: AuthUser) {
+    return this.cuotas.registrarFactura(id, dto, user?.usuario);
   }
 
   @Accion('aprobar')

@@ -440,8 +440,27 @@ describe('documentos-origen', () => {
       sqlRows
         .mockResolvedValueOnce([{ id: 1 }])
         .mockResolvedValueOnce([{ existe: false }])
-        .mockResolvedValueOnce([{ existe: false }]);
+        .mockResolvedValueOnce([{ existe: false }])
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([{ comprobantes: false, conformidad: false }]);
       await expect(controller.delete(1)).resolves.toEqual({ deleted: true, id: 1 });
+    });
+
+    it('no permite eliminar una orden con comprobantes (aunque estén anulados) ni una OS con conformidad (plan 20, F6)', async () => {
+      sqlRows
+        .mockResolvedValueOnce([{ id: 1 }])
+        .mockResolvedValueOnce([{ existe: false }])
+        .mockResolvedValueOnce([{ existe: false }])
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([{ comprobantes: true, conformidad: false }]);
+      await expect(controller.delete(1)).rejects.toMatchObject({ response: { codigo: 'ORDEN_CON_COMPROBANTES' } });
+      sqlRows
+        .mockResolvedValueOnce([{ id: 1 }])
+        .mockResolvedValueOnce([{ existe: false }])
+        .mockResolvedValueOnce([{ existe: false }])
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([{ comprobantes: false, conformidad: true }]);
+      await expect(controller.delete(1)).rejects.toMatchObject({ response: { codigo: 'ORDEN_CON_CONFORMIDAD' } });
     });
 
     it('no permite eliminar una OC con pagos o programaciones, aunque no tenga recepciones', async () => {

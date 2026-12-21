@@ -1,0 +1,164 @@
+[
+  {
+    "id": "table.cotizacion_detalle_archivo",
+    "label": "Create table \"cotizacion_detalle_archivo\"",
+    "summary": "Creates table \"cotizacion_detalle_archivo\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "cotizacion_detalle_archivo"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"cotizacion_detalle_archivo\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"cotizacion_detalle_archivo\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"cotizacion_detalle_archivo\"",
+        "sql": "CREATE TABLE \"public\".\"cotizacion_detalle_archivo\" (\n  \"archivo_url\" character varying(400) NOT NULL,\n  \"bytes\" int4 NOT NULL,\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"id_cotizacion_detalle\" int4 NOT NULL,\n  \"nombre\" character varying(200) NOT NULL,\n  \"registrado_por\" character varying(255),\n  \"tipo\" text NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"cotizacion_detalle_archivo_tipo_check_e145a818\" CHECK (\"tipo\" IN ('FOTO', 'FICHA'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"cotizacion_detalle_archivo\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"cotizacion_detalle_archivo\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.cotizacion_detalle.especificaciones",
+    "label": "Add column \"especificaciones\" to \"cotizacion_detalle\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "especificaciones",
+        "table": "cotizacion_detalle"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"especificaciones\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "cotizacion_detalle",
+          "especificaciones"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"especificaciones\"",
+        "sql": "ALTER TABLE \"public\".\"cotizacion_detalle\" ADD COLUMN \"especificaciones\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"especificaciones\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "cotizacion_detalle",
+          "especificaciones"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.cotizacion_detalle_archivo.cotizacion_detalle_archivo_id_cotizacion_detalle_idx_10494e5e",
+    "label": "Create index \"cotizacion_detalle_archivo_id_cotizacion_detalle_idx_10494e5e\" on \"cotizacion_detalle_archivo\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "cotizacion_detalle_archivo_id_cotizacion_detalle_idx_10494e5e",
+        "table": "cotizacion_detalle_archivo"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"cotizacion_detalle_archivo_id_cotizacion_detalle_idx_10494e5e\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"cotizacion_detalle_archivo_id_cotizacion_detalle_idx_10494e5e\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"cotizacion_detalle_archivo_id_cotizacion_detalle_idx_10494e5e\"",
+        "sql": "CREATE INDEX \"cotizacion_detalle_archivo_id_cotizacion_detalle_idx_10494e5e\" ON \"public\".\"cotizacion_detalle_archivo\" (\"id_cotizacion_detalle\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"cotizacion_detalle_archivo_id_cotizacion_detalle_idx_10494e5e\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"cotizacion_detalle_archivo_id_cotizacion_detalle_idx_10494e5e\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.cotizacion_detalle_archivo.cotizacion_detalle_archivo_id_cotizacion_detalle_fkey",
+    "label": "Add foreign key \"cotizacion_detalle_archivo_id_cotizacion_detalle_fkey\" on \"cotizacion_detalle_archivo\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "cotizacion_detalle_archivo_id_cotizacion_detalle_fkey",
+        "table": "cotizacion_detalle_archivo"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"cotizacion_detalle_archivo_id_cotizacion_detalle_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "cotizacion_detalle_archivo_id_cotizacion_detalle_fkey",
+          "public",
+          "\"public\".\"cotizacion_detalle_archivo\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"cotizacion_detalle_archivo_id_cotizacion_detalle_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"cotizacion_detalle_archivo\"\nADD CONSTRAINT \"cotizacion_detalle_archivo_id_cotizacion_detalle_fkey\"\nFOREIGN KEY (\"id_cotizacion_detalle\")\nREFERENCES \"public\".\"cotizacion_detalle\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"cotizacion_detalle_archivo_id_cotizacion_detalle_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "cotizacion_detalle_archivo_id_cotizacion_detalle_fkey",
+          "public",
+          "\"public\".\"cotizacion_detalle_archivo\""
+        ]
+      }
+    ]
+  }
+]
