@@ -33,7 +33,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'ab2540dac8b22e11317882ef75725bd697a6667ead415bf499b4d5ea72a5a933'>;
+  StorageHashBase<'763b7dc28d425a33b842564e65297e94ff1929b33615b66978793850c9f3fab5'>;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
@@ -708,6 +708,7 @@ export type FieldOutputTypes = {
       readonly liquidado_por: Varchar<255> | null;
       readonly fecha_creacion: CodecTypes['pg/date-string@1']['output'];
       readonly id_tipo_obra: CodecTypes['pg/int4@1']['output'] | null;
+      readonly ubicacion: Varchar<20> | null;
     };
     readonly comprobante: {
       readonly id: CodecTypes['pg/int4@1']['output'];
@@ -2883,6 +2884,7 @@ export type FieldInputTypes = {
       readonly liquidado_por: CodecTypes['sql/varchar@1']['input'] | null;
       readonly fecha_creacion: CodecTypes['pg/date-string@1']['input'];
       readonly id_tipo_obra: CodecTypes['pg/int4@1']['input'] | null;
+      readonly ubicacion: CodecTypes['sql/varchar@1']['input'] | null;
     };
     readonly comprobante: {
       readonly id: CodecTypes['pg/int4@1']['input'];
@@ -5058,6 +5060,7 @@ export type StorageColumnTypes = {
       readonly presupuesto_gastos_generales: CodecTypes['pg/numeric@1']['output'] | null;
       readonly presupuesto_monto: CodecTypes['pg/numeric@1']['output'] | null;
       readonly presupuesto_viaticos: CodecTypes['pg/numeric@1']['output'] | null;
+      readonly ubicacion: Varchar<20> | null;
     };
     readonly comprobante: {
       readonly anio: CodecTypes['pg/int4@1']['output'];
@@ -7233,6 +7236,7 @@ export type StorageColumnInputTypes = {
       readonly presupuesto_gastos_generales: CodecTypes['pg/numeric@1']['input'] | null;
       readonly presupuesto_monto: CodecTypes['pg/numeric@1']['input'] | null;
       readonly presupuesto_viaticos: CodecTypes['pg/numeric@1']['input'] | null;
+      readonly ubicacion: CodecTypes['sql/varchar@1']['input'] | null;
     };
     readonly comprobante: {
       readonly anio: CodecTypes['pg/int4@1']['input'];
@@ -12699,6 +12703,12 @@ type ContractBase = Omit<
                   readonly nativeType: 'int4';
                   readonly codecId: 'pg/int4@1';
                   readonly nullable: true;
+                };
+                readonly ubicacion: {
+                  readonly nativeType: 'character varying';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly length: 20 };
                 };
               };
               primaryKey: { readonly columns: readonly ['id'] };
@@ -31712,6 +31722,14 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
+              readonly ubicacion: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 20 };
+                };
+              };
             };
             readonly relations: {
               readonly activosFijos: {
@@ -32121,6 +32139,7 @@ type ContractBase = Omit<
                 readonly liquidado_por: { readonly column: 'liquidado_por' };
                 readonly fecha_creacion: { readonly column: 'fecha_creacion' };
                 readonly id_tipo_obra: { readonly column: 'id_tipo_obra' };
+                readonly ubicacion: { readonly column: 'ubicacion' };
               };
             };
           };

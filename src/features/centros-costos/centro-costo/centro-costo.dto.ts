@@ -6,6 +6,9 @@ import { PaginationQueryDto } from '../../../platform/db/pagination.dto.js';
 export const PPTO_ESTADO_GRUPOS = ['abierto', 'cierre', 'cerrado'] as const;
 export type PptoEstadoGrupo = (typeof PPTO_ESTADO_GRUPOS)[number];
 
+export const UBICACIONES = ['LIMA', 'PROVINCIA'] as const;
+export type Ubicacion = (typeof UBICACIONES)[number];
+
 export class CreateCentroCostoDto {
   @ApiProperty({ example: 2026, description: 'Periodo fiscal' })
   @Type(() => Number)
@@ -50,6 +53,11 @@ export class CreateCentroCostoDto {
   @IsNumber()
   @Min(1)
   id_tipo_obra: number;
+
+  @ApiPropertyOptional({ enum: UBICACIONES, example: 'LIMA', description: 'Dónde queda la obra: LIMA o PROVINCIA' })
+  @IsOptional()
+  @IsIn(UBICACIONES)
+  ubicacion?: Ubicacion;
 
   @ApiPropertyOptional({ example: '2026-12-31', description: 'Fecha de fin programada' })
   @IsOptional()
@@ -228,6 +236,9 @@ export class CentroCostoResponseDto {
 
   @ApiPropertyOptional({ example: 1, description: 'Tipo de obra' })
   id_tipo_obra?: number | null;
+
+  @ApiPropertyOptional({ enum: UBICACIONES, nullable: true, description: 'Dónde queda la obra: LIMA o PROVINCIA' })
+  ubicacion?: string | null;
 
   @ApiPropertyOptional({ example: 'REFORZAMIENTO' })
   TipoObra?: string | null;

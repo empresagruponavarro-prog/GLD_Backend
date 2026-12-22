@@ -58,6 +58,15 @@ describe('Fechas y tipo de obra del centro de costos (e2e)', () => {
     expect(detalle.body).toMatchObject({ TipoObra: 'OBRA', id_tipo_obra: idTipoObra, FechaCreacion: hoy });
   });
 
+  it('la ubicación (Lima o provincia) es opcional, se guarda, se corrige y solo admite esos dos valores', async () => {
+    expect((await api().get(`/centros-costos/${idCc}`).expect(200)).body.ubicacion ?? null).toBeNull();
+    await api().patch(`/centros-costos/${idCc}`).send({ ubicacion: 'PROVINCIA' }).expect(200);
+    expect((await api().get(`/centros-costos/${idCc}`).expect(200)).body.ubicacion).toBe('PROVINCIA');
+    await api().patch(`/centros-costos/${idCc}`).send({ ubicacion: 'EXTRANJERO' }).expect(400);
+    await api().patch(`/centros-costos/${idCc}`).send({ ubicacion: null }).expect(200);
+    expect((await api().get(`/centros-costos/${idCc}`).expect(200)).body.ubicacion ?? null).toBeNull();
+  });
+
   it('el tipo de obra es obligatorio y debe estar activo', async () => {
     await nuevoCc({ CentroCosto: 'E2E-CFT-B', id_tipo_obra: undefined }).expect(400);
     const inactivo = await api().post('/proyectos/catalogos/tipos-obra').send({ nombre: 'E2E-CFT-INACTIVO' }).expect(201);

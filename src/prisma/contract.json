@@ -4103,6 +4103,16 @@
                   "codecId": "pg/numeric@1",
                   "kind": "scalar"
                 }
+              },
+              "ubicacion": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 20
+                  }
+                }
               }
             },
             "relations": {
@@ -4684,6 +4694,9 @@
                 },
                 "presupuesto_viaticos": {
                   "column": "presupuesto_viaticos"
+                },
+                "ubicacion": {
+                  "column": "ubicacion"
                 }
               },
               "namespaceId": "public",
@@ -31658,6 +31671,14 @@
                   "codecId": "pg/numeric@1",
                   "nativeType": "numeric",
                   "nullable": true
+                },
+                "ubicacion": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 20
+                  }
                 }
               },
               "foreignKeys": [
@@ -54920,7 +54941,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "ab2540dac8b22e11317882ef75725bd697a6667ead415bf499b4d5ea72a5a933"
+    "storageHash": "763b7dc28d425a33b842564e65297e94ff1929b33615b66978793850c9f3fab5"
   },
   "capabilities": {
     "postgres": {

@@ -149,6 +149,7 @@ export class CentroCostoHandler {
           FechaFinReal: r.fecha_fin_real,
           FechaCreacion: r.fecha_creacion,
           id_tipo_obra: r.id_tipo_obra ?? null,
+          ubicacion: r.ubicacion ?? null,
           TipoObra: r.id_tipo_obra != null ? tipoObraPorId.get(r.id_tipo_obra) ?? null : null,
         };
       });
@@ -216,6 +217,7 @@ export class CentroCostoHandler {
       FechaFinReal: row.fecha_fin_real,
       FechaCreacion: row.fecha_creacion,
       id_tipo_obra: row.id_tipo_obra ?? null,
+      ubicacion: row.ubicacion ?? null,
       TipoObra: tipoObra?.nombre ?? null,
     };
   }
@@ -234,6 +236,7 @@ export class CentroCostoHandler {
       estado: toVarchar<50>(dto.Estado ?? 'ABIERTO'),
       fecha_creacion: hoyLima(),
       id_tipo_obra: dto.id_tipo_obra,
+      ubicacion: dto.ubicacion ? toVarchar<20>(dto.ubicacion) : null,
       fecha_inicio: toDateString(dto.FechaIncio),
       fecha_fin_prog: toDateString(dto.FechaFinProg),
       fecha_fin_real: toDateString(dto.FechaFinReal),
@@ -264,6 +267,7 @@ export class CentroCostoHandler {
       FechaIncio: created.fecha_inicio,
       FechaCreacion: created.fecha_creacion,
       id_tipo_obra: created.id_tipo_obra ?? null,
+      ubicacion: created.ubicacion ?? null,
     };
   }
 
@@ -289,6 +293,7 @@ export class CentroCostoHandler {
       id_anexo?: number;
       id_tipo_proyecto?: number | null;
       id_tipo_obra?: number;
+      ubicacion?: ReturnType<typeof toVarchar<20>> | null;
     } = {};
 
     if (dto.periodo !== undefined) data.periodo = dto.periodo;
@@ -306,6 +311,7 @@ export class CentroCostoHandler {
     if (dto.PresupuestoViaticos !== undefined) data.presupuesto_viaticos = toDecimalString(dto.PresupuestoViaticos);
     if (dto.PresupuestoMonto !== undefined) data.presupuesto_monto = toDecimalString(dto.PresupuestoMonto);
     if (dto.OCFile !== undefined) data.oc_file = toVarchar(dto.OCFile);
+    if (dto.ubicacion !== undefined) data.ubicacion = dto.ubicacion ? toVarchar<20>(dto.ubicacion) : null;
     if (dto.id_empresa !== undefined) data.id_empresa = dto.id_empresa;
     if (dto.id_anexo !== undefined) data.id_anexo = dto.id_anexo;
     if (dto.id_tipo_obra != null && dto.id_tipo_obra !== current.id_tipo_obra) {
@@ -404,6 +410,7 @@ export class CentroCostoHandler {
       FechaIncio: row.fecha_inicio,
       FechaCreacion: row.fecha_creacion,
       id_tipo_obra: row.id_tipo_obra ?? null,
+      ubicacion: row.ubicacion ?? null,
     };
   }
 

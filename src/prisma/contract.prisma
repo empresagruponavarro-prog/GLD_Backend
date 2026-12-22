@@ -893,6 +893,8 @@ model CentroCostos {
   fecha_creacion                DateString              @default(dbgenerated("CURRENT_DATE"))
   id_tipo_obra                  Int?
   tipoObra                      tipo_obra?              @relation(fields: [id_tipo_obra], references: [id], onDelete: Restrict)
+  // Dónde queda la obra: LIMA o PROVINCIA (se elige en la ficha del centro de costos; opcional).
+  ubicacion                     VarChar(20)?
 
   almacenMovimientos     AlmacenMovimientos[]
   cajaEgresosRetail      CajaEgresosRetail[]
