@@ -9,6 +9,7 @@
 //   node scripts/cargar-ppto-itemizado.js <datos.json> <idCentroCosto>            → simulación (revierte)
 //   node scripts/cargar-ppto-itemizado.js <datos.json> <idCentroCosto> --aplicar  → crea el presupuesto
 //   (opcional) --gg=8  → gastos generales al 8 %
+//   (opcional) --separar-repetidas  → las partidas con el mismo nombre NO se juntan: cada una queda con su propia entrada del catálogo (mismo nombre)
 //   (opcional) --viaticos=8000  → viáticos en soles (provincias fuera de Lima; el itemizado los trae en su RESUMEN)
 import 'dotenv/config';
 import fs from 'node:fs';
@@ -17,6 +18,7 @@ import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 
 const APLICAR = process.argv.includes('--aplicar');
+const SEPARAR = process.argv.includes('--separar-repetidas');
 const [archivo, idCcTxt] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const ID_CC = Number(idCcTxt);
 if (!archivo || !Number.isInteger(ID_CC)) throw new Error('Uso: node scripts/cargar-ppto-itemizado.js <datos.json> <idCentroCosto> [--aplicar]');
@@ -54,9 +56,11 @@ try {
   // Juntar partidas repetidas dentro de cada fase
   const fases = datos.fases.map((f) => {
     const por = new Map();
+    const veces = new Map();
     for (const s of f.secciones) {
-      const k = norm(s.nombre);
-      if (!por.has(k)) por.set(k, { nombre: s.nombre, items: [] });
+      let k = norm(s.nombre);
+      if (SEPARAR) { const n = (veces.get(k) ?? 0) + 1; veces.set(k, n); if (n > 1) k = `${k}#${n}`; }
+      if (!por.has(k)) por.set(k, { nombre: s.nombre, clave: k, items: [] });
       por.get(k).items.push(...s.items);
     }
     return { IdpptoFase: f.IdpptoFase, hoja: f.hoja, secciones: [...por.values()] };
@@ -107,11 +111,11 @@ try {
     for (const r of await q('select "IdpptoFaseCategoria" id, "Descripcion" d from "ppto_FasesCategorias" where "IdpptoFase"=$1 order by id', [fase.IdpptoFase])) if (!existentes.has(norm(r.d))) existentes.set(norm(r.d), r.id);
     let sumaFase = 0;
     for (const [j, sec] of fase.secciones.entries()) {
-      let idFc = existentes.get(norm(sec.nombre));
+      let idFc = sec.clave?.includes('#') ? null : existentes.get(norm(sec.nombre));
       if (!idFc) {
         idFc = `FC-${String(Date.now() % 1000000).padStart(6, '0')}-${++contFc}`;
         await db.query('insert into "ppto_FasesCategorias" ("IdpptoFaseCategoria","IdpptoFase","Descripcion") values ($1,$2,$3)', [idFc, fase.IdpptoFase, sec.nombre.toUpperCase()]);
-        existentes.set(norm(sec.nombre), idFc);
+        if (!sec.clave?.includes('#')) existentes.set(norm(sec.nombre), idFc);
         stats.partidasNuevasCatalogo++;
       }
       const sumaSec = r2(sec.items.reduce((a, it) => a + r2(it.cantidad * it.precio), 0));

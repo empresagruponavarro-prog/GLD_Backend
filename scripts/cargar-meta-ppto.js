@@ -7,6 +7,8 @@
 //
 //   node scripts/cargar-meta-ppto.js <meta.datos.json> <IdPresupuesto>            → simulación (revierte)
 //   node scripts/cargar-meta-ppto.js <meta.datos.json> <IdPresupuesto> --aplicar
+//   (opcional) --base-mod  → si las líneas del META traen «base» (columna ITEMIZADO) distinta del precio Base del contrato, se guarda como
+//                            «P.U. Base modificado» (CostoUnitarioBaseMod) del ítem; el Meta sigue siendo el P.U PROVEEDOR
 //   (opcional) --reglas=<archivo.json>  → asociaciones a mano de líneas del META a un ítem (hoja + ítem + inicio de descripción → ítem destino)
 import 'dotenv/config';
 import fs from 'node:fs';
@@ -15,6 +17,7 @@ import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 
 const APLICAR = process.argv.includes('--aplicar');
+const BASE_MOD = process.argv.includes('--base-mod');
 const [archivo, ID_PPTO] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 if (!archivo || !ID_PPTO) throw new Error('Uso: node scripts/cargar-meta-ppto.js <meta.datos.json> <IdPresupuesto> [--aplicar]');
 const aqui = path.dirname(fileURLToPath(import.meta.url));
@@ -33,7 +36,7 @@ const q = async (sql, p = []) => (await db.query(sql, p)).rows;
 await db.query('BEGIN');
 try {
   const items = await q(
-    `select i.id, i."Item" item, i."Cantidad" cantidad, i."CostoTotal" base, i.id_producto, p.descripcion, p.codigo, p.id_categoria, f."IdpptoFase" fase
+    `select i.id, i."Item" item, i."Cantidad" cantidad, i."CostoUnitario" cu, i."CostoTotal" base, i.id_producto, p.descripcion, p.codigo, p.id_categoria, f."IdpptoFase" fase
        from "ppto_DetalleItems" i join producto p on p.id=i.id_producto
        join "ppto_DetalleFasesCate" c on c.id=i.id_detalle_categoria join "ppto_DetalleFases" f on f."IdPresupuestoDetalle"=c."IdPresupuestoDetalle"
       where i."IdPresupuesto"=$1`, [ID_PPTO]);
@@ -60,8 +63,8 @@ try {
       if (best && bs >= 0.86) it = best;
     }
     if (!it) { sinAsignar.push(m); continue; }
-    const a = acumulado.get(it.id) ?? { it, pu: 0, lineas: [], categoria: m.categoria };
-    a.pu += m.pu; a.lineas.push(m);
+    const a = acumulado.get(it.id) ?? { it, pu: 0, base: 0, lineas: [], categoria: m.categoria };
+    a.pu += m.pu; a.base += Number(m.base ?? 0); a.lineas.push(m);
     acumulado.set(it.id, a);
   }
 
@@ -76,12 +79,17 @@ try {
   };
 
   let aplicados = 0, omitidosCero = 0, sumaMeta = 0, catCambiadas = 0;
-  for (const { it, pu, categoria } of acumulado.values()) {
+  let baseModGuardadas = 0;
+  for (const { it, pu, base, categoria } of acumulado.values()) {
     const unit = r2(pu);
     if (unit < 0.01) { omitidosCero++; continue; }
     const total = r2(r2(Number(it.cantidad)) * unit);
     await db.query('update "ppto_DetalleItems" set "CostoUnitarioMeta"=$1, "CostoTotalMeta"=$2 where id=$3', [unit, total, it.id]);
     aplicados++;
+    if (BASE_MOD && base > 0.01 && Math.abs(r2(base) - Number(it.cu)) > 0.005) {
+      await db.query('update "ppto_DetalleItems" set "CostoUnitarioBaseMod"=$1 where id=$2', [r2(base), it.id]);
+      baseModGuardadas++;
+    }
     sumaMeta += total;
     if (it.codigo?.startsWith('SRV-TMB-') && it.id_categoria === 10 && categoria) {
       const c = catDe(categoria);
@@ -96,7 +104,7 @@ try {
 
   const [res] = await q(`select "CostoDirecto" base, "CostoDirectoMeta" meta from "ppto_Principal" where "IdPresupuesto"=$1`, [ID_PPTO]);
   const conMeta = acumulado.size - omitidosCero;
-  console.log({ lineasMeta: metas.length, itemsConMeta: conMeta, itemsSinMeta: items.length - conMeta, lineasSinAsignar: sinAsignar.length, sumadasVariasLineas: [...acumulado.values()].filter((a) => a.lineas.length > 1).length, categoriasDeProductosCorregidas: catCambiadas });
+  console.log({ lineasMeta: metas.length, itemsConMeta: conMeta, itemsSinMeta: items.length - conMeta, lineasSinAsignar: sinAsignar.length, sumadasVariasLineas: [...acumulado.values()].filter((a) => a.lineas.length > 1).length, categoriasDeProductosCorregidas: catCambiadas, ...(BASE_MOD ? { baseModificadaGuardada: baseModGuardadas } : {}) });
   console.log({ costoBase: res.base, costoMeta: res.meta, metaDeLosItemsConPrecioMeta: sumaMeta.toFixed(2) });
   console.table(await q(`select f."IdpptoFase" fase, sum(c."CostoDirecto") base, sum(c."CostoDirectoMeta") meta from "ppto_DetalleFases" f join "ppto_DetalleFasesCate" c on c."IdPresupuestoDetalle"=f."IdPresupuestoDetalle" where f."IdPresupuesto"=$1 group by 1`, [ID_PPTO]));
   if (sinAsignar.length) console.log('Líneas del META sin ítem en el presupuesto:\n  ' + sinAsignar.map((m) => `${m.hoja} ${m.item} ${m.desc.slice(0, 60)} (${m.cantidad} x ${m.pu})`).join('\n  '));
