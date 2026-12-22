@@ -136,6 +136,8 @@ export class PartidaItemResponseDto {
     description: 'Solo en un presupuesto (plan 11): precio unitario Meta propio del ítem; null = igual al Base',
   })
   CostoUnitarioMeta?: number | null;
+  @ApiPropertyOptional({ nullable: true, type: Number, description: 'Solo en un presupuesto: P.U. Base modificado (punto de partida del Ajuste %); null = se parte del Base' })
+  CostoUnitarioBaseMod?: number | null;
   @ApiPropertyOptional({ description: 'Solo en un presupuesto (plan 11): precio unitario Meta efectivo (el propio o, si no hay, el Base)' })
   CostoUnitarioMetaEfectivo?: number;
   @ApiPropertyOptional({ description: 'Solo en un presupuesto (plan 11): cantidad × precio Meta efectivo' }) CostoTotalMeta?: number;

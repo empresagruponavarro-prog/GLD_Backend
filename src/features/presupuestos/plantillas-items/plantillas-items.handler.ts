@@ -97,6 +97,7 @@ export async function mapearItemsConCatalogo(
       ...(conMeta
         ? {
             CostoUnitarioMeta: puMeta,
+            CostoUnitarioBaseMod: i.CostoUnitarioBaseMod === null || i.CostoUnitarioBaseMod === undefined ? null : Number(i.CostoUnitarioBaseMod),
             CostoUnitarioMetaEfectivo: puMetaEfectivo(Number(i.CostoUnitario) || 0, puMeta),
             CostoTotalMeta: Number(i.CostoTotalMeta) || 0,
           }

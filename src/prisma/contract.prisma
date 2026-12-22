@@ -2173,6 +2173,8 @@ model ppto_DetalleItems {
   // CostoUnitarioMeta: precio Meta escrito por el usuario; NULL = igual al Base.
   // CostoTotalMeta: cantidad × (CostoUnitarioMeta ?? CostoUnitario); siempre al día (presupuestos/shared/recalcular-meta.ts).
   CostoUnitarioMeta      Decimal?
+  // Precio Base modificado (solo el Meta): punto de partida del Ajuste %. NULL = se parte del Base. No cambia el Base ni su aprobación.
+  CostoUnitarioBaseMod   Decimal?
   CostoTotalMeta         Decimal  @default("0")
   // Plan 09: ganador del ítem (uno solo), quién lo eligió y el ítem de la versión anterior del que viene.
   id_ppto_cot_detalle_ganadora Int?

@@ -24672,6 +24672,13 @@
                   "kind": "scalar"
                 }
               },
+              "CostoUnitarioBaseMod": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar"
+                }
+              },
               "CostoUnitarioMeta": {
                 "nullable": true,
                 "type": {
@@ -24944,6 +24951,9 @@
                 },
                 "CostoUnitario": {
                   "column": "CostoUnitario"
+                },
+                "CostoUnitarioBaseMod": {
+                  "column": "CostoUnitarioBaseMod"
                 },
                 "CostoUnitarioMeta": {
                   "column": "CostoUnitarioMeta"
@@ -48300,6 +48310,11 @@
                   "nativeType": "numeric",
                   "nullable": false
                 },
+                "CostoUnitarioBaseMod": {
+                  "codecId": "pg/numeric@1",
+                  "nativeType": "numeric",
+                  "nullable": true
+                },
                 "CostoUnitarioMeta": {
                   "codecId": "pg/numeric@1",
                   "nativeType": "numeric",
@@ -54905,7 +54920,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "7f79188b95868d68db460ce57d17d2c368b24513800768e449ae53ba8b0641c7"
+    "storageHash": "ab2540dac8b22e11317882ef75725bd697a6667ead415bf499b4d5ea72a5a933"
   },
   "capabilities": {
     "postgres": {

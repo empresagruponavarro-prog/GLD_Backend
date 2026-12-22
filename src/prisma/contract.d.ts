@@ -33,7 +33,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'7f79188b95868d68db460ce57d17d2c368b24513800768e449ae53ba8b0641c7'>;
+  StorageHashBase<'ab2540dac8b22e11317882ef75725bd697a6667ead415bf499b4d5ea72a5a933'>;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
@@ -1910,6 +1910,7 @@ export type FieldOutputTypes = {
       readonly VentaTotal: CodecTypes['pg/numeric@1']['output'];
       readonly Orden: CodecTypes['pg/int4@1']['output'];
       readonly CostoUnitarioMeta: CodecTypes['pg/numeric@1']['output'] | null;
+      readonly CostoUnitarioBaseMod: CodecTypes['pg/numeric@1']['output'] | null;
       readonly CostoTotalMeta: CodecTypes['pg/numeric@1']['output'];
       readonly id_ppto_cot_detalle_ganadora: CodecTypes['pg/int4@1']['output'] | null;
       readonly adjudicado_por: Varchar<255> | null;
@@ -4087,6 +4088,7 @@ export type FieldInputTypes = {
       readonly VentaTotal: CodecTypes['pg/numeric@1']['input'];
       readonly Orden: CodecTypes['pg/int4@1']['input'];
       readonly CostoUnitarioMeta: CodecTypes['pg/numeric@1']['input'] | null;
+      readonly CostoUnitarioBaseMod: CodecTypes['pg/numeric@1']['input'] | null;
       readonly CostoTotalMeta: CodecTypes['pg/numeric@1']['input'];
       readonly id_ppto_cot_detalle_ganadora: CodecTypes['pg/int4@1']['input'] | null;
       readonly adjudicado_por: CodecTypes['sql/varchar@1']['input'] | null;
@@ -6251,6 +6253,7 @@ export type StorageColumnTypes = {
       readonly CostoTotal: CodecTypes['pg/numeric@1']['output'];
       readonly CostoTotalMeta: CodecTypes['pg/numeric@1']['output'];
       readonly CostoUnitario: CodecTypes['pg/numeric@1']['output'];
+      readonly CostoUnitarioBaseMod: CodecTypes['pg/numeric@1']['output'] | null;
       readonly CostoUnitarioMeta: CodecTypes['pg/numeric@1']['output'] | null;
       readonly fecha_adjudicacion: CodecTypes['pg/timestamptz-temporal@1']['output'] | null;
       readonly id: CodecTypes['pg/int4@1']['output'];
@@ -8428,6 +8431,7 @@ export type StorageColumnInputTypes = {
       readonly CostoTotal: CodecTypes['pg/numeric@1']['input'];
       readonly CostoTotalMeta: CodecTypes['pg/numeric@1']['input'];
       readonly CostoUnitario: CodecTypes['pg/numeric@1']['input'];
+      readonly CostoUnitarioBaseMod: CodecTypes['pg/numeric@1']['input'] | null;
       readonly CostoUnitarioMeta: CodecTypes['pg/numeric@1']['input'] | null;
       readonly fecha_adjudicacion: CodecTypes['pg/timestamptz-temporal@1']['input'] | null;
       readonly id: CodecTypes['pg/int4@1']['input'];
@@ -22131,6 +22135,11 @@ type ContractBase = Omit<
                   };
                 };
                 readonly CostoUnitarioMeta: {
+                  readonly nativeType: 'numeric';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly nullable: true;
+                };
+                readonly CostoUnitarioBaseMod: {
                   readonly nativeType: 'numeric';
                   readonly codecId: 'pg/numeric@1';
                   readonly nullable: true;
@@ -42232,6 +42241,10 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/numeric@1' };
               };
+              readonly CostoUnitarioBaseMod: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/numeric@1' };
+              };
               readonly CostoTotalMeta: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/numeric@1' };
@@ -42386,6 +42399,7 @@ type ContractBase = Omit<
                 readonly VentaTotal: { readonly column: 'VentaTotal' };
                 readonly Orden: { readonly column: 'Orden' };
                 readonly CostoUnitarioMeta: { readonly column: 'CostoUnitarioMeta' };
+                readonly CostoUnitarioBaseMod: { readonly column: 'CostoUnitarioBaseMod' };
                 readonly CostoTotalMeta: { readonly column: 'CostoTotalMeta' };
                 readonly id_ppto_cot_detalle_ganadora: {
                   readonly column: 'id_ppto_cot_detalle_ganadora';
