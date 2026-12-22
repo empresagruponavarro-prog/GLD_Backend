@@ -40,6 +40,7 @@ await db.query('BEGIN');
 try {
   const [cc] = await q('select * from "CentroCostos" where id=$1', [ID_CC]);
   if (!cc) throw new Error(`No existe el centro de costos ${ID_CC}`);
+  for (const f of datos.fases) if (!(await q('select 1 from "ppto_Fases" where "IdpptoFase"=$1', [f.IdpptoFase])).length) throw new Error(`La fase ${f.IdpptoFase} (${f.nombre ?? f.hoja}) no existe en esta base`);
   // Un presupuesto VACÍO (sin ningún ítem) creado a mano para este centro de costos se descarta y se reemplaza por el del itemizado.
   for (const v of await q(`select "IdPresupuesto" id from "ppto_Principal" where id_centro_costo=$1 and estado_ppto <> 'ANULADO'`, [ID_CC])) {
     const [{ n }] = await q(`select count(*)::int n from "ppto_DetalleItems" where "IdPresupuesto"=$1`, [v.id]);
