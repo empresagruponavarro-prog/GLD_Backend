@@ -9,6 +9,8 @@
 //   node scripts/cargar-meta-ppto.js <meta.datos.json> <IdPresupuesto> --aplicar
 //   (opcional) --base-mod  → si las líneas del META traen «base» (columna ITEMIZADO) distinta del precio Base del contrato, se guarda como
 //                            «P.U. Base modificado» (CostoUnitarioBaseMod) del ítem; el Meta sigue siendo el P.U PROVEEDOR
+//   (opcional) --limpiar-meta  → antes de cargar, quita el Meta (y el P.U. Base mod. si se usa --base-mod) de TODOS los ítems del presupuesto, para repetir
+//                                una carga sin que queden precios de una corrida anterior
 //   (opcional) --reglas=<archivo.json>  → asociaciones a mano de líneas del META a un ítem (hoja + ítem + inicio de descripción → ítem destino)
 import 'dotenv/config';
 import fs from 'node:fs';
@@ -18,6 +20,7 @@ import pg from 'pg';
 
 const APLICAR = process.argv.includes('--aplicar');
 const BASE_MOD = process.argv.includes('--base-mod');
+const LIMPIAR = process.argv.includes('--limpiar-meta');
 const [archivo, ID_PPTO] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 if (!archivo || !ID_PPTO) throw new Error('Uso: node scripts/cargar-meta-ppto.js <meta.datos.json> <IdPresupuesto> [--aplicar]');
 const aqui = path.dirname(fileURLToPath(import.meta.url));
@@ -35,6 +38,7 @@ await db.connect();
 const q = async (sql, p = []) => (await db.query(sql, p)).rows;
 await db.query('BEGIN');
 try {
+  if (LIMPIAR) await db.query(`update "ppto_DetalleItems" set "CostoUnitarioMeta"=null, "CostoTotalMeta"="CostoTotal"${BASE_MOD ? ', "CostoUnitarioBaseMod"=null' : ''} where "IdPresupuesto"=$1`, [ID_PPTO]);
   const items = await q(
     `select i.id, i."Item" item, i."Cantidad" cantidad, i."CostoUnitario" cu, i."CostoTotal" base, i.id_producto, p.descripcion, p.codigo, p.id_categoria, f."IdpptoFase" fase
        from "ppto_DetalleItems" i join producto p on p.id=i.id_producto
