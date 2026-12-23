@@ -357,6 +357,10 @@ export class GastosHandler {
     const hacia = movilidad ? (dto.destino_movilidad?.trim() ?? '') : '';
     const motivo = movilidad ? (dto.motivo_movilidad?.trim() ?? '') : '';
 
+    if (dto.medio_pago !== 'EFECTIVO' && !dto.nro_operacion?.trim()) {
+      throw new BadRequestException('Escriba el número de operación: el medio de pago no es efectivo');
+    }
+
     const problema = errorGasto(
       {
         fecha: dto.fecha, monto: dto.monto, descripcion: dto.descripcion, id_centro_costo: dto.id_centro_costo, tipo_comprobante: dto.tipo_comprobante,

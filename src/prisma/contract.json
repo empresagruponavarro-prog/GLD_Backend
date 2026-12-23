@@ -4103,6 +4103,16 @@
                   "codecId": "pg/numeric@1",
                   "kind": "scalar"
                 }
+              },
+              "ubicacion": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 20
+                  }
+                }
               }
             },
             "relations": {
@@ -4684,6 +4694,9 @@
                 },
                 "presupuesto_viaticos": {
                   "column": "presupuesto_viaticos"
+                },
+                "ubicacion": {
+                  "column": "ubicacion"
                 }
               },
               "namespaceId": "public",
@@ -24672,6 +24685,13 @@
                   "kind": "scalar"
                 }
               },
+              "CostoUnitarioBaseMod": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar"
+                }
+              },
               "CostoUnitarioMeta": {
                 "nullable": true,
                 "type": {
@@ -24944,6 +24964,9 @@
                 },
                 "CostoUnitario": {
                   "column": "CostoUnitario"
+                },
+                "CostoUnitarioBaseMod": {
+                  "column": "CostoUnitarioBaseMod"
                 },
                 "CostoUnitarioMeta": {
                   "column": "CostoUnitarioMeta"
@@ -31648,6 +31671,14 @@
                   "codecId": "pg/numeric@1",
                   "nativeType": "numeric",
                   "nullable": true
+                },
+                "ubicacion": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 20
+                  }
                 }
               },
               "foreignKeys": [
@@ -48300,6 +48331,11 @@
                   "nativeType": "numeric",
                   "nullable": false
                 },
+                "CostoUnitarioBaseMod": {
+                  "codecId": "pg/numeric@1",
+                  "nativeType": "numeric",
+                  "nullable": true
+                },
                 "CostoUnitarioMeta": {
                   "codecId": "pg/numeric@1",
                   "nativeType": "numeric",
@@ -54905,7 +54941,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "7f79188b95868d68db460ce57d17d2c368b24513800768e449ae53ba8b0641c7"
+    "storageHash": "763b7dc28d425a33b842564e65297e94ff1929b33615b66978793850c9f3fab5"
   },
   "capabilities": {
     "postgres": {

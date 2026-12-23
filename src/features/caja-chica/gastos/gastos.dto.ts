@@ -33,7 +33,7 @@ export class CreateGastoDto {
   @ApiProperty({ enum: MEDIOS_PAGO }) @IsIn(MEDIOS_PAGO)
   medio_pago: MedioPago;
 
-  @ApiPropertyOptional({ description: 'Número de operación de Yape, Plin, tarjeta o transferencia' }) @IsOptional() @IsString() @MaxLength(40)
+  @ApiPropertyOptional({ description: 'Número de operación de Yape, Plin, tarjeta o transferencia; obligatorio si el medio de pago no es efectivo' }) @IsOptional() @IsString() @MaxLength(40)
   nro_operacion?: string;
 
   @ApiPropertyOptional({ description: 'Empresa a la que se carga; por defecto la del centro de costos (o la del fondo)' }) @IsOptional() @IsInt() @Min(1)

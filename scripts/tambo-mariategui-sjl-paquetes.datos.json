@@ -1,0 +1,2130 @@
+{
+ "orden": [
+  "CIVIL",
+  "ENCHAPE",
+  "DESMONTE",
+  "ELECTRICOS",
+  "DRYWALL",
+  "CERRAMIENTO",
+  "CARPINTERIA METALICA 1",
+  "CARPITERIA METALICA 2",
+  "AUMENTO DE CARGA",
+  "IMPLEMENTACION",
+  "CLIMATIZACION",
+  "PINTURA",
+  "VIDRIOS Y CELOSIAS",
+  "MUEBLES DE MELAMINA",
+  "PUERTAS",
+  "ORDEN Y LIMPIEZA",
+  "GUARDIANIA",
+  "SOMMA",
+  "DOCUMENTACION",
+  "TRANSPORTE LIMA"
+ ],
+ "lineas": [
+  {
+   "paquete": "CIVIL",
+   "item": 2.02,
+   "categoria": "1. CD - CIVIL ( OBRA GRUESA)",
+   "desc": "Demolición de paredes de soga",
+   "cantidad": 16.88936,
+   "pu": 16.02
+  },
+  {
+   "paquete": "CIVIL",
+   "item": 2.029999999999999,
+   "categoria": "1. CD - CIVIL ( OBRA GRUESA)",
+   "desc": "Demolición de paredes de cabeza",
+   "cantidad": 3.0522,
+   "pu": 20.8
+  },
+  {
+   "paquete": "CIVIL",
+   "item": 2.069999999999999,
+   "categoria": "1. CD - CIVIL ( OBRA GRUESA)",
+   "desc": "Demolición de pisos para nivelar con el resto del local",
+   "cantidad": 70.2234,
+   "pu": 7.3919999999999995
+  },
+  {
+   "paquete": "CIVIL",
+   "item": 2.149999999999997,
+   "categoria": "1. CD - CIVIL ( OBRA GRUESA)",
+   "desc": "Desmontaje de puertas y ventanas del inmueble",
+   "cantidad": 4,
+   "pu": 18.797183999999998
+  },
+  {
+   "paquete": "CIVIL",
+   "item": 2.159999999999997,
+   "categoria": "1. CD - CIVIL ( OBRA GRUESA)",
+   "desc": "Desmontaje de vidrios y ventana",
+   "cantidad": 1,
+   "pu": 149.31
+  },
+  {
+   "paquete": "CIVIL",
+   "item": 2.339999999999993,
+   "categoria": "1. CD - CIVIL ( OBRA GRUESA)",
+   "desc": "Picado de pisos y contrapiso para tendido de tuberias agua y desague",
+   "cantidad": 60,
+   "pu": 12.6
+  },
+  {
+   "paquete": "CIVIL",
+   "item": 2.349999999999993,
+   "categoria": "1. CD - CIVIL ( OBRA GRUESA)",
+   "desc": "Resanes por picado de paredes y pisos",
+   "cantidad": 1,
+   "pu": 420
+  },
+  {
+   "paquete": "CIVIL",
+   "item": 2.409999999999991,
+   "categoria": "1. CD - CIVIL ( OBRA GRUESA)",
+   "desc": "Retiro de enchape existente en muros y pisos",
+   "cantidad": 15.3445,
+   "pu": 7.699999999999999
+  },
+  {
+   "paquete": "CIVIL",
+   "item": 2.419999999999991,
+   "categoria": "1. CD - CIVIL ( OBRA GRUESA)",
+   "desc": "Desmontaje de aparatos sanitarios (inodoro, lavatorio, urinario, valvulas, griferias, etc.)",
+   "cantidad": 2,
+   "pu": 14.7
+  },
+  {
+   "paquete": "CIVIL",
+   "item": 5.01,
+   "categoria": "1. CD - CIVIL ( OBRA GRUESA)",
+   "desc": "Poyo de concreto para sector de caja (0.60x0.60 - 280kg/cm2 - fierro 3/8\" como anclaje de nuevo con viejo aditivo de union concreto viejo/nuevo) * NO PASAN TUBERIAS DE NINGUN TIPO EN ESTA ZONA.",
+   "cantidad": 0.36,
+   "pu": 105
+  },
+  {
+   "paquete": "CIVIL",
+   "item": 5.02,
+   "categoria": "1. CD - CIVIL ( OBRA GRUESA)",
+   "desc": "Poyo de concreto para zona counter",
+   "cantidad": 14.47,
+   "pu": 40.5
+  },
+  {
+   "paquete": "CIVIL",
+   "item": 22.02,
+   "categoria": "2. CD - SANITARIAS(INSTALACIONES/APARATOS Y ACCESORIOS/TANQUE DE AGUA/BOMBA)",
+   "desc": "Salida para nueva Red de Desague de 4\"",
+   "cantidad": 1,
+   "pu": 36.959999999999994
+  },
+  {
+   "paquete": "CIVIL",
+   "item": 22.03,
+   "categoria": "2. CD - SANITARIAS(INSTALACIONES/APARATOS Y ACCESORIOS/TANQUE DE AGUA/BOMBA)",
+   "desc": "Salida para nueva Red de Desague de 2\"",
+   "cantidad": 2,
+   "pu": 26.88
+  },
+  {
+   "paquete": "CIVIL",
+   "item": 22.04000000000001,
+   "categoria": "2. CD - SANITARIAS(INSTALACIONES/APARATOS Y ACCESORIOS/TANQUE DE AGUA/BOMBA)",
+   "desc": "Salida para drenaje de Evaporadores 2\"",
+   "cantidad": 2,
+   "pu": 26.88
+  },
+  {
+   "paquete": "CIVIL",
+   "item": 22.05000000000001,
+   "categoria": "2. CD - SANITARIAS(INSTALACIONES/APARATOS Y ACCESORIOS/TANQUE DE AGUA/BOMBA)",
+   "desc": "Salida para drenaje de Condensadores 2\"",
+   "cantidad": 2,
+   "pu": 26.88
+  },
+  {
+   "paquete": "CIVIL",
+   "item": 22.07000000000001,
+   "categoria": "2. CD - SANITARIAS(INSTALACIONES/APARATOS Y ACCESORIOS/TANQUE DE AGUA/BOMBA)",
+   "desc": "Tuberia Pvc Sal P/desague D=4\"",
+   "cantidad": 20,
+   "pu": 18.144
+  },
+  {
+   "paquete": "CIVIL",
+   "item": 22.08000000000001,
+   "categoria": "2. CD - SANITARIAS(INSTALACIONES/APARATOS Y ACCESORIOS/TANQUE DE AGUA/BOMBA)",
+   "desc": "Tuberia Pvc Sal P/desague D=2\"",
+   "cantidad": 25,
+   "pu": 11.424
+  },
+  {
+   "paquete": "CIVIL",
+   "item": 22.09000000000001,
+   "categoria": "2. CD - SANITARIAS(INSTALACIONES/APARATOS Y ACCESORIOS/TANQUE DE AGUA/BOMBA)",
+   "desc": "Tuberia Pvc Sal P/desague para evaporadores",
+   "cantidad": 20,
+   "pu": 10.751999999999999
+  },
+  {
+   "paquete": "CIVIL",
+   "item": 22.10000000000002,
+   "categoria": "2. CD - SANITARIAS(INSTALACIONES/APARATOS Y ACCESORIOS/TANQUE DE AGUA/BOMBA)",
+   "desc": "Tuberia Pvc Sal P/desague para condensadores",
+   "cantidad": 30,
+   "pu": 10.751999999999999
+  },
+  {
+   "paquete": "CIVIL",
+   "item": 23.01,
+   "categoria": "2. CD - SANITARIAS(INSTALACIONES/APARATOS Y ACCESORIOS/TANQUE DE AGUA/BOMBA)",
+   "desc": "Suministro e instalacion de Sumidero cromado de  2\"",
+   "cantidad": 4,
+   "pu": 12.096
+  },
+  {
+   "paquete": "CIVIL",
+   "item": 23.03,
+   "categoria": "2. CD - SANITARIAS(INSTALACIONES/APARATOS Y ACCESORIOS/TANQUE DE AGUA/BOMBA)",
+   "desc": "Suministro e instalacion de Registro de Bronce Pesado 6''  (para desague)",
+   "cantidad": 1,
+   "pu": 18.144
+  },
+  {
+   "paquete": "CIVIL",
+   "item": 23.04000000000001,
+   "categoria": "2. CD - SANITARIAS(INSTALACIONES/APARATOS Y ACCESORIOS/TANQUE DE AGUA/BOMBA)",
+   "desc": "Suministro e instalacion de Valvulas de pase 3/4\" (incluye union universal) SIMBAL",
+   "cantidad": 5,
+   "pu": 26.88
+  },
+  {
+   "paquete": "CIVIL",
+   "item": 23.05000000000001,
+   "categoria": "2. CD - SANITARIAS(INSTALACIONES/APARATOS Y ACCESORIOS/TANQUE DE AGUA/BOMBA)",
+   "desc": "Suministro e instalacion de Tapas de PVC blanco para valvulas.",
+   "cantidad": 5,
+   "pu": 32.256
+  },
+  {
+   "paquete": "CIVIL",
+   "item": 24.02,
+   "categoria": "2. CD - SANITARIAS(INSTALACIONES/APARATOS Y ACCESORIOS/TANQUE DE AGUA/BOMBA)",
+   "desc": "Instalacion de Inodoro, Lavadero de trastienda, sala de ventas, y baño.",
+   "cantidad": 3,
+   "pu": 30.24
+  },
+  {
+   "paquete": "CIVIL",
+   "item": 24.03,
+   "categoria": "2. CD - SANITARIAS(INSTALACIONES/APARATOS Y ACCESORIOS/TANQUE DE AGUA/BOMBA)",
+   "desc": "Independización de desagüe de la red del propietario",
+   "cantidad": 1,
+   "pu": 157.248
+  },
+  {
+   "paquete": "CIVIL",
+   "item": 24.04000000000001,
+   "categoria": "2. CD - SANITARIAS(INSTALACIONES/APARATOS Y ACCESORIOS/TANQUE DE AGUA/BOMBA)",
+   "desc": "Suministro e Instalacion de medidor de agua (contometro)",
+   "cantidad": 1,
+   "pu": 108.864
+  },
+  {
+   "paquete": "CIVIL",
+   "item": 25.01,
+   "categoria": "2. CD - SANITARIAS(INSTALACIONES/APARATOS Y ACCESORIOS/TANQUE DE AGUA/BOMBA)",
+   "desc": "Salida de agua  PVC C-10 DE 1/2\"",
+   "cantidad": 5,
+   "pu": 21
+  },
+  {
+   "paquete": "CIVIL",
+   "item": 25.02,
+   "categoria": "2. CD - SANITARIAS(INSTALACIONES/APARATOS Y ACCESORIOS/TANQUE DE AGUA/BOMBA)",
+   "desc": "Suministro e instalacion de Tuberia clase 10 de   3/4\"",
+   "cantidad": 60,
+   "pu": 11.899999999999999
+  },
+  {
+   "paquete": "CIVIL",
+   "item": 30.30000000000005,
+   "categoria": "1. CD - CIVIL ( OBRA GRUESA)",
+   "desc": "Nicho para felpudo",
+   "cantidad": 1,
+   "pu": 169.39999999999998
+  },
+  {
+   "paquete": "CIVIL",
+   "item": 1.05,
+   "categoria": "1. CD - CIVIL ( OBRA GRUESA)",
+   "desc": "Excavación de zapatas h=1.20 a 1.30m",
+   "cantidad": 6.911999999999999,
+   "pu": 37.099999999999994
+  },
+  {
+   "paquete": "CIVIL",
+   "item": 1.07,
+   "categoria": "1. CD - CIVIL ( OBRA GRUESA)",
+   "desc": "Relleno y compactacion con material propio",
+   "cantidad": 4.319999999999999,
+   "pu": 14.783999999999999
+  },
+  {
+   "paquete": "CIVIL",
+   "item": null,
+   "categoria": "1. CD - CIVIL ( OBRA GRUESA)",
+   "desc": "Concreto para Zapatas",
+   "cantidad": 2.592,
+   "pu": 230.99999999999997
+  },
+  {
+   "paquete": "CIVIL",
+   "item": 2.06,
+   "categoria": "1. CD - CIVIL ( OBRA GRUESA)",
+   "desc": "Concreto  para solado 1:10 E=2\"",
+   "cantidad": 4.32,
+   "pu": 25.2
+  },
+  {
+   "paquete": "CIVIL",
+   "item": null,
+   "categoria": "1. CD - CIVIL ( OBRA GRUESA)",
+   "desc": "Muro de ladrillo king kong para F1, incluye tarrajeo y pintado en obra y post instalacion de medidor",
+   "cantidad": 1,
+   "pu": 530.88
+  },
+  {
+   "paquete": "CIVIL",
+   "item": 2.08,
+   "categoria": "1. CD - CIVIL ( OBRA GRUESA)",
+   "desc": "Muros de Ladrillo KK soga",
+   "cantidad": 6.453000000000001,
+   "pu": 43.68
+  },
+  {
+   "paquete": "CIVIL",
+   "item": 2.099999999999999,
+   "categoria": "1. CD - CIVIL ( OBRA GRUESA)",
+   "desc": "Tarrajeo de paredes ( soga y/o cabeza)",
+   "cantidad": 59.356,
+   "pu": 20.65
+  },
+  {
+   "paquete": "CIVIL",
+   "item": 2.109999999999999,
+   "categoria": "1. CD - CIVIL ( OBRA GRUESA)",
+   "desc": "Derrame en vanos",
+   "cantidad": 22,
+   "pu": 13.299999999999999
+  },
+  {
+   "paquete": "CIVIL",
+   "item": 2.119999999999999,
+   "categoria": "1. CD - CIVIL ( OBRA GRUESA)",
+   "desc": "Sardinel",
+   "cantidad": 2.11,
+   "pu": 38.5
+  },
+  {
+   "paquete": "CIVIL",
+   "item": null,
+   "categoria": "1. CD - CIVIL ( OBRA GRUESA)",
+   "desc": "Acero Fy=4,200 Kg/cm2 Rend:350 Kg/dia",
+   "cantidad": 84.9576,
+   "pu": 3.36
+  },
+  {
+   "paquete": "CIVIL",
+   "item": 3.01,
+   "categoria": "2. CD - SANITARIAS(INSTALACIONES/APARATOS Y ACCESORIOS/TANQUE DE AGUA/BOMBA)",
+   "desc": "Elaboraciòn de cisterna enterrada, de 1200 litros, inc excavaciòn, rebose, realizaciòn de nicho al borde de la cisterna enterrada, con cama de arena gruesa, concreto y tapa de concreto",
+   "cantidad": 1,
+   "pu": 3076.4
+  },
+  {
+   "paquete": "CIVIL",
+   "item": 4.03,
+   "categoria": "2. CD - SANITARIAS(INSTALACIONES/APARATOS Y ACCESORIOS/TANQUE DE AGUA/BOMBA)",
+   "desc": "Instalación de bomba hidroneumática + accesorios",
+   "cantidad": 1,
+   "pu": 585.4799999999999
+  },
+  {
+   "paquete": "CIVIL",
+   "item": 6.109999999999998,
+   "categoria": "1. CD - CIVIL ( OBRA GRUESA)",
+   "desc": "Alquiler de andamios",
+   "cantidad": 1,
+   "pu": 1001.3849999999999
+  },
+  {
+   "paquete": "CIVIL",
+   "item": 6.159999999999997,
+   "categoria": "1. CD - CIVIL ( OBRA GRUESA)",
+   "desc": "Picado y resane de columnas cajoneadas",
+   "cantidad": 1,
+   "pu": 197.54
+  },
+  {
+   "paquete": "CIVIL",
+   "item": 6.209999999999996,
+   "categoria": "1. CD - CIVIL ( OBRA GRUESA)",
+   "desc": "Tratamiento para humedad de techo y muros",
+   "cantidad": 1,
+   "pu": 974.015
+  },
+  {
+   "paquete": "CIVIL",
+   "item": 6.229999999999995,
+   "categoria": "1. CD - CIVIL ( OBRA GRUESA)",
+   "desc": "Apuntalamiento",
+   "cantidad": 1,
+   "pu": 440.29999999999995
+  },
+  {
+   "paquete": "CIVIL",
+   "item": 8.049999999999999,
+   "categoria": "1. CD - CIVIL ( OBRA GRUESA)",
+   "desc": "Desmontaje de rejas metalicas",
+   "cantidad": 1,
+   "pu": 771.4
+  },
+  {
+   "paquete": "CIVIL",
+   "item": 8.099999999999998,
+   "categoria": "1. CD - CIVIL ( OBRA GRUESA)",
+   "desc": "Acarreo y eliminación de desmonte, picado de piso para ii.ee y ii.ss,productos de liderman, aire acondicionado, fibra optica y aumento de carga",
+   "cantidad": 40,
+   "pu": 94.5
+  },
+  {
+   "paquete": "CIVIL",
+   "item": 8.119999999999997,
+   "categoria": "1. CD - CIVIL ( OBRA GRUESA)",
+   "desc": "Picado para pases de 6 ductos de extracción",
+   "cantidad": 1,
+   "pu": 175
+  },
+  {
+   "paquete": "CIVIL",
+   "item": 8.309999999999993,
+   "categoria": "1. CD - CIVIL ( OBRA GRUESA)",
+   "desc": "Piso en area de ventas",
+   "cantidad": 70.58,
+   "pu": 39.199999999999996
+  },
+  {
+   "paquete": "CIVIL",
+   "item": 8.349999999999993,
+   "categoria": "1. CD - CIVIL ( OBRA GRUESA)",
+   "desc": "COLUMNA DE CONCRETO ARMADO DE 0.30x0.45 CON 6 VARILLAS DE 5/8 y 2 VARILLAS DE 1/2, H:4.10M",
+   "cantidad": 3,
+   "pu": 1436.5115081394908
+  },
+  {
+   "paquete": "CIVIL",
+   "item": 9.07,
+   "categoria": "2. CD - SANITARIAS(INSTALACIONES/APARATOS Y ACCESORIOS/TANQUE DE AGUA/BOMBA)",
+   "desc": "Canalizado de tuberia de 2\" para drenaje de tanques",
+   "cantidad": 15,
+   "pu": 17.71
+  },
+  {
+   "paquete": "ENCHAPE",
+   "item": 5.04,
+   "categoria": "3. CD - ENCHAPE (INSTALACION, REVESTIMIENTO, SUMINISTRO)",
+   "desc": "Instalacion de porcelanato 60 x 60cm. (incluye pegamento blanco flexible,  mano de obra, crucetas y fragüa).",
+   "cantidad": 67.4605,
+   "pu": 41.25
+  },
+  {
+   "paquete": "ENCHAPE",
+   "item": 5.05,
+   "categoria": "3. CD - ENCHAPE (INSTALACION, REVESTIMIENTO, SUMINISTRO)",
+   "desc": "Instalacion de  ceramico, en piso y pared  para baños",
+   "cantidad": 7.9411,
+   "pu": 41.25
+  },
+  {
+   "paquete": "ENCHAPE",
+   "item": 6.01,
+   "categoria": "3. CD - ENCHAPE (INSTALACION, REVESTIMIENTO, SUMINISTRO)",
+   "desc": "Instalacion de contrazocalo de porcelanato de 0.10x0.60 cm (interno)",
+   "cantidad": 60.80200000000001,
+   "pu": 10.5
+  },
+  {
+   "paquete": "ENCHAPE",
+   "item": 6.02,
+   "categoria": "3. CD - ENCHAPE (INSTALACION, REVESTIMIENTO, SUMINISTRO)",
+   "desc": "Instalacion de contrazocalo de porcelanato en fachada (60 cm altura).",
+   "cantidad": 13.458,
+   "pu": 10.5
+  },
+  {
+   "paquete": "ENCHAPE",
+   "item": 6.029999999999999,
+   "categoria": "3. CD - ENCHAPE (INSTALACION, REVESTIMIENTO, SUMINISTRO)",
+   "desc": "Instalacion de porcelanato 15 x 30 en muros en fachada (incluye corte especial al agua)",
+   "cantidad": 18,
+   "pu": 41.25
+  },
+  {
+   "paquete": "DESMONTE",
+   "item": 2.359999999999992,
+   "categoria": "21. CD - IMPLEMENTACION DE TIENDA (ACTIVOS, SEÑALETICAS, VINIL, OTROS)",
+   "desc": "Acarreo y eliminación de materiales por implementación",
+   "cantidad": 1,
+   "pu": 770
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 2.229999999999995,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "Desmontaje de luminarias",
+   "cantidad": 1,
+   "pu": 98
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 2.249999999999995,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "Desmontaje de tuberias electricas",
+   "cantidad": 1,
+   "pu": 98
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 2.259999999999994,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "Desmontaje de tablero electrico",
+   "cantidad": 1,
+   "pu": 66.5
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 9.069999999999999,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "Suministro e instalación de extractor de aire para baño",
+   "cantidad": 1,
+   "pu": 99.39999999999999
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 10.17,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "Suministro e Instalacion de Señaletica de SALIDA - Luminosa",
+   "cantidad": 1,
+   "pu": 39.9
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 11.01,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "Picado de pisos y paredes para empotrar tuberias de IIEE",
+   "cantidad": 1,
+   "pu": 393.12
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 12.01,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "Salida para luz en techos y pared",
+   "cantidad": 52,
+   "pu": 38.5
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 13.01,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "Suministro e Instalacion de Canalizacion para data, tuberia PVC  1 1/2\", del rack al mueble de caja",
+   "cantidad": 25,
+   "pu": 14
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 13.01,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "Suministro e Instalacion de Canalizacion para fibra óptica, tuberia Conduit  1 1/2\", del rack a fachada de tienda",
+   "cantidad": 18,
+   "pu": 16.799999999999997
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 13.03,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "Salida para interruptores dobles y simples, con tuberia EMT de 3/4\"",
+   "cantidad": 3,
+   "pu": 56
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 14.01,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "Suministro e instalacion de dados y placa SCHUKO y TRES EN LINEA, en pared, bipolar doble + tierra 15A-220V.( equipos: Mimet, FC-1, FG-1, Hielo, HA, M1, Frigobar, Cigarreras, TV CCTV, V1, V2, V3, Microondas, Cafetera, Quinua, Emoliente, Nestle, mueble de caja) (toma doble redonda + vertical + placa)",
+   "cantidad": 18,
+   "pu": 35.699999999999996
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 14.02,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "Suministro e instalacion de dados y placa levinton universal, en pared, bipolar doble + tierra (equipos HD y Tv menuboard)",
+   "cantidad": 5,
+   "pu": 37.632
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 14.03,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "Suministro e instalacion de dados SCHUKO y placa para toma ESTABILIZADA, bipolar doble + tierra, para mueble de caja con cajas modulares y para rack de comunicaciones",
+   "cantidad": 14,
+   "pu": 52.5
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 14.04,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "Suministro e instalacion de interruptores LEVITON",
+   "cantidad": 3,
+   "pu": 21
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 14.06,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "Suministro y cambio de enchufes de equipos al tipo Schuko",
+   "cantidad": 14,
+   "pu": 17.5
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 14.07,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "Suministro e instalacion de toma trifasica Menekke de 32 Amp.LEVITON (M1)",
+   "cantidad": 1,
+   "pu": 56
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": null,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "Suministro e instalacion de Pulsador de pánico (corte eléctrico)",
+   "cantidad": 3,
+   "pu": 105
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 15.02,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "3-1x70mm2(F) +  1x35mm2(T)/T - 1 1/2\"øEMT NYY",
+   "cantidad": 24,
+   "pu": 136.5
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 16.02,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "Caja de pase metálica de 350X350",
+   "cantidad": 3,
+   "pu": 26.208
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 16.03,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "Caja de pase metálica de 100X100",
+   "cantidad": 125,
+   "pu": 7
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 16.04000000000001,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "Caja de pase metálica de 150X150",
+   "cantidad": 10,
+   "pu": 12.096
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 16.05000000000001,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "Caja de pase metálica de 200X200",
+   "cantidad": 4,
+   "pu": 8.399999999999999
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 17.01,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "Instalacion de Tablero de Módulo (TSGG+ESTABILIZADO Y TRANSFERENCIA)",
+   "cantidad": 1,
+   "pu": 393.12
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 18.01,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "Suministro e Instalacion de Reflector de emergencia a bateria seca con lamparas (LUCES DE EMERGENCIA)",
+   "cantidad": 7,
+   "pu": 63
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 18.02,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "Por instalacion Luminarias tipo panel LED 5000k con 5 años de garantía",
+   "cantidad": 19,
+   "pu": 14
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 18.03,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "Por instalacion Luminaria lineal hermetica de 28w para adosar sala de ventas de 60cm",
+   "cantidad": 3,
+   "pu": 14
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 18.04000000000001,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "Por instalacion Luminaria lineal hermetica de 28w para adosar sala de ventas de 1.20m",
+   "cantidad": 6,
+   "pu": 14
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 18.07000000000001,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "Por instalacion Luminarias para fachada (spot, empotrada o adosada)",
+   "cantidad": 6,
+   "pu": 14
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 18.09000000000001,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "Suministro Luminarias pastorales ( reflector de 100W luz calida y accesorios)",
+   "cantidad": 7,
+   "pu": 55.72
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 19.01,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "Pozo a Tierra, con cemento conductivo,  inc todos los insumos y tapa de bronce de 8\" pintado en amarillo con franjas negras",
+   "cantidad": 1,
+   "pu": 1120
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 19.03,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "Cable de cobre desnudo, de 16 mm. Y accesorios desde pozo a tierra a tablero general TW 10 mm2.",
+   "cantidad": 6,
+   "pu": 10.4832
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 19.07000000000001,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "Registros de 6 \" pintado de color amarillo a 6 y 10 m de distancia del pozo a tierra",
+   "cantidad": 2,
+   "pu": 42
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 20.01,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "Salida para sirena de largo alcance de alarma contra  incendio",
+   "cantidad": 1,
+   "pu": 62.3
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 20.02,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "Salida para central de Alarma contra Incendio",
+   "cantidad": 1,
+   "pu": 62.3
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 20.03,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "Salida para detectores de Humo",
+   "cantidad": 4,
+   "pu": 62.3
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 20.04000000000001,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "Salidas para camaras de CCTV",
+   "cantidad": 7,
+   "pu": 62.3
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 20.05000000000001,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "Salidas para detección",
+   "cantidad": 4,
+   "pu": 62.3
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 20.06000000000001,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "Salida para monitor de seguridad",
+   "cantidad": 1,
+   "pu": 62.3
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 20.07000000000001,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "Salida para Intrusión",
+   "cantidad": 7,
+   "pu": 62.3
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 27.01,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "* Cableado con cable UTP cat6 a desde mueble de cajas hasta Rack de datos ( considerar que son 3 cajas habilitadas)",
+   "cantidad": 1,
+   "pu": 930.9999999999999
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 27.07000000000001,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "* Nivelación y empernado de rack de data",
+   "cantidad": 1,
+   "pu": 574
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 27.16000000000003,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "Rack Importado de 10 RU * Para instalacion de equipos",
+   "cantidad": 1,
+   "pu": 272.15999999999997
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 27.18000000000003,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "Power Rack de 8 Tomas Metalico",
+   "cantidad": 3,
+   "pu": 59.135999999999996
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 27.19000000000003,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "Bandejas de 1 RU",
+   "cantidad": 2,
+   "pu": 40.992
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 27.20000000000003,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "Ordenador de Cables de 2 RU",
+   "cantidad": 1,
+   "pu": 29.567999999999998
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 27.21000000000003,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "Patch Cord Utp Cat 6a de 1 mts",
+   "cantidad": 14,
+   "pu": 22.176
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 27.22000000000003,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "Patch Cord Utp Cat 6a de 2 mts",
+   "cantidad": 6,
+   "pu": 22.848
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 27.23000000000004,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "Kit de cooler para techo de Rack",
+   "cantidad": 1,
+   "pu": 98.78399999999999
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 27.24000000000004,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "Patch Panel Cat 6A de 24 puertos",
+   "cantidad": 1,
+   "pu": 127.008
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 27.25000000000004,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "Instalacion de red para monitor de publicidad en cat6A",
+   "cantidad": 4,
+   "pu": 98.78399999999999
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 30.04000000000001,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "Canalizacion de tuberia para estacion manual",
+   "cantidad": 1,
+   "pu": 247.1
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 30.05000000000001,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "Rotulado de tablero",
+   "cantidad": 1,
+   "pu": 154
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 30.15000000000002,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "Timbre ubicado en counter y sirena en almacén (incluye canalizado y cableado",
+   "cantidad": 2,
+   "pu": 266.7
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 30.27000000000004,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "Suministro e instalacion de cinta led",
+   "cantidad": 1.6,
+   "pu": 44.8
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 30.29000000000005,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "Suministro e instalación de Tomacorriente hidrobox (Suministro e instalacion de dados y placa bticino HIDROBOX, en piso y pared 0.3 cm, bipolar doble + tierra",
+   "cantidad": 3,
+   "pu": 112
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 31.01,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "3-1x35mm 2LSOH cable provisional de 35mm de N2XOH",
+   "cantidad": 24,
+   "pu": 84
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 31.02,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "2-1x6mm2 NH-90 + 1x4mm2/T - 20mmØ PVC-P (AA1)",
+   "cantidad": 40,
+   "pu": 16.099999999999998
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": null,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "2-1x6mm2 NH-90 + 1x4mm2/T - 20mmØ PVC-P (AA2)",
+   "cantidad": 40,
+   "pu": 16.099999999999998
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": null,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "2-1x4mm2 NH-90 + 1x2.5mm2/T - 20mmØ PVC-P (VITRINA V1- V5 -V2 - VISICOOLER ALMACEN - V3)",
+   "cantidad": 28,
+   "pu": 16.099999999999998
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 31.03,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "2-1x6mm2 NH-90 + 1x4mm2/T - 20mmØ PVC-P (MAQUINAS DE CAFE - MICROONDAS)",
+   "cantidad": 23,
+   "pu": 16.099999999999998
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 31.04000000000001,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "2-1x4mm2 NH-90 + 1x2.5mm2/T - 20mmØ PVC-P (COOLER DE HIELO - CONGELADOS  1P - HELADERAS D-Y)",
+   "cantidad": 28,
+   "pu": 16.099999999999998
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 31.05000000000001,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "2-1x6mm2 NH-90 + 1x4mm2/T - 20mmØ PVC-P (HORNO MENU MASTER)",
+   "cantidad": 18,
+   "pu": 16.099999999999998
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 31.06000000000001,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "2-1x4mm2 NH-90 + 1x2.5mm2/T - 20mmØ PVC-P ( VISICOOLER 2P - 3P)",
+   "cantidad": 28,
+   "pu": 12.95
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 31.07000000000001,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "2-1x4mm2 NH-90 + 1x2.5mm2/T - 20mmØ PVC-P (INYECCIÓN - EXTRACCIÓN - CORTINA DE AIRE)",
+   "cantidad": 45,
+   "pu": 12.95
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 31.08000000000001,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "2-1x4mm2 NH-90 + 1x2.5mm2/T - 20mmØ PVC-P (VISICOOLER 1P - GONDOLAS - FG1)",
+   "cantidad": 25,
+   "pu": 12.95
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 31.09000000000001,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "2-1x4mm2 NH-90 + 1x2.5mm2/T - 20mmØ PVC-P (ALUMBRADO TIENDA -  LUCES DE EMERG. - LETRERO ABIERTO)",
+   "cantidad": 115,
+   "pu": 12.95
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 31.10000000000002,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "2-1x4mm2 NH-90 + 1x2.5mm2/T - 20mmØ PVC-P (TV - CIGARRERA - INSECTOCUTOR - TIMBRE)",
+   "cantidad": 25,
+   "pu": 12.95
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 31.11000000000002,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "2-1x4mm2 NH-90 + 1x2.5mm2/T - 20mmØ PVC-P(PASTORALES - LETRERO LUMINOSO)",
+   "cantidad": 60,
+   "pu": 12.95
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 31.12000000000002,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "2-1x4mm2 NH-90 + 1x2.5mm2/T - 20mmØ PVC-P(BOMBA DE CONDENSADO)",
+   "cantidad": 45,
+   "pu": 12.95
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 31.13000000000002,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "2-1x6mm2 NH-90 + 1x4mm2/T - 20mmØ PVC-P(TRANSFORMADOR ESTABILIZADO)",
+   "cantidad": 10,
+   "pu": 16.099999999999998
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 31.14000000000002,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "2-1x4mm2 NH-90 + 1x2.5mm2/T - 20mmØ PVC-P(UPS 1)",
+   "cantidad": 22,
+   "pu": 12.95
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 31.15000000000002,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "2-1x4mm2 NH-90 + 1x2.5mm2/T - 20mmØ PVC-P(UPS 2)",
+   "cantidad": 23,
+   "pu": 12.95
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 31.16000000000003,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "2-1x4mm2 NH-90 + 1x2.5mm2/T - 20mmØ PVC-P(CCTV)",
+   "cantidad": 28,
+   "pu": 12.95
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 31.17000000000003,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "2-1x4mm2 NH-90 + 1x2.5mm2/T - 20mmØ PVC-P (RACK DE COMUNICACIONES)",
+   "cantidad": 25,
+   "pu": 12.95
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 31.18000000000003,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "2-1x4mm2 NH-90 + 1x2.5mm2/T - 20mmØ PVC-P (CAJA #1)",
+   "cantidad": 22,
+   "pu": 12.95
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 31.19000000000003,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "2-1x4mm2 NH-90 + 1x2.5mm2/T - 20mmØ PVC-P (PANEL PCI)",
+   "cantidad": 10,
+   "pu": 12.95
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 31.20000000000003,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "2-1x4mm2 NH-90 + 1x2.5mm2/T - 20mmØ PVC-P (CAJA #2)",
+   "cantidad": 23,
+   "pu": 12.95
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 8.01,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "Canalizado de pulsador de panico emt 1\"",
+   "cantidad": 25,
+   "pu": 14.7
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 8.02,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "Suministro de cable tierra de 4mm2, para aterramiento de circuitos, según su ultima actualización y formato, los aterrados son independientes a la linea de tierra del mismo canalizado.",
+   "cantidad": 1,
+   "pu": 454.99999999999994
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 8.03,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "Prensa estopa 3/4",
+   "cantidad": 60,
+   "pu": 2.8
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 8.04,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "Cajas metálicas 10x10x5",
+   "cantidad": 20,
+   "pu": 7.699999999999999
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": null,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "Reubicacion de subtablero",
+   "cantidad": 1,
+   "pu": 525
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 9.02,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "Salida de punto de fuerza empotrada para alimentar tablero de bomba de agua periferica, incluye canalizado y cableado, 2-1x4mm2LSOH+ 1x4mm2/T- 20mmøEMT",
+   "cantidad": 15,
+   "pu": 13.299999999999999
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 9.03,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "Instalacion y peinado de tablero de automatizacion, conexión de motor, conexión de electronivel en tanque y puesta en marcha del sistema de agua bombeada",
+   "cantidad": 1,
+   "pu": 280
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 10.09,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "Instalación de reflectores pastorales en fachada",
+   "cantidad": 7,
+   "pu": 14
+  },
+  {
+   "paquete": "ELECTRICOS",
+   "item": 10.1,
+   "categoria": "7. CD - ELECTRICAS Y COMUNICACIONES ( CANALIZADO, POZO A TIERRA,TOMACORRIENTES, TABLEROS, ACCESORIOS, EQUIPOS CONTRA INCENDIO, CAMARAS, OTROS)",
+   "desc": "Instalacion de luces de emergencia",
+   "cantidad": 7,
+   "pu": 14
+  },
+  {
+   "paquete": "DRYWALL",
+   "item": 3.01,
+   "categoria": "4. CD - DRYWALL/CIELO RASO",
+   "desc": "Tabiqueria de drywall con  plancha de yeso e=1/2\", doble cara",
+   "cantidad": 0.91,
+   "pu": 59.25
+  },
+  {
+   "paquete": "DRYWALL",
+   "item": 3.02,
+   "categoria": "4. CD - DRYWALL/CIELO RASO",
+   "desc": "Tabiqueria de drywall con 01 plancha de yeso e=1/2\" cajonera de puerta enrrollable con refuerzo listón de madera para cortina de aire, vigas, columnas y cenefa decorativa amarilla",
+   "cantidad": 32.0124,
+   "pu": 77
+  },
+  {
+   "paquete": "DRYWALL",
+   "item": 3.029999999999999,
+   "categoria": "4. CD - DRYWALL/CIELO RASO",
+   "desc": "Tabiqueria de drywall con 01 plancha yeso  e=1/2\" por una cara  (se considerar refuerzo para aparatos sanitarios, Menuboard y mobiliario )",
+   "cantidad": 20.1848,
+   "pu": 54.75
+  },
+  {
+   "paquete": "DRYWALL",
+   "item": 3.049999999999999,
+   "categoria": "4. CD - DRYWALL/CIELO RASO",
+   "desc": "Suministro e instalacion de Superboard de 12 mm. y drywall de 1/2\" para muro perimetro (solo aplica si existe perimetro de albañileria)",
+   "cantidad": 10.6201,
+   "pu": 75.75
+  },
+  {
+   "paquete": "DRYWALL",
+   "item": 4.01,
+   "categoria": "4. CD - DRYWALL/CIELO RASO",
+   "desc": "Suministro e instalacion de Falso cielo raso de drywall con 01 plancha de yeso estandar  e=1/2\"",
+   "cantidad": 14.0913,
+   "pu": 52.5
+  },
+  {
+   "paquete": "DRYWALL",
+   "item": 4.03,
+   "categoria": "4. CD - DRYWALL/CIELO RASO",
+   "desc": "Suministro e instalacion de Cielo raso con baldosas acústicas lavables (Baldosa Vinil\nGipsum medida)",
+   "cantidad": 41.2333,
+   "pu": 53.625
+  },
+  {
+   "paquete": "DRYWALL",
+   "item": 30.23000000000004,
+   "categoria": "4. CD - DRYWALL/CIELO RASO",
+   "desc": "Ventana de registro Gyplac",
+   "cantidad": 2,
+   "pu": 116.89999999999999
+  },
+  {
+   "paquete": "DRYWALL",
+   "item": 30.25000000000004,
+   "categoria": "4. CD - DRYWALL/CIELO RASO",
+   "desc": "Recubrimiento para guias de puerta enrrollable en vanos",
+   "cantidad": 2,
+   "pu": 179.89999999999998
+  },
+  {
+   "paquete": "DRYWALL",
+   "item": 8.069999999999999,
+   "categoria": "4. CD - DRYWALL/CIELO RASO",
+   "desc": "Suministro e instalación de drywall RH 2 caras",
+   "cantidad": 7.18648,
+   "pu": 74.19999999999999
+  },
+  {
+   "paquete": "DRYWALL",
+   "item": 8.109999999999998,
+   "categoria": "4. CD - DRYWALL/CIELO RASO",
+   "desc": "Suministro e intalación de estructura de agarra para baldosas",
+   "cantidad": 41.2333,
+   "pu": 21
+  },
+  {
+   "paquete": "CERRAMIENTO",
+   "item": 3.039999999999999,
+   "categoria": "11. CD - CERRAMIENTO",
+   "desc": "Suministro e instalacion de drywall  de 1/2\" para muros del perimetro (solo aplica si existe perimetro de albañileria)",
+   "cantidad": 70.6053,
+   "pu": 52.5
+  },
+  {
+   "paquete": "CARPINTERIA METALICA 1",
+   "item": 7.059999999999999,
+   "categoria": "6. CD - ESTRUCTURAS (PUERTAS,ENROLLABLES,COBERTURA,ESCALERA, OTRO)",
+   "desc": "Suministro e instalación de Puerta enrollable microperforada con ballestas de 8mm (Cuando se requiera) (10 balletas inferiores sólidas). Tres pestillos por paño.",
+   "cantidad": 13.134,
+   "pu": 315
+  },
+  {
+   "paquete": "CARPINTERIA METALICA 1",
+   "item": 18.08000000000001,
+   "categoria": "6. CD - ESTRUCTURAS (PUERTAS,ENROLLABLES,COBERTURA,ESCALERA, OTRO)",
+   "desc": "Estructura para pastorales de luminarias en la fachada",
+   "cantidad": 7,
+   "pu": 70
+  },
+  {
+   "paquete": "CARPINTERIA METALICA 1",
+   "item": 30.01,
+   "categoria": "6. CD - ESTRUCTURAS (PUERTAS,ENROLLABLES,COBERTURA,ESCALERA, OTRO)",
+   "desc": "Fabricacion y colocacion de reja de proteccion para medidor de luz incluido candado",
+   "cantidad": 1,
+   "pu": 169.39999999999998
+  },
+  {
+   "paquete": "CARPINTERIA METALICA 1",
+   "item": null,
+   "categoria": "6. CD - ESTRUCTURAS (PUERTAS,ENROLLABLES,COBERTURA,ESCALERA, OTRO)",
+   "desc": "Columnas metalica de 4\"x 4\" x 3 mm.",
+   "cantidad": 1.1,
+   "pu": 62.99999999999999
+  },
+  {
+   "paquete": "CARPINTERIA METALICA 1",
+   "item": 2.579999999999989,
+   "categoria": "6. CD - ESTRUCTURAS (PUERTAS,ENROLLABLES,COBERTURA,ESCALERA, OTRO)",
+   "desc": "Viga metálica perfil de H 12\" x 8\" ASTM A36",
+   "cantidad": 4.1823,
+   "pu": 422.72999999999996
+  },
+  {
+   "paquete": "CARPINTERIA METALICA 1",
+   "item": 2.599999999999989,
+   "categoria": "6. CD - ESTRUCTURAS (PUERTAS,ENROLLABLES,COBERTURA,ESCALERA, OTRO)",
+   "desc": "Plancha metalica para anclaje de columnas metalicas",
+   "cantidad": 1,
+   "pu": 28
+  },
+  {
+   "paquete": "CARPINTERIA METALICA 1",
+   "item": 2.709999999999986,
+   "categoria": "6. CD - ESTRUCTURAS (PUERTAS,ENROLLABLES,COBERTURA,ESCALERA, OTRO)",
+   "desc": "Baranda metalica pintada para zona de condensadores",
+   "cantidad": 12,
+   "pu": 125.99999999999999
+  },
+  {
+   "paquete": "CARPINTERIA METALICA 1",
+   "item": 6.029999999999999,
+   "categoria": "6. CD - ESTRUCTURAS (PUERTAS,ENROLLABLES,COBERTURA,ESCALERA, OTRO)",
+   "desc": "Estructura metálica para letrero en fachada (Cuando se requiera)",
+   "cantidad": 26.14625,
+   "pu": 143.47808391583328
+  },
+  {
+   "paquete": "CARPINTERIA METALICA 1",
+   "item": 6.069999999999999,
+   "categoria": "6. CD - ESTRUCTURAS (PUERTAS,ENROLLABLES,COBERTURA,ESCALERA, OTRO)",
+   "desc": "Flashing metalico en encuentro entre termotecho y drywall",
+   "cantidad": 20.917,
+   "pu": 56
+  },
+  {
+   "paquete": "CARPINTERIA METALICA 1",
+   "item": 6.119999999999997,
+   "categoria": "6. CD - ESTRUCTURAS (PUERTAS,ENROLLABLES,COBERTURA,ESCALERA, OTRO)",
+   "desc": "Portico metalico en fachada para soportar puertas enrollables",
+   "cantidad": 0.8,
+   "pu": 980.56
+  },
+  {
+   "paquete": "CARPINTERIA METALICA 1",
+   "item": 8.299999999999994,
+   "categoria": "6. CD - ESTRUCTURAS (PUERTAS,ENROLLABLES,COBERTURA,ESCALERA, OTRO)",
+   "desc": "Placas de anclaje de 16x340x440 e=8mm, para empotrado de vigas metalicas, inc 4 pernos de anclaje en cada placa.",
+   "cantidad": 4,
+   "pu": 175
+  },
+  {
+   "paquete": "CARPINTERIA METALICA 1",
+   "item": 10.12,
+   "categoria": "6. CD - ESTRUCTURAS (PUERTAS,ENROLLABLES,COBERTURA,ESCALERA, OTRO)",
+   "desc": "Tapa metalica 60x60 para Cisterna (incluye marco)",
+   "cantidad": 1,
+   "pu": 249.9999999999999
+  },
+  {
+   "paquete": "CARPITERIA METALICA 2",
+   "item": 28.09000000000001,
+   "categoria": "6. CD - ESTRUCTURAS (PUERTAS,ENROLLABLES,COBERTURA,ESCALERA, OTRO)",
+   "desc": "Sillas altas para barra",
+   "cantidad": 0,
+   "pu": 133
+  },
+  {
+   "paquete": "AUMENTO DE CARGA",
+   "item": null,
+   "categoria": "33. CD - AUMENTO DE CARGA",
+   "desc": "Picado de pared para empotramiento de tuberia por aumento de carga, despues del tendido aereo.",
+   "cantidad": 1,
+   "pu": 125.99999999999999
+  },
+  {
+   "paquete": "AUMENTO DE CARGA",
+   "item": null,
+   "categoria": "33. CD - AUMENTO DE CARGA",
+   "desc": "Resane de pared por empotramiento de tuberia de aumento de carga",
+   "cantidad": 1,
+   "pu": 196
+  },
+  {
+   "paquete": "AUMENTO DE CARGA",
+   "item": null,
+   "categoria": "33. CD - AUMENTO DE CARGA",
+   "desc": "Suministro de Cable CAAIS de 70 mm para acometida de aumento de carga",
+   "cantidad": 23.4,
+   "pu": 89.6
+  },
+  {
+   "paquete": "AUMENTO DE CARGA",
+   "item": null,
+   "categoria": "33. CD - AUMENTO DE CARGA",
+   "desc": "Suministro de grapas, conectores, pernos, tuberia sap pvc, y abrazaderas para elementos de sujeción por aumento de carga.",
+   "cantidad": 1,
+   "pu": 224
+  },
+  {
+   "paquete": "IMPLEMENTACION",
+   "item": 7.079999999999998,
+   "categoria": "21. CD - IMPLEMENTACION DE TIENDA (ACTIVOS, SEÑALETICAS, VINIL, OTROS)",
+   "desc": "Suministro e instalación de brazo cierra puerta para puerta de almacen",
+   "cantidad": 1,
+   "pu": 114.1
+  },
+  {
+   "paquete": "IMPLEMENTACION",
+   "item": 9.01,
+   "categoria": "21. CD - IMPLEMENTACION DE TIENDA (ACTIVOS, SEÑALETICAS, VINIL, OTROS)",
+   "desc": "Suministro e instalación de Inodoro trebol top piece blanco",
+   "cantidad": 1,
+   "pu": 244.99999999999997
+  },
+  {
+   "paquete": "IMPLEMENTACION",
+   "item": 9.03,
+   "categoria": "21. CD - IMPLEMENTACION DE TIENDA (ACTIVOS, SEÑALETICAS, VINIL, OTROS)",
+   "desc": "Suministro e instalación de Lavatorio marca trebol NUEVO MODELO AMAZONAS",
+   "cantidad": 1,
+   "pu": 161
+  },
+  {
+   "paquete": "IMPLEMENTACION",
+   "item": 9.04,
+   "categoria": "21. CD - IMPLEMENTACION DE TIENDA (ACTIVOS, SEÑALETICAS, VINIL, OTROS)",
+   "desc": "Suministro e instalación de Griferia VAINSA para lavadero de baño.",
+   "cantidad": 1,
+   "pu": 79.1
+  },
+  {
+   "paquete": "IMPLEMENTACION",
+   "item": 9.049999999999999,
+   "categoria": "21. CD - IMPLEMENTACION DE TIENDA (ACTIVOS, SEÑALETICAS, VINIL, OTROS)",
+   "desc": "Suministro e instalación de Griferia VAINSA pesada para mueble en tienda (LINEA Ocean / MODELO  Artic O Similar / MARCA Vainsa)",
+   "cantidad": 1,
+   "pu": 189
+  },
+  {
+   "paquete": "IMPLEMENTACION",
+   "item": 9.059999999999999,
+   "categoria": "21. CD - IMPLEMENTACION DE TIENDA (ACTIVOS, SEÑALETICAS, VINIL, OTROS)",
+   "desc": "Suministro e instalación de lavadero de acero inoxidable en counter (incluye accesorios)",
+   "cantidad": 1,
+   "pu": 1014.9999999999999
+  },
+  {
+   "paquete": "IMPLEMENTACION",
+   "item": 10.05,
+   "categoria": "21. CD - IMPLEMENTACION DE TIENDA (ACTIVOS, SEÑALETICAS, VINIL, OTROS)",
+   "desc": "Suministro e instalacion de numeros para la dirección  de fachada ( 3 0 4 sea el caso)",
+   "cantidad": 3,
+   "pu": 9.408
+  },
+  {
+   "paquete": "IMPLEMENTACION",
+   "item": 10.06,
+   "categoria": "21. CD - IMPLEMENTACION DE TIENDA (ACTIVOS, SEÑALETICAS, VINIL, OTROS)",
+   "desc": "Suministro e instalacion de cinta antideslizante",
+   "cantidad": 18,
+   "pu": 2.8
+  },
+  {
+   "paquete": "IMPLEMENTACION",
+   "item": 10.08,
+   "categoria": "21. CD - IMPLEMENTACION DE TIENDA (ACTIVOS, SEÑALETICAS, VINIL, OTROS)",
+   "desc": "Candados anticisalla para rejas,  puertas enrrollables y reja de medidor (tres por puerta)",
+   "cantidad": 6,
+   "pu": 49
+  },
+  {
+   "paquete": "IMPLEMENTACION",
+   "item": 10.11,
+   "categoria": "21. CD - IMPLEMENTACION DE TIENDA (ACTIVOS, SEÑALETICAS, VINIL, OTROS)",
+   "desc": "Suministro e Instalación  de Extintores PQS",
+   "cantidad": 2,
+   "pu": 66.373
+  },
+  {
+   "paquete": "IMPLEMENTACION",
+   "item": 10.12,
+   "categoria": "21. CD - IMPLEMENTACION DE TIENDA (ACTIVOS, SEÑALETICAS, VINIL, OTROS)",
+   "desc": "Pedestal para extintor PQS",
+   "cantidad": 2,
+   "pu": 50.85
+  },
+  {
+   "paquete": "IMPLEMENTACION",
+   "item": 10.13,
+   "categoria": "21. CD - IMPLEMENTACION DE TIENDA (ACTIVOS, SEÑALETICAS, VINIL, OTROS)",
+   "desc": "Suministro e Instalación  de Extintores de CO2",
+   "cantidad": 1,
+   "pu": 190
+  },
+  {
+   "paquete": "IMPLEMENTACION",
+   "item": 10.14,
+   "categoria": "21. CD - IMPLEMENTACION DE TIENDA (ACTIVOS, SEÑALETICAS, VINIL, OTROS)",
+   "desc": "Suministro e instalación acetato de potasio k",
+   "cantidad": 1,
+   "pu": 196.22
+  },
+  {
+   "paquete": "IMPLEMENTACION",
+   "item": 10.15,
+   "categoria": "21. CD - IMPLEMENTACION DE TIENDA (ACTIVOS, SEÑALETICAS, VINIL, OTROS)",
+   "desc": "Botiquin (incluye contenido estandar)",
+   "cantidad": 1,
+   "pu": 108
+  },
+  {
+   "paquete": "IMPLEMENTACION",
+   "item": 10.16,
+   "categoria": "21. CD - IMPLEMENTACION DE TIENDA (ACTIVOS, SEÑALETICAS, VINIL, OTROS)",
+   "desc": "Suministro e instalación  de señalitica",
+   "cantidad": 1,
+   "pu": 182.784
+  },
+  {
+   "paquete": "IMPLEMENTACION",
+   "item": 10.21,
+   "categoria": "21. CD - IMPLEMENTACION DE TIENDA (ACTIVOS, SEÑALETICAS, VINIL, OTROS)",
+   "desc": "Suministro de horno microondas Samsung",
+   "cantidad": 1,
+   "pu": 254.68799999999996
+  },
+  {
+   "paquete": "IMPLEMENTACION",
+   "item": 10.29999999999999,
+   "categoria": "21. CD - IMPLEMENTACION DE TIENDA (ACTIVOS, SEÑALETICAS, VINIL, OTROS)",
+   "desc": "Cantoneras de 36.5 mm x 28.58 mm  de aluminio en poyo de counter y fachada principal",
+   "cantidad": 12.677,
+   "pu": 9.799999999999999
+  },
+  {
+   "paquete": "IMPLEMENTACION",
+   "item": 10.30999999999999,
+   "categoria": "21. CD - IMPLEMENTACION DE TIENDA (ACTIVOS, SEÑALETICAS, VINIL, OTROS)",
+   "desc": "Candado para loockers de deposito",
+   "cantidad": 6,
+   "pu": 5.6
+  },
+  {
+   "paquete": "IMPLEMENTACION",
+   "item": 10.31999999999999,
+   "categoria": "21. CD - IMPLEMENTACION DE TIENDA (ACTIVOS, SEÑALETICAS, VINIL, OTROS)",
+   "desc": "Señales fotoluminiscente para equipos calientes de 13cm x 20cm ( Cafetera, Horno rosticero, p-fry, Menumaster)",
+   "cantidad": 2,
+   "pu": 12.767999999999999
+  },
+  {
+   "paquete": "IMPLEMENTACION",
+   "item": 10.34999999999999,
+   "categoria": "21. CD - IMPLEMENTACION DE TIENDA (ACTIVOS, SEÑALETICAS, VINIL, OTROS)",
+   "desc": "Par de guante Neopreno Negro (T-Media)",
+   "cantidad": 2,
+   "pu": 10.751999999999999
+  },
+  {
+   "paquete": "IMPLEMENTACION",
+   "item": 10.35999999999999,
+   "categoria": "21. CD - IMPLEMENTACION DE TIENDA (ACTIVOS, SEÑALETICAS, VINIL, OTROS)",
+   "desc": "suministro e instalación  de rack para monitor e instalación de monitor en el menu board",
+   "cantidad": 3,
+   "pu": 133
+  },
+  {
+   "paquete": "IMPLEMENTACION",
+   "item": 10.36999999999999,
+   "categoria": "21. CD - IMPLEMENTACION DE TIENDA (ACTIVOS, SEÑALETICAS, VINIL, OTROS)",
+   "desc": "Suministro e instalacion de burlete para puertas de ingreso a tienda, patio (exterior)",
+   "cantidad": 4,
+   "pu": 54.432
+  },
+  {
+   "paquete": "IMPLEMENTACION",
+   "item": 10.38999999999999,
+   "categoria": "21. CD - IMPLEMENTACION DE TIENDA (ACTIVOS, SEÑALETICAS, VINIL, OTROS)",
+   "desc": "Suministro de Espejo panoramico y accesorio de fijacion",
+   "cantidad": 1,
+   "pu": 115
+  },
+  {
+   "paquete": "IMPLEMENTACION",
+   "item": 10.39999999999999,
+   "categoria": "21. CD - IMPLEMENTACION DE TIENDA (ACTIVOS, SEÑALETICAS, VINIL, OTROS)",
+   "desc": "Suministro de espejo panorámico domo 360",
+   "cantidad": 1,
+   "pu": 260
+  },
+  {
+   "paquete": "IMPLEMENTACION",
+   "item": 10.40999999999999,
+   "categoria": "21. CD - IMPLEMENTACION DE TIENDA (ACTIVOS, SEÑALETICAS, VINIL, OTROS)",
+   "desc": "Suministro de tacho grande 75L (3)",
+   "cantidad": 2,
+   "pu": 40.34
+  },
+  {
+   "paquete": "IMPLEMENTACION",
+   "item": 10.41999999999999,
+   "categoria": "21. CD - IMPLEMENTACION DE TIENDA (ACTIVOS, SEÑALETICAS, VINIL, OTROS)",
+   "desc": "Suministro de tacho chico 11.9L",
+   "cantidad": 1,
+   "pu": 9.32
+  },
+  {
+   "paquete": "IMPLEMENTACION",
+   "item": 30.13000000000002,
+   "categoria": "21. CD - IMPLEMENTACION DE TIENDA (ACTIVOS, SEÑALETICAS, VINIL, OTROS)",
+   "desc": "Pallet 0.90X0.60m",
+   "cantidad": 2,
+   "pu": 53.9
+  },
+  {
+   "paquete": "IMPLEMENTACION",
+   "item": 30.14000000000002,
+   "categoria": "21. CD - IMPLEMENTACION DE TIENDA (ACTIVOS, SEÑALETICAS, VINIL, OTROS)",
+   "desc": "Anclaje de caja fuerte en almacen",
+   "cantidad": 1,
+   "pu": 101.5
+  },
+  {
+   "paquete": "IMPLEMENTACION",
+   "item": 30.24000000000004,
+   "categoria": "21. CD - IMPLEMENTACION DE TIENDA (ACTIVOS, SEÑALETICAS, VINIL, OTROS)",
+   "desc": "Rollos de cinta antideslizante 3M  para tambo",
+   "cantidad": 1,
+   "pu": 157.5
+  },
+  {
+   "paquete": "IMPLEMENTACION",
+   "item": 30.26000000000004,
+   "categoria": "21. CD - IMPLEMENTACION DE TIENDA (ACTIVOS, SEÑALETICAS, VINIL, OTROS)",
+   "desc": "Tapas circular para el mueble caffe",
+   "cantidad": 1,
+   "pu": 35
+  },
+  {
+   "paquete": "IMPLEMENTACION",
+   "item": 30.31000000000005,
+   "categoria": "21. CD - IMPLEMENTACION DE TIENDA (ACTIVOS, SEÑALETICAS, VINIL, OTROS)",
+   "desc": "Suminisro de escalera tipo banqueta (5 pasos)",
+   "cantidad": 1,
+   "pu": 185
+  },
+  {
+   "paquete": "IMPLEMENTACION",
+   "item": 30.32000000000005,
+   "categoria": "21. CD - IMPLEMENTACION DE TIENDA (ACTIVOS, SEÑALETICAS, VINIL, OTROS)",
+   "desc": "Suminisro de escalera tipo banqueta (3 pasos)",
+   "cantidad": 1,
+   "pu": 123
+  },
+  {
+   "paquete": "IMPLEMENTACION",
+   "item": 4.02,
+   "categoria": "21. CD - IMPLEMENTACION DE TIENDA (ACTIVOS, SEÑALETICAS, VINIL, OTROS)",
+   "desc": "Suministro de bomba hidroneumática de presion marca Pedrollo o similar 1.5HP potencia",
+   "cantidad": 1,
+   "pu": 722.4
+  },
+  {
+   "paquete": "IMPLEMENTACION",
+   "item": 8.059999999999999,
+   "categoria": "21. CD - IMPLEMENTACION DE TIENDA (ACTIVOS, SEÑALETICAS, VINIL, OTROS)",
+   "desc": "Llavero de colores para tienda",
+   "cantidad": 1,
+   "pu": 31.499999999999996
+  },
+  {
+   "paquete": "IMPLEMENTACION",
+   "item": 8.079999999999998,
+   "categoria": "21. CD - IMPLEMENTACION DE TIENDA (ACTIVOS, SEÑALETICAS, VINIL, OTROS)",
+   "desc": "Cable acerado y pernos/nudos de hierro para ajuste, por equipo",
+   "cantidad": 5,
+   "pu": 7.699999999999999
+  },
+  {
+   "paquete": "IMPLEMENTACION",
+   "item": 8.149999999999997,
+   "categoria": "21. CD - IMPLEMENTACION DE TIENDA (ACTIVOS, SEÑALETICAS, VINIL, OTROS)",
+   "desc": "Jaula de alto valor + Lockers (6), mas malla de acuerdo al ultimo modelo enviado.",
+   "cantidad": 1,
+   "pu": 810
+  },
+  {
+   "paquete": "IMPLEMENTACION",
+   "item": 8.159999999999997,
+   "categoria": "21. CD - IMPLEMENTACION DE TIENDA (ACTIVOS, SEÑALETICAS, VINIL, OTROS)",
+   "desc": "Suministro de tacho  80L (2)",
+   "cantidad": 1,
+   "pu": 52.54237288135594
+  },
+  {
+   "paquete": "IMPLEMENTACION",
+   "item": 8.179999999999996,
+   "categoria": "21. CD - IMPLEMENTACION DE TIENDA (ACTIVOS, SEÑALETICAS, VINIL, OTROS)",
+   "desc": "Suministro de tacho  35L (1)",
+   "cantidad": 1,
+   "pu": 38.98305084745763
+  },
+  {
+   "paquete": "IMPLEMENTACION",
+   "item": 9.01,
+   "categoria": "21. CD - IMPLEMENTACION DE TIENDA (ACTIVOS, SEÑALETICAS, VINIL, OTROS)",
+   "desc": "Suministro e instalacion de tablero adosable metálico con una llave general y una llave de control, interruptores termomagneticos y diferenciales, reles térmicos, selectores, con mandil de acrilico para protección, placas con nombres, aterrado, con diagrama y leyenda",
+   "cantidad": 1,
+   "pu": 489.99999999999994
+  },
+  {
+   "paquete": "IMPLEMENTACION",
+   "item": 10.01,
+   "categoria": "21. CD - IMPLEMENTACION DE TIENDA (ACTIVOS, SEÑALETICAS, VINIL, OTROS)",
+   "desc": "Suministro de Luminarias tipo panel LED 5000k con 5 años de garantía",
+   "cantidad": 19,
+   "pu": 32.89
+  },
+  {
+   "paquete": "IMPLEMENTACION",
+   "item": 10.02,
+   "categoria": "21. CD - IMPLEMENTACION DE TIENDA (ACTIVOS, SEÑALETICAS, VINIL, OTROS)",
+   "desc": "Suministro de Luminaria lineal hermetica de 28w para adosar sala de ventas de 60cm",
+   "cantidad": 3,
+   "pu": 38.1
+  },
+  {
+   "paquete": "IMPLEMENTACION",
+   "item": 10.03,
+   "categoria": "21. CD - IMPLEMENTACION DE TIENDA (ACTIVOS, SEÑALETICAS, VINIL, OTROS)",
+   "desc": "Suministro de Luminaria lineal hermetica de 28w para adosar sala de ventas de 1.20m",
+   "cantidad": 6,
+   "pu": 60.77142857142857
+  },
+  {
+   "paquete": "IMPLEMENTACION",
+   "item": 10.07,
+   "categoria": "21. CD - IMPLEMENTACION DE TIENDA (ACTIVOS, SEÑALETICAS, VINIL, OTROS)",
+   "desc": "Suministro de equipo de extracción para tienda  motor extractor TD1000 Soler & Palau",
+   "cantidad": 2,
+   "pu": 834.2
+  },
+  {
+   "paquete": "IMPLEMENTACION",
+   "item": 10.08,
+   "categoria": "21. CD - IMPLEMENTACION DE TIENDA (ACTIVOS, SEÑALETICAS, VINIL, OTROS)",
+   "desc": "Suministro de equipo de extracción para tienda  motor inyeccion TD1000 Soler & Palau",
+   "cantidad": 2,
+   "pu": 1269.03
+  },
+  {
+   "paquete": "IMPLEMENTACION",
+   "item": 10.11,
+   "categoria": "21. CD - IMPLEMENTACION DE TIENDA (ACTIVOS, SEÑALETICAS, VINIL, OTROS)",
+   "desc": "Suministro de Luminarias para fachada (spot, empotrada o adosada)",
+   "cantidad": 7,
+   "pu": 21
+  },
+  {
+   "paquete": "CLIMATIZACION",
+   "item": 26.01,
+   "categoria": "9. CD - CLIMATIZACION (CAMPANAS Y DUCTOS)",
+   "desc": "Instalación de equipo de extracción para tienda  motor extractor TD1000 Soler & Palau",
+   "cantidad": 2,
+   "pu": 189.99999999999997
+  },
+  {
+   "paquete": "CLIMATIZACION",
+   "item": 26.02,
+   "categoria": "9. CD - CLIMATIZACION (CAMPANAS Y DUCTOS)",
+   "desc": "Instalación de equipo de extracción para tienda  motor inyeccion TD1000 Soler & Palau",
+   "cantidad": 2,
+   "pu": 189.9999999999997
+  },
+  {
+   "paquete": "CLIMATIZACION",
+   "item": 26.03,
+   "categoria": "9. CD - CLIMATIZACION (CAMPANAS Y DUCTOS)",
+   "desc": "Por suministro e instalación de manga de lata galvanizada y manga flexible para extraccion e inyección",
+   "cantidad": 60,
+   "pu": 49
+  },
+  {
+   "paquete": "CLIMATIZACION",
+   "item": 26.04000000000001,
+   "categoria": "9. CD - CLIMATIZACION (CAMPANAS Y DUCTOS)",
+   "desc": "Suministro e instalacion de campana extractora, en acero inox, para horno rapido (menumaster)",
+   "cantidad": 1,
+   "pu": 560
+  },
+  {
+   "paquete": "CLIMATIZACION",
+   "item": 30.06000000000001,
+   "categoria": "9. CD - CLIMATIZACION (CAMPANAS Y DUCTOS)",
+   "desc": "Rejillas para inyección (plancha galvanizada pintada al horno)",
+   "cantidad": 3,
+   "pu": 67.89999999999999
+  },
+  {
+   "paquete": "CLIMATIZACION",
+   "item": 30.07000000000001,
+   "categoria": "9. CD - CLIMATIZACION (CAMPANAS Y DUCTOS)",
+   "desc": "Rejillas para extracción  (plancha galvanizada pintada al horno)",
+   "cantidad": 7,
+   "pu": 67.89999999999999
+  },
+  {
+   "paquete": "CLIMATIZACION",
+   "item": 30.08000000000001,
+   "categoria": "9. CD - CLIMATIZACION (CAMPANAS Y DUCTOS)",
+   "desc": "Rejillas para extracción en cenefa (plancha galvanizada pintada al horno)",
+   "cantidad": 4,
+   "pu": 67.89999999999999
+  },
+  {
+   "paquete": "CLIMATIZACION",
+   "item": 30.09000000000001,
+   "categoria": "9. CD - CLIMATIZACION (CAMPANAS Y DUCTOS)",
+   "desc": "Accesorios de fijación para ducterias de extracción e inyección",
+   "cantidad": 1,
+   "pu": 305.2
+  },
+  {
+   "paquete": "PINTURA",
+   "item": 8.01,
+   "categoria": "5. CD - PINTURA (MATERIALES, SUMINISTROS DIVERSOS Y SERVICIOS DE MANO)",
+   "desc": "Empaste de muros de fachada e interior  (02 manos para recibir pintura de acabado)",
+   "cantidad": 191.9485,
+   "pu": 7
+  },
+  {
+   "paquete": "PINTURA",
+   "item": 8.02,
+   "categoria": "5. CD - PINTURA (MATERIALES, SUMINISTROS DIVERSOS Y SERVICIOS DE MANO)",
+   "desc": "Pintura latex satinado en fachada estándar (02 manos)",
+   "cantidad": 65,
+   "pu": 12
+  },
+  {
+   "paquete": "PINTURA",
+   "item": 8.03,
+   "categoria": "5. CD - PINTURA (MATERIALES, SUMINISTROS DIVERSOS Y SERVICIOS DE MANO)",
+   "desc": "Pintura latex  satinado  para muros y tabiques interiores (02 manos)",
+   "cantidad": 162.3585,
+   "pu": 12
+  },
+  {
+   "paquete": "PINTURA",
+   "item": 8.04,
+   "categoria": "5. CD - PINTURA (MATERIALES, SUMINISTROS DIVERSOS Y SERVICIOS DE MANO)",
+   "desc": "Empaste de cielo raso h= mayor a 2.50 (02 manos para recibir pintura de acabado)",
+   "cantidad": 35.41,
+   "pu": 4.8999999999999995
+  },
+  {
+   "paquete": "PINTURA",
+   "item": 8.049999999999999,
+   "categoria": "5. CD - PINTURA (MATERIALES, SUMINISTROS DIVERSOS Y SERVICIOS DE MANO)",
+   "desc": "Solaqueado de paredes de fachada para mejorar acabado",
+   "cantidad": 15.34,
+   "pu": 7
+  },
+  {
+   "paquete": "PINTURA",
+   "item": 8.129999999999997,
+   "categoria": "5. CD - PINTURA (MATERIALES, SUMINISTROS DIVERSOS Y SERVICIOS DE MANO)",
+   "desc": "Pintura para rejillas de los pases de 6 ductos de extracción y marcos de medidor",
+   "cantidad": 1,
+   "pu": 232.74999999999997
+  },
+  {
+   "paquete": "VIDRIOS Y CELOSIAS",
+   "item": 10.01,
+   "categoria": "8. CD - VIDRIOS Y MAMPARAS (VIDRIOS/PUERTA/ESPEJO/CELOSIA/PERSIANAS, OTROS)",
+   "desc": "Suministro e instalación de puerta batiente de aluminio con vidrio templado de 10 mm, (Dos chapas superiores, dos chapas inferiores, chapa central y freno hidráulico).",
+   "cantidad": 3.3,
+   "pu": 667.5
+  },
+  {
+   "paquete": "VIDRIOS Y CELOSIAS",
+   "item": 10.02,
+   "categoria": "8. CD - VIDRIOS Y MAMPARAS (VIDRIOS/PUERTA/ESPEJO/CELOSIA/PERSIANAS, OTROS)",
+   "desc": "Suministro e Instalacion de Vidrio templado para mamparas  en fachada, mamparas fijas, vidrio incoloro, e=10mm. con accesorios de aluminio.",
+   "cantidad": 6.025,
+   "pu": 360
+  },
+  {
+   "paquete": "VIDRIOS Y CELOSIAS",
+   "item": 10.03,
+   "categoria": "8. CD - VIDRIOS Y MAMPARAS (VIDRIOS/PUERTA/ESPEJO/CELOSIA/PERSIANAS, OTROS)",
+   "desc": "Suministro e instalacion de ventana de atencion nocturna con plancha  de acero inoxidable perforada y cierre con llave (incluye candado)",
+   "cantidad": 1,
+   "pu": 175
+  },
+  {
+   "paquete": "VIDRIOS Y CELOSIAS",
+   "item": 10.04,
+   "categoria": "8. CD - VIDRIOS Y MAMPARAS (VIDRIOS/PUERTA/ESPEJO/CELOSIA/PERSIANAS, OTROS)",
+   "desc": "Suministro e Instalacion de Espejo para baño (laminado)",
+   "cantidad": 1,
+   "pu": 56
+  },
+  {
+   "paquete": "VIDRIOS Y CELOSIAS",
+   "item": 10.07,
+   "categoria": "8. CD - VIDRIOS Y MAMPARAS (VIDRIOS/PUERTA/ESPEJO/CELOSIA/PERSIANAS, OTROS)",
+   "desc": "Lamina de seguridad para las mamparas, puerta de ingreso.",
+   "cantidad": 9.325,
+   "pu": 35
+  },
+  {
+   "paquete": "VIDRIOS Y CELOSIAS",
+   "item": 10.32999999999999,
+   "categoria": "8. CD - VIDRIOS Y MAMPARAS (VIDRIOS/PUERTA/ESPEJO/CELOSIA/PERSIANAS, OTROS)",
+   "desc": "Suministro e instalación de celosía de aluminio color negro para zona de counter",
+   "cantidad": 12.4884,
+   "pu": 266
+  },
+  {
+   "paquete": "VIDRIOS Y CELOSIAS",
+   "item": 10.33999999999999,
+   "categoria": "8. CD - VIDRIOS Y MAMPARAS (VIDRIOS/PUERTA/ESPEJO/CELOSIA/PERSIANAS, OTROS)",
+   "desc": "Suministro e instalación de celosia de aluminio color negro para zona caliente",
+   "cantidad": 1.6029,
+   "pu": 266
+  },
+  {
+   "paquete": "MUEBLES DE MELAMINA",
+   "item": 10.2,
+   "categoria": "10. CD - MUEBLES DE MELAMINE",
+   "desc": "Mueble de limpieza para almacen ( armario de 1 puerta)",
+   "cantidad": 1,
+   "pu": 168.672
+  },
+  {
+   "paquete": "MUEBLES DE MELAMINA",
+   "item": 28.01,
+   "categoria": "10. CD - MUEBLES DE MELAMINE",
+   "desc": "MUEBLE  -  DE CAJA\nMueble en melamine tropicalizado 18mm  3.17  x 0.90 X 0.97, color gris claro con tablero Posformado gris, cajones con correderas telescópicas y tiradores de acero inoxidable.",
+   "cantidad": 2.5,
+   "pu": 770
+  },
+  {
+   "paquete": "MUEBLES DE MELAMINA",
+   "item": 28.02,
+   "categoria": "10. CD - MUEBLES DE MELAMINE",
+   "desc": "MUEBLE ZONA CALIENTE\nmueble en melanina 18mm Tropicalizado 3.1 X 0.68 X 0.90 color gris oscuro, 2 puertas batientes, tiradores de acero inoxidable, tablero Posformado gris",
+   "cantidad": 1.6,
+   "pu": 700
+  },
+  {
+   "paquete": "MUEBLES DE MELAMINA",
+   "item": 28.03,
+   "categoria": "10. CD - MUEBLES DE MELAMINE",
+   "desc": "MUEBLE DETRAS DE COUNTER mueble en melanina 18mm Tropicalizado 2.41 X 0.74 X 0.90 color gris oscuro, puertas batientes, tiradores de acero inoxidable, tablero Posformado gris",
+   "cantidad": 2.8,
+   "pu": 705.5999999999999
+  },
+  {
+   "paquete": "MUEBLES DE MELAMINA",
+   "item": 28.07000000000001,
+   "categoria": "10. CD - MUEBLES DE MELAMINE",
+   "desc": "MUEBLE- DE PUERTA   Barra en melanina 18mm Tropicalizado0.65 X 0.39 color gris claro,  puertas batientes, tiradores de acero inoxidable, enchapado el tablero Posformado gris",
+   "cantidad": 1.06,
+   "pu": 315
+  },
+  {
+   "paquete": "MUEBLES DE MELAMINA",
+   "item": 28.10000000000002,
+   "categoria": "10. CD - MUEBLES DE MELAMINE",
+   "desc": "MUEBLE UPS Fabricacion de mueble de melamine de 18mm de 0.26mx0.77mx0.90m para equipos de UPS (según modelo )",
+   "cantidad": 1,
+   "pu": 491.23199999999997
+  },
+  {
+   "paquete": "MUEBLES DE MELAMINA",
+   "item": 28.13000000000002,
+   "categoria": "10. CD - MUEBLES DE MELAMINE",
+   "desc": "Mueble de melamine para sistema hidroneumatico",
+   "cantidad": 1,
+   "pu": 266
+  },
+  {
+   "paquete": "MUEBLES DE MELAMINA",
+   "item": 30.20000000000003,
+   "categoria": "10. CD - MUEBLES DE MELAMINE",
+   "desc": "Sellado de muebles",
+   "cantidad": 1,
+   "pu": 312.9
+  },
+  {
+   "paquete": "MUEBLES DE MELAMINA",
+   "item": 30.21000000000003,
+   "categoria": "10. CD - MUEBLES DE MELAMINE",
+   "desc": "Tapa de melamine para f1",
+   "cantidad": 1,
+   "pu": 101.5
+  },
+  {
+   "paquete": "MUEBLES DE MELAMINA",
+   "item": 8.269999999999994,
+   "categoria": "10. CD - MUEBLES DE MELAMINE",
+   "desc": "Suministro de mueble amarillo",
+   "cantidad": 1,
+   "pu": 315
+  },
+  {
+   "paquete": "PUERTAS",
+   "item": 7.01,
+   "categoria": "16. CD - PUERTAS (CONTRAPLACADAS/MACHIMBRADA)",
+   "desc": "Suministro e instalacion de Puerta contraplacada de mdf ambas caras  con pintura al duco  (1.00 x 2.10m) incluye chapade tipo bola (yale o similar) y bisagras pesadas.",
+   "cantidad": 1,
+   "pu": 592
+  },
+  {
+   "paquete": "PUERTAS",
+   "item": 7.029999999999999,
+   "categoria": "16. CD - PUERTAS (CONTRAPLACADAS/MACHIMBRADA)",
+   "desc": "Suministro e instalacion de Puerta contraplacada de mdf ambas caras  con pintura al duco  (0.90 x 2.10m) incluye chapa tipo bola (yale o similar) y bisagras pesadas",
+   "cantidad": 1,
+   "pu": 520
+  },
+  {
+   "paquete": "ORDEN Y LIMPIEZA",
+   "item": 1.03,
+   "categoria": "14. CD - ORDEN Y LIMPIEZA (PERSONAL/SUMINISTROS DE LIMPIEZA)",
+   "desc": "Limpieza de obra",
+   "cantidad": 1,
+   "pu": 720
+  },
+  {
+   "paquete": "GUARDIANIA",
+   "item": 1.02,
+   "categoria": "15. CD - GUARDIANIA",
+   "desc": "Guardianía de obra (Nocturna)",
+   "cantidad": 1,
+   "pu": 1007.9999999999999
+  },
+  {
+   "paquete": "SOMMA",
+   "item": 5.059999999999999,
+   "categoria": "17. CD - PREVENSIONISTA DE RIESGO (PDR)",
+   "desc": "Pago SSOMA",
+   "cantidad": 1,
+   "pu": 1500
+  },
+  {
+   "paquete": "SOMMA",
+   "item": 5.069999999999999,
+   "categoria": "17. CD - PREVENSIONISTA DE RIESGO (PDR)",
+   "desc": "Proyecto de Seguridad y del prevencionista",
+   "cantidad": 1,
+   "pu": 700
+  },
+  {
+   "paquete": "DOCUMENTACION",
+   "item": 29.01,
+   "categoria": "27. CD - DOSSIER,  DOCUMENTACION ( IMPRESION, FIRMAS)",
+   "desc": "PLANOS DE ARQUITECTURA ( CORTES, ELEVACIONES, PLANTA, DETALLES, INDECI)",
+   "cantidad": 1,
+   "pu": 200
+  },
+  {
+   "paquete": "DOCUMENTACION",
+   "item": 29.02,
+   "categoria": "27. CD - DOSSIER,  DOCUMENTACION ( IMPRESION, FIRMAS)",
+   "desc": "PLANOS DE ESPECIALIDADES ( IIEE, IISS, INTRUSION, DETECCION, CCTV, AA, entre otros )",
+   "cantidad": 1,
+   "pu": 200
+  },
+  {
+   "paquete": "DOCUMENTACION",
+   "item": 29.03,
+   "categoria": "27. CD - DOSSIER,  DOCUMENTACION ( IMPRESION, FIRMAS)",
+   "desc": "ESPECIFICACIONES TECNICAS",
+   "cantidad": 1,
+   "pu": 200
+  },
+  {
+   "paquete": "DOCUMENTACION",
+   "item": 29.04000000000001,
+   "categoria": "27. CD - DOSSIER,  DOCUMENTACION ( IMPRESION, FIRMAS)",
+   "desc": "MEMORIA DESCRIPTIVA ( ARQUITECTURA , IIEE )",
+   "cantidad": 1,
+   "pu": 200
+  },
+  {
+   "paquete": "DOCUMENTACION",
+   "item": 29.05000000000001,
+   "categoria": "27. CD - DOSSIER,  DOCUMENTACION ( IMPRESION, FIRMAS)",
+   "desc": "PROTOCOLOS (TABLERO, POZO A TIERRA, MEGADO)",
+   "cantidad": 1,
+   "pu": 200
+  },
+  {
+   "paquete": "DOCUMENTACION",
+   "item": 29.06000000000001,
+   "categoria": "27. CD - DOSSIER,  DOCUMENTACION ( IMPRESION, FIRMAS)",
+   "desc": "CARTA DE GARANTIA DE PROVEEDORES",
+   "cantidad": 1,
+   "pu": 200
+  },
+  {
+   "paquete": "DOCUMENTACION",
+   "item": 29.07000000000001,
+   "categoria": "27. CD - DOSSIER,  DOCUMENTACION ( IMPRESION, FIRMAS)",
+   "desc": "DOCUMENTOS DE APERTURA (PLANOS FIRMADOS Y PROTOCOLOS 3 juegos)",
+   "cantidad": 1,
+   "pu": 200
+  },
+  {
+   "paquete": "DOCUMENTACION",
+   "item": 29.08000000000001,
+   "categoria": "27. CD - DOSSIER,  DOCUMENTACION ( IMPRESION, FIRMAS)",
+   "desc": "PLANO PARA SOLICITUD DE F1",
+   "cantidad": 1,
+   "pu": 200
+  },
+  {
+   "paquete": "TRANSPORTE LIMA",
+   "item": 10.28999999999999,
+   "categoria": "25. CD - TRANSPORTE LOCAL (MOVILIZACION DE ACTIVOS)",
+   "desc": "Recojo de Tablero, luminarias, juego de sillas y mesas, Ups, switch, porcelanato, acrílicos,v2 , merrychef, tv,kit de utensilios, boxes metalicos, etc.",
+   "cantidad": 1,
+   "pu": 431.9
+  },
+  {
+   "paquete": "TRANSPORTE LIMA",
+   "item": 30.22000000000003,
+   "categoria": "25. CD - TRANSPORTE LOCAL (MOVILIZACION DE ACTIVOS)",
+   "desc": "Traslado de materiales (porcelanato,cables,tablero,etc)",
+   "cantidad": 1,
+   "pu": 714
+  }
+ ]
+}

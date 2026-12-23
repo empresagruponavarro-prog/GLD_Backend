@@ -893,6 +893,8 @@ model CentroCostos {
   fecha_creacion                DateString              @default(dbgenerated("CURRENT_DATE"))
   id_tipo_obra                  Int?
   tipoObra                      tipo_obra?              @relation(fields: [id_tipo_obra], references: [id], onDelete: Restrict)
+  // Dónde queda la obra: LIMA o PROVINCIA (se elige en la ficha del centro de costos; opcional).
+  ubicacion                     VarChar(20)?
 
   almacenMovimientos     AlmacenMovimientos[]
   cajaEgresosRetail      CajaEgresosRetail[]
@@ -2173,6 +2175,8 @@ model ppto_DetalleItems {
   // CostoUnitarioMeta: precio Meta escrito por el usuario; NULL = igual al Base.
   // CostoTotalMeta: cantidad × (CostoUnitarioMeta ?? CostoUnitario); siempre al día (presupuestos/shared/recalcular-meta.ts).
   CostoUnitarioMeta      Decimal?
+  // Precio Base modificado (solo el Meta): punto de partida del Ajuste %. NULL = se parte del Base. No cambia el Base ni su aprobación.
+  CostoUnitarioBaseMod   Decimal?
   CostoTotalMeta         Decimal  @default("0")
   // Plan 09: ganador del ítem (uno solo), quién lo eligió y el ítem de la versión anterior del que viene.
   id_ppto_cot_detalle_ganadora Int?

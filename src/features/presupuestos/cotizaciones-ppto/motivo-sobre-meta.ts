@@ -3,7 +3,7 @@ import { AlmacenSql, B, I, T, TN, sqlTag, type Tx } from '../../almacen/shared/a
 import { csv } from '../../almacen/shared/oc-saldos.js';
 import { ConversorSoles } from '../../tesoreria/shared/conversor-soles.js';
 import { IGV_PCT } from '../../tesoreria/shared/tributos.js';
-import { comentarioDePropuesta, marcaSobreMeta, motivoSinMarca, superaElMeta } from './sobre-meta.js';
+import { comentarioDePropuesta, marcaSobreMeta, metaConIgv, motivoSinMarca, superaElMeta, totalOfertaConIgv } from './sobre-meta.js';
 
 export interface OfertaAEvaluar {
   idPaquete: number;
@@ -14,8 +14,8 @@ export interface OfertaAEvaluar {
 
 /**
  * Aplica la regla de las ofertas sobre el Meta (`sobre-meta.ts`) al proponer un ganador y devuelve el comentario que se guarda con la
- * propuesta. Si la oferta supera el Meta (o no se puede comparar por falta de tipo de cambio) y no hay motivo, 409
- * `MOTIVO_SOBRE_META`. El número de cotizaciones nunca bloquea. Registrar ofertas sin proponer no dispara la regla.
+ * propuesta. Compara el total con IGV (total a pagar) de la oferta contra el Meta con IGV del paquete. Si lo supera (o no se puede
+ * comparar por falta de tipo de cambio) y no hay motivo, 409 `MOTIVO_SOBRE_META`. El número de cotizaciones nunca bloquea.
  */
 export async function exigirMotivoSobreMeta(sql: AlmacenSql, tx: Tx, oferta: OfertaAEvaluar, motivo: string | null | undefined): Promise<string | null> {
   const q = sqlTag(sql);
@@ -33,11 +33,11 @@ export async function exigirMotivoSobreMeta(sql: AlmacenSql, tx: Tx, oferta: Ofe
      GROUP BY c.id`;
   if (!cot) return comentarioDePropuesta(motivo, null);
 
-  const sinIgv = cot.incluye && cot.afecto ? Number(cot.total) / (1 + IGV_PCT / 100) : Number(cot.total);
+  const conIgv = totalOfertaConIgv(Number(cot.total), cot.incluye, cot.afecto, IGV_PCT);
   const conv = new ConversorSoles(sql);
-  const convertido = await conv.aSoles(sinIgv, cot.moneda_id, cot.simbolo, cot.fecha);
+  const convertido = await conv.aSoles(conIgv, cot.moneda_id, cot.simbolo, cot.fecha);
   const enSoles = conv.sinTipoCambio === 0 ? convertido : null;
-  const meta = Number(cot.meta);
+  const meta = metaConIgv(Number(cot.meta), IGV_PCT);
   if (!superaElMeta(enSoles, meta)) return comentarioDePropuesta(motivo, null);
 
   const [conteo] = await q.rows<{ n: number }>({ n: I }, tx)`SELECT count(*)::int AS n FROM ppto_cotizacion WHERE id_paquete = ${oferta.idPaquete}::int`;
@@ -48,7 +48,7 @@ export async function exigirMotivoSobreMeta(sql: AlmacenSql, tx: Tx, oferta: Ofe
       message:
         enSoles === null
           ? 'No se puede comparar la oferta con el Meta (falta el tipo de cambio de su moneda): registre el tipo de cambio o proponga escribiendo la justificación'
-          : `La oferta (${enSoles.toFixed(2)} sin IGV, en soles) supera el Meta del paquete (${meta.toFixed(2)}): escriba la justificación para proponerla`,
+          : `La oferta (${enSoles.toFixed(2)} con IGV, en soles) supera el Meta con IGV del paquete (${meta.toFixed(2)}): escriba la justificación para proponerla`,
       cotizaciones: n,
       meta: meta.toFixed(2),
       oferta_soles: enSoles === null ? null : enSoles.toFixed(2),

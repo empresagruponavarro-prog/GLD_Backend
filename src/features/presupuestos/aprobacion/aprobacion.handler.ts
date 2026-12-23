@@ -509,6 +509,7 @@ export class AprobacionPresupuestoHandler {
             Cantidad: it.Cantidad,
             CostoUnitario: it.CostoUnitario,
             CostoUnitarioMeta: it.CostoUnitarioMeta,
+            CostoUnitarioBaseMod: it.CostoUnitarioBaseMod,
             PrecioVenta: it.PrecioVenta,
             CostoTotal: it.CostoTotal,
             CostoTotalMeta: it.CostoTotalMeta,
