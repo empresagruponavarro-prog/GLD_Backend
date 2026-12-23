@@ -118,6 +118,7 @@ try {
       const totalP = r2(propias.reduce((a, l) => a + l.h.cantidad * l.h.pu, 0));
       await db.query('update "ppto_DetalleItems" set "CostoUnitarioMeta"=$1, "CostoTotalMeta"=$2 where id=$3', [Math.round((totalP / pt.it.cantidad) * 10000) / 10000, totalP, pt.it.id]);
       pt.it.meta = totalP;
+      pt.lineas = propias; // el ajuste de más abajo solo cuenta lo que se queda en este ítem
       paqueteDeItem.set(pt.it.id, { nombre: principal, monto: 0 });
       const [{ idc }] = await q('select id_detalle_categoria idc from "ppto_DetalleItems" where id=$1', [pt.it.id]);
       for (const o of otras) if (!existentes.has(norm(o.m.desc))) { await crear(idc, { ...o.m, pu: o.h.pu }, o.nombre, o.h.cantidad); partidosN++; }
