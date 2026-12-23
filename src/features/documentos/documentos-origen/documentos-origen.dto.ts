@@ -76,12 +76,6 @@ export class CreateDocumentoOrigenDto {
   @IsIn(TIPO_OC_VALUES)
   tipo_oc?: TipoOc;
 
-  @ApiPropertyOptional({ example: '0001-2026' })
-  @IsOptional()
-  @IsString()
-  @MaxLength(255)
-  numero_oc?: string;
-
   @ApiPropertyOptional({ example: 884, description: 'ID del Centro de Costo' })
   @IsOptional()
   @Type(() => Number)

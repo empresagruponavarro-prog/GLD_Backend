@@ -181,6 +181,8 @@ export interface CabeceraFirma {
   garantiaPorcentaje: string | null;
   numeroValorizaciones: number | null;
   mesesGarantia: number | null;
+  /** Plan 20 (RN-06): no entra en la clave de conciliación; solo viaja a la cotización copiada. */
+  tarifaHora?: string | null;
   medioPago: string | null;
   plazoEntregaDias: number | null;
   validezDias: number | null;

@@ -141,7 +141,7 @@ export interface PaqueteDelAdjudicado {
   codigo: string;
   nombre: string;
   orden: number;
-  modalidad: 'COTIZA' | 'PERSONAL_PROPIO' | 'OTRA_AREA';
+  modalidad: 'COTIZA' | 'PERSONAL_PROPIO' | 'OTRA_AREA' | 'ENVIOS';
   /** Tiene una propuesta pendiente de confirmación. */
   propuesta: boolean;
 }

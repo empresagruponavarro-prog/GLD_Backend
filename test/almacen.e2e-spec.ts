@@ -109,7 +109,14 @@ describe('Control de almacén (e2e)', () => {
     expect(e.stock).toBe(86);
     expect(e.costo).toBeCloseTo((50 * 20 + 36 * 22) / 86, 5);
 
+    // Plan 17: «Nueva salida» muestra el número que tocaría (el mismo de la PECOSA impresa).
+    const previsto = await api().get('/almacen/salidas/siguiente-numero').expect(200);
+    expect(previsto.body.numero).toMatch(/^SAL-\d{6}$/);
+    expect(previsto.body.referencial).toBe(true);
+
     const salida = await api().post('/almacen/salidas').send({ fecha: '2026-10-03', motivo: 'CONSUMO', id_almacen: 1, lineas: linea(id, '10') }).expect(201);
+    expect(salida.body.numero).toMatch(/^SAL-\d{6}$/);
+    expect(Number(salida.body.numero.slice(-6))).toBeGreaterThanOrEqual(Number(previsto.body.numero.slice(-6)));
     expect(num(salida.body.lineas[0].costo_unitario)).toBeCloseTo(e.costo, 5);
     e = await estado(id);
     expect(e.stock).toBe(76);
@@ -153,6 +160,19 @@ describe('Control de almacén (e2e)', () => {
     expect(anulado.body.estado).toBe('ANULADO');
     expect((await estado(id)).stock).toBe(3);
     await api().post(`/almacen/inventario-inicial/${inicial.body.id}/anular`).expect(409);
+  });
+
+  it('un consumo se puede entregar a un contratista; otro motivo de salida solo a un trabajador (plan 19, RN-20)', async () => {
+    const id = await crearProducto();
+    await api().post('/almacen/inventario-inicial').send({ fecha: '2026-10-01', motivo: 'INVENTARIO_INICIAL', id_almacen: 1, lineas: linea(id, '5', '20') }).expect(201);
+    const proveedor = (await db.query(`select id from anexos where "tipoAnexo" = 'Proveedor' limit 1`)).rows[0].id as number;
+    const cliente = (await db.query(`select id from anexos where "tipoAnexo" = 'Cliente' limit 1`)).rows[0]?.id as number | undefined;
+    const salida = (motivo: string, idEntregado: number) =>
+      api().post('/almacen/salidas').send({ fecha: '2026-10-02', motivo, id_almacen: 1, id_entregado_a: idEntregado, lineas: linea(id, '1') });
+    expect((await salida('CONSUMO', proveedor).expect(201)).body.id_entregado_a).toBe(proveedor);
+    await salida('CONSUMO', trabajadorId).expect(201);
+    await salida('BAJA', proveedor).expect(400);
+    if (cliente) await salida('CONSUMO', cliente).expect(400);
   });
 
   it('los préstamos reducen el disponible, no el stock total, y los retornos dañados quedan no operativos', async () => {

@@ -112,7 +112,15 @@ async function supervisorPorDefecto(sql: AlmacenSql, idCentroCosto: number | nul
   return r?.id ?? null;
 }
 
-export async function altaContrato(sql: AlmacenSql, tx: Tx, idDocumento: number, quien: string): Promise<ResultadoAlta> {
+/** Condiciones que se imponen al contrato en lugar de las del tipo de servicio (plan 20: la OS adicional de pago simple). */
+export interface CondicionesFijas {
+  adelantoPorcentaje: number;
+  garantiaPorcentaje: number;
+  numeroValorizaciones: number;
+  mesesGarantia: number;
+}
+
+export async function altaContrato(sql: AlmacenSql, tx: Tx, idDocumento: number, quien: string, fijas?: CondicionesFijas): Promise<ResultadoAlta> {
   const no = (motivo: string): ResultadoAlta => ({ id: null, creado: false, motivo });
   const doc = await leerDocumento(sql, idDocumento, tx);
   if (!doc) return no('La orden no existe');
@@ -125,7 +133,9 @@ export async function altaContrato(sql: AlmacenSql, tx: Tx, idDocumento: number,
   if (doc.lineas === 0) return no('La orden no tiene líneas');
   if (doc.descuentos > 0.005) return no('La orden tiene descuentos sueltos: con contrato se descuentan con deductivos; quítelos primero');
 
-  const c = await condicionesPorDefecto(sql, idDocumento, doc.id_cotizacion, tx);
+  const propuestas = await condicionesPorDefecto(sql, idDocumento, doc.id_cotizacion, tx);
+  // Con condiciones fijas (pago simple, plan 20) no corre el descuento fijo fuera de Lima: es del servicio de obra, no de horas extra.
+  const c = fijas ? { ...propuestas, ...fijas, descuentoFueraLima: 0 } : propuestas;
   const supervisor = await supervisorPorDefecto(sql, doc.id_centro_costo, tx);
   const q = sqlTag(sql);
   const [fila] = await q.rows<{ id: number }>({ id: I }, tx)`

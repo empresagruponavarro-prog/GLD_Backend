@@ -1,0 +1,355 @@
+[
+  {
+    "id": "table.hito_logistica",
+    "label": "Create table \"hito_logistica\"",
+    "summary": "Creates table \"hito_logistica\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "hito_logistica"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"hito_logistica\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"hito_logistica\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"hito_logistica\"",
+        "sql": "CREATE TABLE \"public\".\"hito_logistica\" (\n  \"activo\" bool DEFAULT true NOT NULL,\n  \"codigo\" character varying(40) NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"nombre\" character varying(120) NOT NULL,\n  \"numero_envio\" int4,\n  \"orden\" int4 DEFAULT 0 NOT NULL,\n  \"tipo\" text DEFAULT 'MANUAL' NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"hito_logistica_tipo_check_42fba1d6\" CHECK (\"tipo\" IN ('MANUAL', 'ENTREGA', 'ENVIO'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"hito_logistica\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"hito_logistica\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.obra_hito_logistica",
+    "label": "Create table \"obra_hito_logistica\"",
+    "summary": "Creates table \"obra_hito_logistica\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "obra_hito_logistica"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"obra_hito_logistica\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"obra_hito_logistica\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"obra_hito_logistica\"",
+        "sql": "CREATE TABLE \"public\".\"obra_hito_logistica\" (\n  \"actualizado_por\" character varying(255),\n  \"cerrado_en\" date,\n  \"fecha_programada\" date,\n  \"id\" SERIAL NOT NULL,\n  \"id_centro_costo\" int4 NOT NULL,\n  \"id_hito\" int4 NOT NULL,\n  \"observaciones\" character varying(300),\n  \"updated_at\" timestamptz DEFAULT (now()) NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"obra_hito_logistica\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"obra_hito_logistica\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.hito_logistica.hito_logistica_codigo_key",
+    "label": "Add unique constraint on \"hito_logistica\" (codigo)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "hito_logistica_codigo_key",
+        "table": "hito_logistica"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"hito_logistica_codigo_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "hito_logistica_codigo_key",
+          "public",
+          "\"public\".\"hito_logistica\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"hito_logistica_codigo_key\"",
+        "sql": "ALTER TABLE \"public\".\"hito_logistica\" ADD CONSTRAINT \"hito_logistica_codigo_key\" UNIQUE (\"codigo\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"hito_logistica_codigo_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "hito_logistica_codigo_key",
+          "public",
+          "\"public\".\"hito_logistica\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.obra_hito_logistica.obra_hito_logistica_id_centro_costo_id_hito_key",
+    "label": "Add unique constraint on \"obra_hito_logistica\" (id_centro_costo, id_hito)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "obra_hito_logistica_id_centro_costo_id_hito_key",
+        "table": "obra_hito_logistica"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"obra_hito_logistica_id_centro_costo_id_hito_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_hito_logistica_id_centro_costo_id_hito_key",
+          "public",
+          "\"public\".\"obra_hito_logistica\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"obra_hito_logistica_id_centro_costo_id_hito_key\"",
+        "sql": "ALTER TABLE \"public\".\"obra_hito_logistica\" ADD CONSTRAINT \"obra_hito_logistica_id_centro_costo_id_hito_key\" UNIQUE (\"id_centro_costo\", \"id_hito\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"obra_hito_logistica_id_centro_costo_id_hito_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_hito_logistica_id_centro_costo_id_hito_key",
+          "public",
+          "\"public\".\"obra_hito_logistica\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.obra_hito_logistica.obra_hito_logistica_id_centro_costo_idx_8c84570b",
+    "label": "Create index \"obra_hito_logistica_id_centro_costo_idx_8c84570b\" on \"obra_hito_logistica\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "obra_hito_logistica_id_centro_costo_idx_8c84570b",
+        "table": "obra_hito_logistica"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"obra_hito_logistica_id_centro_costo_idx_8c84570b\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"obra_hito_logistica_id_centro_costo_idx_8c84570b\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"obra_hito_logistica_id_centro_costo_idx_8c84570b\"",
+        "sql": "CREATE INDEX \"obra_hito_logistica_id_centro_costo_idx_8c84570b\" ON \"public\".\"obra_hito_logistica\" (\"id_centro_costo\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"obra_hito_logistica_id_centro_costo_idx_8c84570b\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"obra_hito_logistica_id_centro_costo_idx_8c84570b\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.obra_hito_logistica.obra_hito_logistica_id_hito_idx_0a1cccf3",
+    "label": "Create index \"obra_hito_logistica_id_hito_idx_0a1cccf3\" on \"obra_hito_logistica\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "obra_hito_logistica_id_hito_idx_0a1cccf3",
+        "table": "obra_hito_logistica"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"obra_hito_logistica_id_hito_idx_0a1cccf3\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"obra_hito_logistica_id_hito_idx_0a1cccf3\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"obra_hito_logistica_id_hito_idx_0a1cccf3\"",
+        "sql": "CREATE INDEX \"obra_hito_logistica_id_hito_idx_0a1cccf3\" ON \"public\".\"obra_hito_logistica\" (\"id_hito\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"obra_hito_logistica_id_hito_idx_0a1cccf3\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"obra_hito_logistica_id_hito_idx_0a1cccf3\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.obra_hito_logistica.obra_hito_logistica_id_centro_costo_fkey",
+    "label": "Add foreign key \"obra_hito_logistica_id_centro_costo_fkey\" on \"obra_hito_logistica\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "obra_hito_logistica_id_centro_costo_fkey",
+        "table": "obra_hito_logistica"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"obra_hito_logistica_id_centro_costo_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_hito_logistica_id_centro_costo_fkey",
+          "public",
+          "\"public\".\"obra_hito_logistica\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"obra_hito_logistica_id_centro_costo_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"obra_hito_logistica\"\nADD CONSTRAINT \"obra_hito_logistica_id_centro_costo_fkey\"\nFOREIGN KEY (\"id_centro_costo\")\nREFERENCES \"public\".\"CentroCostos\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"obra_hito_logistica_id_centro_costo_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_hito_logistica_id_centro_costo_fkey",
+          "public",
+          "\"public\".\"obra_hito_logistica\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.obra_hito_logistica.obra_hito_logistica_id_hito_fkey",
+    "label": "Add foreign key \"obra_hito_logistica_id_hito_fkey\" on \"obra_hito_logistica\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "obra_hito_logistica_id_hito_fkey",
+        "table": "obra_hito_logistica"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"obra_hito_logistica_id_hito_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_hito_logistica_id_hito_fkey",
+          "public",
+          "\"public\".\"obra_hito_logistica\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"obra_hito_logistica_id_hito_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"obra_hito_logistica\"\nADD CONSTRAINT \"obra_hito_logistica_id_hito_fkey\"\nFOREIGN KEY (\"id_hito\")\nREFERENCES \"public\".\"hito_logistica\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"obra_hito_logistica_id_hito_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_hito_logistica_id_hito_fkey",
+          "public",
+          "\"public\".\"obra_hito_logistica\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "data.hitos-logistica.catalogo",
+    "label": "Sembrar los hitos del cuadro de Logística",
+    "summary": "Las 14 columnas de «Logística y proveedores» (RN-56)",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "hito_logistica"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "alta de los hitos que faltan",
+        "sql": "INSERT INTO \"public\".\"hito_logistica\" (\"codigo\", \"nombre\", \"tipo\", \"numero_envio\", \"orden\") SELECT h.\"codigo\", h.\"nombre\", h.\"tipo\", h.\"numero_envio\", h.\"orden\" FROM (VALUES\n  ('ENTREGA', 'Fecha de entrega', 'ENTREGA', NULL::int, 1),\n  ('ENVIO_1', 'Envío 1 · check list', 'ENVIO', 1, 2),\n  ('ENVIO_2', 'Envío 2 · materiales de la tienda', 'ENVIO', 2, 3),\n  ('ENVIO_3', 'Envío 3 · activos y acabados', 'ENVIO', 3, 4),\n  ('PORCELANATO', 'Porcelanato', 'MANUAL', NULL::int, 5),\n  ('TABLERO', 'Tablero', 'MANUAL', NULL::int, 6),\n  ('MATERIAL_LIDERMAN', 'Material de Liderman', 'MANUAL', NULL::int, 7),\n  ('VIDRIO', 'Vidrio', 'MANUAL', NULL::int, 8),\n  ('BARRA_ALTO_VALOR', 'Barra de alto valor', 'MANUAL', NULL::int, 9),\n  ('JAULA_ALTO_VALOR', 'Jaula de alto valor', 'MANUAL', NULL::int, 10),\n  ('PUERTAS', 'Puertas', 'MANUAL', NULL::int, 11),\n  ('MOBILIARIO', 'Mobiliario', 'MANUAL', NULL::int, 12),\n  ('PLACA', 'Placa', 'MANUAL', NULL::int, 13),\n  ('ACTIVOS_TAMBO', 'Activos de Tambo', 'MANUAL', NULL::int, 14)\n) AS h(\"codigo\", \"nombre\", \"tipo\", \"numero_envio\", \"orden\") ON CONFLICT (\"codigo\") DO NOTHING",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "los hitos están",
+        "sql": "SELECT NOT EXISTS (SELECT 1 FROM (VALUES\n  ('ENTREGA', 'Fecha de entrega', 'ENTREGA', NULL::int, 1),\n  ('ENVIO_1', 'Envío 1 · check list', 'ENVIO', 1, 2),\n  ('ENVIO_2', 'Envío 2 · materiales de la tienda', 'ENVIO', 2, 3),\n  ('ENVIO_3', 'Envío 3 · activos y acabados', 'ENVIO', 3, 4),\n  ('PORCELANATO', 'Porcelanato', 'MANUAL', NULL::int, 5),\n  ('TABLERO', 'Tablero', 'MANUAL', NULL::int, 6),\n  ('MATERIAL_LIDERMAN', 'Material de Liderman', 'MANUAL', NULL::int, 7),\n  ('VIDRIO', 'Vidrio', 'MANUAL', NULL::int, 8),\n  ('BARRA_ALTO_VALOR', 'Barra de alto valor', 'MANUAL', NULL::int, 9),\n  ('JAULA_ALTO_VALOR', 'Jaula de alto valor', 'MANUAL', NULL::int, 10),\n  ('PUERTAS', 'Puertas', 'MANUAL', NULL::int, 11),\n  ('MOBILIARIO', 'Mobiliario', 'MANUAL', NULL::int, 12),\n  ('PLACA', 'Placa', 'MANUAL', NULL::int, 13),\n  ('ACTIVOS_TAMBO', 'Activos de Tambo', 'MANUAL', NULL::int, 14)\n) AS h(\"codigo\", \"nombre\", \"tipo\", \"numero_envio\", \"orden\") WHERE NOT EXISTS (SELECT 1 FROM \"public\".\"hito_logistica\" x WHERE x.\"codigo\" = h.\"codigo\")) AS \"result\"",
+        "params": []
+      }
+    ]
+  }
+]

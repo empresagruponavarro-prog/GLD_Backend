@@ -74,3 +74,67 @@ describe('evaluarLiquidacion: contratos de valorización (plan 12)', () => {
     });
   });
 });
+
+describe('evaluarLiquidacion: costos de Gerencia (plan 18, RN-15)', () => {
+  it('sin el dato, el requisito no se evalúa', () => {
+    expect(evaluarLiquidacion(entrada()).requisitos.map((r) => r.codigo)).not.toContain('COSTOS');
+  });
+
+  it('con todos los meses cerrados el requisito está cumplido', () => {
+    const r = evaluarLiquidacion(entrada({ costosPendientes: [] }));
+    expect(r.requisitos.find((x) => x.codigo === 'COSTOS')).toMatchObject({ cumplido: true });
+    expect(r.puedeLiquidar).toBe(true);
+  });
+
+  it('un mes sin cerrar bloquea la liquidación y dice cuál', () => {
+    const r = evaluarLiquidacion(entrada({ costosPendientes: ['2026-11'] }));
+    expect(r.puedeLiquidar).toBe(false);
+    expect(r.requisitos.find((x) => x.codigo === 'COSTOS')).toMatchObject({ cumplido: false, mensaje: expect.stringContaining('el mes 2026-11') });
+  });
+
+  it('varios meses pendientes se listan en plural', () => {
+    const r = evaluarLiquidacion(entrada({ costosPendientes: ['2026-10', '2026-11'] }));
+    expect(r.requisitos.find((x) => x.codigo === 'COSTOS')?.mensaje).toContain('los meses 2026-10, 2026-11');
+  });
+});
+
+describe('requisito del fondo fijo (plan 19, RN-29)', () => {
+  it('sin el dato no se evalúa; con fondos abiertos no se puede liquidar', () => {
+    expect(evaluarLiquidacion(entrada()).requisitos.map((r) => r.codigo)).not.toContain('FONDO_FIJO');
+    expect(evaluarLiquidacion(entrada({ fondosFijosAbiertos: [] })).requisitos.find((r) => r.codigo === 'FONDO_FIJO')).toMatchObject({ cumplido: true });
+    const r = evaluarLiquidacion(entrada({ fondosFijosAbiertos: ['ANA RESIDENTE'] }));
+    expect(r.requisitos.find((x) => x.codigo === 'FONDO_FIJO')).toMatchObject({ cumplido: false });
+    expect(r.puedeLiquidar).toBe(false);
+  });
+});
+
+describe('requisitos de envíos y retornos (plan 20, RN-47 y RN-78)', () => {
+  it('sin el dato no se evalúan; con envíos abiertos o equipos sin destino no se puede liquidar', () => {
+    const codigos = evaluarLiquidacion(entrada()).requisitos.map((r) => r.codigo);
+    expect(codigos).not.toContain('ENVIOS');
+    expect(codigos).not.toContain('RETORNOS');
+    const ok = evaluarLiquidacion(entrada({ enviosAbiertos: [], retornosPendientes: [] }));
+    expect(ok.puedeLiquidar).toBe(true);
+    const e = evaluarLiquidacion(entrada({ enviosAbiertos: ['3 ACTIVOS'], retornosPendientes: [] }));
+    expect(e.requisitos.find((x) => x.codigo === 'ENVIOS')).toMatchObject({ cumplido: false, mensaje: expect.stringContaining('3 ACTIVOS') });
+    expect(e.puedeLiquidar).toBe(false);
+    const r = evaluarLiquidacion(entrada({ enviosAbiertos: [], retornosPendientes: ['PRE-000001 (2 por destinar)'] }));
+    expect(r.requisitos.find((x) => x.codigo === 'RETORNOS')).toMatchObject({ cumplido: false });
+    expect(r.puedeLiquidar).toBe(false);
+  });
+});
+
+describe('aviso de documentos por obra (plan 20, RN-66)', () => {
+  it('sin el dato o sin pendientes no hay aviso', () => {
+    expect(evaluarLiquidacion(entrada()).avisos).toEqual([]);
+    expect(evaluarLiquidacion(entrada({ documentosPendientes: [] })).avisos).toEqual([]);
+  });
+
+  it('con documentos pendientes avisa, pero no impide liquidar ni agrega un requisito', () => {
+    const r = evaluarLiquidacion(entrada({ documentosPendientes: ['INDECI (pendiente)', 'DOSSIER DIGITAL (observado)'] }));
+    expect(r.avisos).toHaveLength(1);
+    expect(r.avisos[0]).toMatchObject({ codigo: 'DOCUMENTOS', mensaje: expect.stringContaining('INDECI (pendiente)') });
+    expect(r.puedeLiquidar).toBe(true);
+    expect(r.requisitos.map((x) => x.codigo)).not.toContain('DOCUMENTOS');
+  });
+});

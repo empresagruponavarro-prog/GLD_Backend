@@ -14,6 +14,7 @@ import {
   UpdateCentroCostoDto,
 } from './centro-costo.dto.js';
 import { CentroCostoHandler } from './centro-costo.handler.js';
+import { CurrentUser } from '../../../platform/auth/decorators/current-user.decorator.js';
 import { LecturaCompartida, Modulo, TambienDesde } from '../../../platform/auth/decorators/permisos.decorator.js';
 
 @ApiTags('centros-costos')
@@ -129,8 +130,12 @@ export class CentroCostoController {
   @ApiOperation({ summary: 'Actualizar centro de costos por ID' })
   @ApiParam({ name: 'id', description: 'ID numérico del centro de costo' })
   @ApiOkResponse({ type: CentroCostoResponseDto })
-  update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateCentroCostoDto): Promise<CentroCostoResponseDto> {
-    return this.handler.update(id, dto);
+  update(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateCentroCostoDto,
+    @CurrentUser('id') usuario: string,
+  ): Promise<CentroCostoResponseDto> {
+    return this.handler.update(id, dto, usuario);
   }
 
   @Delete(':id')

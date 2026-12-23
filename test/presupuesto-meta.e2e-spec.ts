@@ -449,6 +449,22 @@ describe('Presupuesto Meta: el Meta sigue al Base (e2e)', () => {
       expect(baja.body.costoTotalMeta).toBe(1080);
     });
 
+    it('P.U. Base modificado: es el punto de partida del Ajuste %; el Base no cambia y se puede quitar', async () => {
+      const put = (items: Array<Record<string, unknown>>) => api().put(`/presupuestos/categorias-asignadas/${s[0]}/items-meta`).send({ items });
+      // Solo el Base modificado (sin precio Meta): el Meta parte de ese precio.
+      const r1 = await put([{ id: iA, CostoUnitarioMeta: null, CostoUnitarioBaseMod: 80 }]).expect(200);
+      expect(r1.body.items.find((i: { id: number }) => i.id === iA)).toMatchObject({ CostoUnitario: 100, CostoUnitarioBaseMod: 80, CostoUnitarioMeta: 80, CostoTotal: 1000, CostoTotalMeta: 800 });
+      // El % se aplica sobre el modificado (80 × 1,5 = 120) y el otro ítem sigue desde su Base (40 × 1,5 = 60).
+      const r2 = await ajuste(s[0], 50).expect(200);
+      expect([puMeta(r2.body, iA), puMeta(r2.body, iB)]).toEqual([120, 60]);
+      expect((await arbol()).fases[0].subfases[0].items[0]).toMatchObject({ pu_base: '100.00', pu_base_mod: '80.00', pu_meta: '120.00' });
+      // Un valor inválido se rechaza y null lo quita (el Meta propio queda como estaba).
+      await put([{ id: iA, CostoUnitarioMeta: 120, CostoUnitarioBaseMod: 0 }]).expect(400);
+      const r3 = await put([{ id: iA, CostoUnitarioMeta: 90, CostoUnitarioBaseMod: null }]).expect(200);
+      expect(r3.body.items.find((i: { id: number }) => i.id === iA)).toMatchObject({ CostoUnitarioBaseMod: null, CostoUnitarioMeta: 90 });
+      await put([{ id: iB, CostoUnitarioMeta: 36 }]).expect(200);
+    });
+
     it('POST ajuste rechaza un % fuera de rango y una subfase sin ítems', async () => {
       await ajuste(s[0], -100).expect(400);
       await ajuste(s[0], 1001).expect(400);

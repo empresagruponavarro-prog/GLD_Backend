@@ -7,7 +7,7 @@ import { cargarObra } from '../shared/control-avance/carga-obra.js';
 import { ROLES_EQUIPO, type RolEquipo } from '../shared/control-avance/equipo.js';
 import { registrarEvento } from '../shared/control-avance/registrar-evento.js';
 import { SEMANAS_AVANCE, SEMANAS_META } from '../shared/control-avance/control-avance.types.js';
-import { assertCentroCosto, codigoYTiendaDelCc, hoyLima, toDateOnly } from '../shared/obra-shared.js';
+import { assertCentroCosto, codigoYTiendaDelCc, hoyLima, readDateOnly, toDateOnly } from '../shared/obra-shared.js';
 import { buscarPersona, type PersonaCandidata } from './buscar-persona.js';
 import { interpretarProyecto, normT, type LecturaExcel, type Mensaje } from './excel-proyecto.js';
 import { leerLibro } from './leer-libro.js';
@@ -71,6 +71,7 @@ export class ImportacionHandler {
     const { ficha, partidas, reprogramaciones } = a.lectura;
     const cc = await assertCentroCosto(this.db, idCentroCosto);
     const inicio = ficha.inicio!;
+    const inicioAnterior = cc.fecha_inicio ? readDateOnly(cc.fecha_inicio) : null;
     const fin = ficha.fin!;
     const entrega = ficha.entrega;
     const cierre = entrega && ficha.cierre && ficha.cierre >= entrega ? ficha.cierre : null;
@@ -165,6 +166,7 @@ export class ImportacionHandler {
             `${a.resumen.reprogramaciones} reprogramación(es)`,
             a.reemplaza ? 'reemplazó la estructura anterior' : null,
             a.actual.estado_obra && a.actual.estado_obra !== ficha.estado ? `estado ${a.actual.estado_obra} → ${ficha.estado}` : null,
+            inicioAnterior !== inicio ? `inicio de obra ${inicioAnterior ?? '—'} → ${inicio}` : null,
           ]
             .filter(Boolean)
             .join(' · '),

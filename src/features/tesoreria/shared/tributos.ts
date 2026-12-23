@@ -153,6 +153,23 @@ export function esViernes(fecha: string): boolean {
   return new Date(Date.UTC(y, m - 1, d)).getUTCDay() === 5;
 }
 
+/**
+ * Plan 20 (RN-03, T-D11): el pago de una orden de pago simple (o de su OS adicional de horas extra) se programa **cualquier día**: no
+ * espera al viernes ni se marca urgente. Las demás órdenes siguen los viernes; una emergencia se adelanta marcándola urgente con motivo.
+ */
+export function errorDeFechaDePago(e: { fecha: string; urgente: boolean; observaciones?: string; pagoSimple: boolean }): string | null {
+  if (e.pagoSimple) return null;
+  if (e.urgente) {
+    return e.observaciones && e.observaciones.trim() !== '' ? null : 'Un pago urgente (fuera de viernes) necesita el motivo en observaciones';
+  }
+  return esViernes(e.fecha) ? null : `Los pagos se programan los viernes (${e.fecha} no lo es); marque el pago como urgente e indique el motivo`;
+}
+
+/** Lo que se guarda en `pago_programado.urgente`: en pago simple nunca, porque no hay regla que saltarse. */
+export function pagoUrgente(pagoSimple: boolean, urgenteSolicitado: boolean): boolean {
+  return !pagoSimple && urgenteSolicitado;
+}
+
 /** Suma `dias` a una fecha YYYY-MM-DD. */
 export function sumarDias(fecha: string, dias: number): string {
   const [y, m, d] = fecha.split('-').map(Number);

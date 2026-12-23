@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { ArrayMinSize, IsArray, IsInt, IsNumber, IsPositive, Max, Min, ValidateIf, ValidateNested } from 'class-validator';
+import { ArrayMinSize, IsArray, IsInt, IsNumber, IsOptional, IsPositive, Max, Min, ValidateIf, ValidateNested } from 'class-validator';
 import { PORCENTAJE_MAXIMO, PORCENTAJE_MINIMO, PU_META_MINIMO } from '../shared/costos-meta.js';
 
 // ─── Request ──────────────────────────────────────────────────────────────────
@@ -19,6 +19,14 @@ export class ItemMetaDto {
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(PU_META_MINIMO)
   CostoUnitarioMeta: number | null;
+
+  @ApiPropertyOptional({ example: 561.6, nullable: true, type: Number, description: `P.U. Base modificado (solo el Meta; mínimo ${PU_META_MINIMO}); null lo quita; si no viene, no cambia` })
+  @IsOptional()
+  @ValidateIf((o: ItemMetaDto) => o.CostoUnitarioBaseMod !== null)
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(PU_META_MINIMO)
+  CostoUnitarioBaseMod?: number | null;
 }
 
 /** Precios Meta de ítems de una subfase. Los ítems que no vienen **no cambian** (no se borra nada). */
@@ -60,10 +68,12 @@ export class MetaItemDto {
   @ApiProperty({ example: 'M3' }) unidad: string;
   @ApiProperty({ example: '12.50' }) cantidad: string;
   @ApiProperty({ example: '350.00', description: 'Precio unitario Base' }) pu_base: string;
+  @ApiPropertyOptional({ nullable: true, type: String, example: '561.60', description: 'P.U. Base modificado (punto de partida del Ajuste %); null = se parte del Base' }) pu_base_mod: string | null;
   @ApiProperty({ example: '315.00', description: 'Precio unitario Meta efectivo (el propio o, si no tiene, el Base)' }) pu_meta: string;
   @ApiProperty({ description: 'El ítem tiene un precio Meta propio (false = vale lo mismo que el Base)' }) pu_meta_propio: boolean;
   @ApiProperty({ example: '4375.00' }) total_base: string;
   @ApiProperty({ example: '3937.50' }) total_meta: string;
+  @ApiPropertyOptional({ nullable: true, type: String, description: 'Categoría del producto o servicio del ítem' }) categoria: string | null;
 }
 
 export class MetaSubfaseNodoDto {

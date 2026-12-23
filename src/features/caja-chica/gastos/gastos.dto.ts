@@ -1,11 +1,10 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsInt, IsNumber, IsOptional, IsString, Matches, MaxLength, Min, MinLength } from 'class-validator';
-
-import { SinMayusculasCampo } from '../../../platform/http/sin-mayusculas.decorator.js';
+import { IsBoolean, IsIn, IsInt, IsNumber, IsOptional, IsString, Matches, MaxLength, Min, MinLength } from 'class-validator';
+import { MEDIOS_PAGO, TIPOS_COMPROBANTE, type MedioPago, type TipoComprobante } from '../caja-chica.reglas.js';
 
 const FECHA_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
-/** Un gasto de caja chica, boleta por boleta. Sin comprobante también se registra (movilidad, peajes…) y queda marcado. */
+/** Un gasto de caja chica, boleta por boleta (formato de rendición, plan 19). Sin comprobante también se registra y queda marcado. */
 export class CreateGastoDto {
   @ApiProperty({ description: '`caja_fondo.id` del que sale el gasto' }) @IsInt() @Min(1)
   id_fondo: number;
@@ -13,24 +12,66 @@ export class CreateGastoDto {
   @ApiProperty({ example: '2026-11-24' }) @Matches(FECHA_REGEX)
   fecha: string;
 
-  @ApiProperty({ example: 120 }) @IsNumber({ maxDecimalPlaces: 2 }) @Min(0.01)
+  @ApiProperty({ example: 120, description: 'Total pagado (con IGV)' }) @IsNumber({ maxDecimalPlaces: 2 }) @Min(0.01)
   monto: number;
 
   @ApiProperty({ maxLength: 300 }) @IsString() @MinLength(3) @MaxLength(300)
   descripcion: string;
 
-  @ApiPropertyOptional({ example: 'F001-000123', description: 'Factura o boleta; vacío si no hay comprobante' }) @IsOptional() @IsString() @MaxLength(60)
+  @ApiProperty({ description: '`CentroCostos.id`: todo gasto se carga a un centro de costos' }) @IsInt() @Min(1)
+  id_centro_costo: number;
+
+  @ApiPropertyOptional({ description: 'Incidencia de la obra que originó el gasto (solo en el fondo fijo)' }) @IsOptional() @IsInt() @Min(1)
+  id_obra_incidencia?: number;
+
+  @ApiProperty({ enum: TIPOS_COMPROBANTE }) @IsIn(TIPOS_COMPROBANTE)
+  tipo_comprobante: TipoComprobante;
+
+  @ApiPropertyOptional({ example: 'F001-000123', description: 'Número del comprobante; obligatorio si lo hay' }) @IsOptional() @IsString() @MaxLength(60)
   comprobante?: string;
 
-  @ApiPropertyOptional({ description: '`CentroCostos.id` de la obra; si no es una obra, use `destino` (Taller, Almacén, Administrativo…)' }) @IsOptional() @IsInt() @Min(1)
-  id_centro_costo?: number;
+  @ApiProperty({ enum: MEDIOS_PAGO }) @IsIn(MEDIOS_PAGO)
+  medio_pago: MedioPago;
 
-  @ApiPropertyOptional({ maxLength: 160, description: 'Obligatorio si no hay centro de costos' }) @IsOptional() @IsString() @MaxLength(160)
-  destino?: string;
+  @ApiPropertyOptional({ description: 'Número de operación de Yape, Plin, tarjeta o transferencia; obligatorio si el medio de pago no es efectivo' }) @IsOptional() @IsString() @MaxLength(40)
+  nro_operacion?: string;
+
+  @ApiPropertyOptional({ description: 'Empresa a la que se carga; por defecto la del centro de costos (o la del fondo)' }) @IsOptional() @IsInt() @Min(1)
+  id_empresa?: number;
+
+  @ApiPropertyOptional({ description: '`anexos.id` del proveedor, si ya está registrado' }) @IsOptional() @IsInt() @Min(1)
+  id_proveedor?: number;
+
+  @ApiPropertyOptional({ example: '20123456789' }) @IsOptional() @IsString() @MaxLength(11)
+  proveedor_ruc?: string;
+
+  @ApiPropertyOptional({ description: 'Razón social, nombre del comercio o a quién se pagó' }) @IsOptional() @IsString() @MaxLength(160)
+  proveedor_nombre?: string;
+
+  @ApiPropertyOptional({ description: 'Solo facturas; si no se envía se calcula con el 18 %' }) @IsOptional() @IsNumber({ maxDecimalPlaces: 2 }) @Min(0)
+  base?: number;
+
+  @ApiPropertyOptional({ description: 'Solo facturas' }) @IsOptional() @IsNumber({ maxDecimalPlaces: 2 }) @Min(0)
+  igv?: number;
+
+  @ApiPropertyOptional() @IsOptional() @IsBoolean()
+  es_movilidad?: boolean;
+
+  @ApiPropertyOptional({ description: 'Movilidad: de dónde' }) @IsOptional() @IsString() @MaxLength(160)
+  origen?: string;
+
+  @ApiPropertyOptional({ description: 'Movilidad: a dónde' }) @IsOptional() @IsString() @MaxLength(160)
+  destino_movilidad?: string;
+
+  @ApiPropertyOptional({ description: 'Movilidad: para qué' }) @IsOptional() @IsString() @MaxLength(300)
+  motivo_movilidad?: string;
 
   @ApiPropertyOptional({ maxLength: 300, description: 'Obligatoria si el gasto supera el saldo del fondo' }) @IsOptional() @IsString() @MaxLength(300)
   nota?: string;
+}
 
-  @ApiPropertyOptional({ maxLength: 200, description: 'Nombre del archivo (foto o PDF) de la boleta; por ahora solo se guarda el nombre' }) @IsOptional() @IsString() @MaxLength(200) @SinMayusculasCampo()
-  adjunto_nombre?: string;
+/** Autorización de Administración para rendir un gasto sin evidencia. */
+export class SinEvidenciaDto {
+  @ApiProperty({ maxLength: 300 }) @IsString() @MinLength(3) @MaxLength(300)
+  nota: string;
 }

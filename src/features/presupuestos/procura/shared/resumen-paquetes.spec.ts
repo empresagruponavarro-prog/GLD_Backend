@@ -174,6 +174,18 @@ describe('estado y adjudicado por paquete', () => {
     expect(r.totales).toMatchObject({ adjudicado: 150, diferencia: 20 });
   });
 
+  it('un paquete «Por envíos» muestra «n de m», no entra en el tablero de cotización y vale su Meta (RN-43)', () => {
+    const porEnvios: PaqueteEntrada = { ...base, id: 3, codigo: 'PQ-03', orden: 3, modalidad: 'ENVIOS', envios: { total: 3, atendidos: 1 } };
+    const r = armarResumen([base, porEnvios], [item(1, 100, null), { ...item(2, 60, null), idPaquete: 3 }], 160);
+    const fila = r.paquetes[1];
+    expect(fila).toMatchObject({ estado: 'EN_ENVIOS', etapa: 'NO_COTIZA', envios: { total: 3, atendidos: 1 }, adjudicado: null });
+    expect(r.paquetes[0].envios).toBeNull();
+    expect(r.avance.cotiza.paquetes).toBe(1);
+    expect(r.avance.no_cotiza.paquetes).toBe(1);
+    const listo = armarResumen([{ ...porEnvios, envios: { total: 3, atendidos: 3 } }], [{ ...item(2, 60, null), idPaquete: 3 }], 60);
+    expect(listo.paquetes[0]).toMatchObject({ estado: 'ADJUDICADO', etapa: 'NO_COTIZA' });
+  });
+
   it('ordena por el orden del paquete y luego por código', () => {
     const r = armarResumen([{ ...base, id: 2, codigo: 'PQ-02', orden: 0 }, base], [], 0);
     expect(r.paquetes.map((p) => p.codigo)).toEqual(['PQ-02', 'PQ-01']);

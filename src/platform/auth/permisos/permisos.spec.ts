@@ -5,6 +5,10 @@ import {
   MODULOS_ADMINISTRACION,
   MODULOS_ADMITEN_ANULAR,
   MODULOS_ADMITEN_APROBAR,
+  MODULOS_ESTRICTOS_COMPROBANTES,
+  MODULOS_ESTRICTOS_DOCUMENTOS_OBRA,
+  MODULOS_ESTRICTOS_ENVIOS,
+  MODULOS_ESTRICTOS_GERENCIA,
   MODULOS_ESTRICTOS_PROCURA,
   MODULOS_ESTRICTOS_VALORIZACIONES,
   SIN_PERMISOS,
@@ -38,7 +42,11 @@ const OPS_JSON_MODULOS_NUEVOS = [
   new URL('../../../../migrations/app/20261124T0534_valorizaciones/ops.json', import.meta.url),
   new URL('../../../../migrations/app/20261124T1500_modulo_categorias/ops.json', import.meta.url),
   new URL('../../../../migrations/app/20261128T1534_procura_paquetes/ops.json', import.meta.url),
-  new URL('../../../../migrations/app/20261201T2030_modulo_caja_chica/ops.json', import.meta.url),
+  new URL('../../../../migrations/app/20261209T1726_gerencia_liquidacion_economica/ops.json', import.meta.url),
+  new URL('../../../../migrations/app/20261209T2126_caja_chica/ops.json', import.meta.url),
+  new URL('../../../../migrations/app/20261218T0248_envios_obra_plantillas/ops.json', import.meta.url),
+  new URL('../../../../migrations/app/20261218T1210_comprobantes_conformidad/ops.json', import.meta.url),
+  new URL('../../../../migrations/app/20261218T1242_documentos_obra_control/ops.json', import.meta.url),
 ];
 
 interface Operacion {
@@ -68,7 +76,11 @@ function semillaModulos() {
     sqlDe('data.modulo.valorizaciones', OPS_JSON_MODULOS_NUEVOS[6]),
     sqlDe('data.modulo.proyectos_categorias', OPS_JSON_MODULOS_NUEVOS[7]),
     sqlDe('data.modulo.procura', OPS_JSON_MODULOS_NUEVOS[8]),
-    sqlDe('data.modulo.caja_chica', OPS_JSON_MODULOS_NUEVOS[9]),
+    sqlDe('data.modulo.gerencia', OPS_JSON_MODULOS_NUEVOS[9]),
+    sqlDe('data.modulo.caja_chica', OPS_JSON_MODULOS_NUEVOS[10]),
+    sqlDe('data.modulo.envios', OPS_JSON_MODULOS_NUEVOS[11]),
+    sqlDe('data.modulo.comprobantes', OPS_JSON_MODULOS_NUEVOS[12]),
+    sqlDe('data.modulo.obra-documentos', OPS_JSON_MODULOS_NUEVOS[13]),
   ];
   return sqls.flatMap((sql) => [...sql.matchAll(patron)]).map((m) => ({
     clave: m[1],
@@ -81,6 +93,12 @@ function semillaModulos() {
   }));
 }
 
+/** Módulos a los que la migración de comprobantes (plan 20, F6) habilita «aprobar»: Gerencia autoriza recibir sin guía. */
+function aprobarHabilitadoPorComprobantes(): string[] {
+  const sql = sqlDe('data.modulo.aprobar.recepciones', OPS_JSON_MODULOS_NUEVOS[12]);
+  return [...sql.matchAll(/"clave" = '([^']+)'/g)].map((m) => m[1]);
+}
+
 /** Módulos a los que la migración GRP habilita «aprobar» después de la semilla (presupuestos y liquidación de obra). */
 function aprobarHabilitadoPorGrp(): string[] {
   const sql = sqlDe('data.modulo.aprobar', OPS_JSON_MODULOS_NUEVOS[5]);
@@ -91,12 +109,12 @@ function aprobarHabilitadoPorGrp(): string[] {
 describe('CLAVES_MODULO vs semilla de la tabla modulo', () => {
   const semilla = semillaModulos();
 
-  it('las semillas traen los 46 módulos de CLAVES_MODULO, en el mismo orden', () => {
-    expect(CLAVES_MODULO).toHaveLength(46);
+  it('las semillas traen los 51 módulos de CLAVES_MODULO, en el mismo orden', () => {
+    expect(CLAVES_MODULO).toHaveLength(51);
     expect(semilla.map((m) => m.clave)).toEqual([...CLAVES_MODULO]);
     // Los primeros 43 van 1..43; `proyectos.categorias` (rama paralela a valorizaciones) también nació con orden 42 en el grupo
-    // Proyectos, y `procura` nació con orden 44 y `caja-chica` con 45.
-    expect(semilla.map((m) => m.orden)).toEqual([...CLAVES_MODULO.slice(0, 43).map((_c, i) => i + 1), 42, 44, 45]);
+    // Proyectos, y `procura` nació con orden 44, `gerencia` con 45, `caja-chica` con 46 y los dos de envíos (plantillas, logística) con 47 y 48 comprobantes con 49 y documentos por obra con 50.
+    expect(semilla.map((m) => m.orden)).toEqual([...CLAVES_MODULO.slice(0, 43).map((_c, i) => i + 1), 42, 44, 45, 46, 47, 48, 49, 50]);
     expect(new Set(CLAVES_MODULO).size).toBe(CLAVES_MODULO.length);
   });
 
@@ -108,7 +126,7 @@ describe('CLAVES_MODULO vs semilla de la tabla modulo', () => {
   it('aprobar/anular según el plan §5', () => {
     const conAprobar = semilla.filter((m) => m.aprobar).map((m) => m.clave);
     const conAnular = semilla.filter((m) => m.anular).map((m) => m.clave);
-    expect(conAprobar).toEqual(['documentos.administracion', 'requerimientos.aprobacion', 'valorizaciones', 'valorizaciones.administracion', 'procura', 'caja-chica']);
+    expect(conAprobar).toEqual(['documentos.administracion', 'requerimientos.aprobacion', 'valorizaciones', 'valorizaciones.administracion', 'procura', 'gerencia', 'caja-chica']);
     expect(conAnular).toEqual([
       'documentos.administracion',
       'documentos.origen',
@@ -137,6 +155,7 @@ describe('CLAVES_MODULO vs semilla de la tabla modulo', () => {
       'Administración',
       'Inv. Tecnología',
       'RR.HH.',
+      'Gerencia',
     ]);
     expect(semilla.filter((m) => m.grupo === 'Administración').map((m) => m.clave)).toEqual([
       'admin.empresas',
@@ -150,7 +169,9 @@ describe('CLAVES_MODULO vs semilla de la tabla modulo', () => {
     expect([...MODULOS_ADMITEN_APROBAR]).toEqual([
       ...semilla.filter((m) => m.aprobar).map((m) => m.clave),
       ...aprobarHabilitadoPorGrp(),
+      ...aprobarHabilitadoPorComprobantes(),
     ]);
+    expect(aprobarHabilitadoPorComprobantes()).toEqual(['almacen.recepciones']);
     expect(aprobarHabilitadoPorGrp()).toEqual(['presupuestos', 'obra']);
     expect([...MODULOS_ADMITEN_ANULAR]).toEqual(semilla.filter((m) => m.anular).map((m) => m.clave));
     expect([...MODULOS_ADMINISTRACION]).toEqual(
@@ -171,6 +192,42 @@ describe('CLAVES_MODULO vs semilla de la tabla modulo', () => {
     expect(sql).toContain(`m."clave" = 'presupuestos'`);
     expect(sql).toContain('true, false, false, false, false, false');
     expect(sql).toContain('AND rp."ver"');
+  });
+
+  it('Gerencia se aplica siempre en estricto, admite aprobar (cerrar el mes) y no da permisos a ningún rol por defecto', () => {
+    expect([...MODULOS_ESTRICTOS_GERENCIA]).toEqual(['gerencia']);
+    expect(esModuloEstricto('gerencia')).toBe(true);
+    expect(moduloAdmiteAccion('gerencia', 'aprobar')).toBe(true);
+    expect(moduloAdmiteAccion('gerencia', 'anular')).toBe(false);
+    const sql = sqlDe('data.modulo.gerencia', OPS_JSON_MODULOS_NUEVOS[9]);
+    expect(sql).toContain(`('gerencia', 'Gerencia', 'Gerencia', '/gerencia', 45, true, false)`);
+    expect(sql).not.toContain('rol_permiso');
+  });
+
+  it('Plantillas de FUR y Logística (plan 20) van siempre en estricto y no dan permisos a ningún rol por defecto', () => {
+    expect([...MODULOS_ESTRICTOS_ENVIOS]).toEqual(['requerimientos.plantillas', 'operaciones.logistica']);
+    expect(esModuloEstricto('requerimientos.plantillas')).toBe(true);
+    expect(esModuloEstricto('operaciones.logistica')).toBe(true);
+    const sql = sqlDe('data.modulo.envios', OPS_JSON_MODULOS_NUEVOS[11]);
+    expect(sql).toContain(`('requerimientos.plantillas', 'Plantillas de FUR', 'Documentos', '/requerimientos/plantillas', 47, false, false)`);
+    expect(sql).not.toContain('rol_permiso');
+  });
+
+  it('Comprobantes (plan 20, F6) va siempre en estricto, sin permisos por defecto, y Recepciones admite aprobar', () => {
+    expect([...MODULOS_ESTRICTOS_COMPROBANTES]).toEqual(['documentos.comprobantes']);
+    expect(esModuloEstricto('documentos.comprobantes')).toBe(true);
+    expect(moduloAdmiteAccion('almacen.recepciones', 'aprobar')).toBe(true);
+    const sql = sqlDe('data.modulo.comprobantes', OPS_JSON_MODULOS_NUEVOS[12]);
+    expect(sql).toContain(`('documentos.comprobantes', 'Comprobantes', 'Documentos', '/documentos/comprobantes', 49, false, false)`);
+    expect(sql).not.toContain('rol_permiso');
+  });
+
+  it('Documentos por obra (plan 20, F7) va siempre en estricto y sin permisos por defecto', () => {
+    expect([...MODULOS_ESTRICTOS_DOCUMENTOS_OBRA]).toEqual(['obra.documentos']);
+    expect(esModuloEstricto('obra.documentos')).toBe(true);
+    const sql = sqlDe('data.modulo.obra-documentos', OPS_JSON_MODULOS_NUEVOS[13]);
+    expect(sql).toContain(`('obra.documentos', 'Documentos por obra', 'Proyectos', '/operaciones/documentos', 50, false, false)`);
+    expect(sql).not.toContain('rol_permiso');
   });
 
   it('D5: los roles que no son de sistema reciben todo salvo Administración', () => {

@@ -9,10 +9,10 @@ import { aplicarAdjudicacion } from '../cotizaciones-ppto/aplicar-adjudicacion.j
 import { bloquearPresupuesto, type PresupuestoBloqueado } from '../cotizaciones-ppto/contexto-ppto.js';
 import { exigirMotivoSobreMeta } from '../cotizaciones-ppto/motivo-sobre-meta.js';
 import { cargarProcura, type DatosProcura, type PaqueteProcura } from './carga-procura.js';
-import type { ConfirmacionResponseDto, ConfirmarGanadorDto, ObservarPropuestaDto, ProponerGanadorDto } from './confirmacion.dto.js';
+import type { ConfirmacionResponseDto, ConfirmarGanadorDto, ObservarPropuestaDto, ProponerGanadorDto, ProponerOrdenInternaDto } from './confirmacion.dto.js';
 import type { ResumenProcuraDto } from './paquetes.dto.js';
 import { PaquetesHandler } from './paquetes.handler.js';
-import { validarConfirmacion, validarObservacion, validarPropuesta, validarRetiro, type PaqueteParaDecidir } from './shared/estado-paquete.js';
+import { validarConfirmacion, validarConfirmacionInterna, validarObservacion, validarOrdenInterna, validarPropuesta, validarRetiro, type PaqueteParaDecidir } from './shared/estado-paquete.js';
 
 interface Contexto {
   ppto: PresupuestoBloqueado;
@@ -57,11 +57,26 @@ export class ConfirmacionHandler {
     return this.paquetes.resumen(idPresupuesto);
   }
 
+  /** Plan 18 (RN-16): procura deja la orden interna de un paquete de personal propio pendiente del jefe de procura. */
+  async proponerOrdenInterna(idPresupuesto: number, idPaquete: number, dto: ProponerOrdenInternaDto, user?: AuthUser): Promise<ResumenProcuraDto> {
+    await this.escribir(idPresupuesto, idPaquete, async (tx, c) => {
+      validarOrdenInterna(c.decidir);
+      await sqlTag(this.sql).run(tx)`
+        UPDATE ppto_paquete
+           SET orden_interna_monto = ${dto.monto.toFixed(2)}::numeric, orden_interna_por = ${user?.usuario ?? 'SISTEMA'}::text, orden_interna_en = now(),
+               comentario_propuesta = NULLIF(${dto.comentario ?? ''}::text, ''),
+               observado_por = NULL, observado_en = NULL, motivo_observacion = NULL, updated_at = now()
+         WHERE id = ${idPaquete}::int`;
+    });
+    return this.paquetes.resumen(idPresupuesto);
+  }
+
   async retirar(idPresupuesto: number, idPaquete: number): Promise<ResumenProcuraDto> {
     await this.escribir(idPresupuesto, idPaquete, async (tx, c) => {
       validarRetiro(c.decidir);
       await sqlTag(this.sql).run(tx)`
-        UPDATE ppto_paquete SET id_cotizacion_propuesta = NULL, propuesto_por = NULL, propuesto_en = NULL, comentario_propuesta = NULL, updated_at = now()
+        UPDATE ppto_paquete SET id_cotizacion_propuesta = NULL, propuesto_por = NULL, propuesto_en = NULL, comentario_propuesta = NULL,
+               orden_interna_monto = NULL, orden_interna_por = NULL, orden_interna_en = NULL, updated_at = now()
          WHERE id = ${idPaquete}::int`;
     });
     return this.paquetes.resumen(idPresupuesto);
@@ -73,7 +88,8 @@ export class ConfirmacionHandler {
       // Quién había propuesto se conserva: la observación es la respuesta a esa propuesta.
       await sqlTag(this.sql).run(tx)`
         UPDATE ppto_paquete
-           SET id_cotizacion_propuesta = NULL, observado_por = ${user?.usuario ?? 'SISTEMA'}::text, observado_en = now(),
+           SET id_cotizacion_propuesta = NULL, orden_interna_monto = NULL, orden_interna_por = NULL, orden_interna_en = NULL,
+               observado_por = ${user?.usuario ?? 'SISTEMA'}::text, observado_en = now(),
                motivo_observacion = ${motivo}::text, updated_at = now()
          WHERE id = ${idPaquete}::int`;
     });
@@ -82,6 +98,7 @@ export class ConfirmacionHandler {
 
   async confirmar(idPresupuesto: number, idPaquete: number, dto: ConfirmarGanadorDto, user?: AuthUser): Promise<ConfirmacionResponseDto> {
     const compromisos = await this.escribir(idPresupuesto, idPaquete, async (tx, c) => {
+      if (c.paquete.modalidad === 'PERSONAL_PROPIO') return this.confirmarInterna(tx, c, user);
       const elegida = dto.id_cotizacion ?? c.paquete.idPropuesta;
       // Una cotización ajena al paquete con propuesta pendiente es «la propuesta cambió», no un dato mal formado.
       const cotizacion =
@@ -129,6 +146,21 @@ export class ConfirmacionHandler {
 
   // ---------------------------------------------------------------- privado
 
+  /** Plan 18 (RN-16): confirma la orden interna propuesta: nacen el FUR y la OS interna, y el paquete queda confirmado. */
+  private async confirmarInterna(tx: Tx, c: Contexto, user?: AuthUser) {
+    const monto = validarConfirmacionInterna(c.decidir);
+    // Quien confirma firma el FUR con su trabajador vinculado (RN-18).
+    if (user) await trabajadorDelUsuario(tx.orm.public, user.id, user.usuario);
+    else exigirTrabajadorVinculado(null, '(sin sesión)');
+    const emitido = await this.conciliacion.emitirOrdenInterna(tx, c.ppto, user, c.paquete.id, monto);
+    await sqlTag(this.sql).run(tx)`
+      UPDATE ppto_paquete
+         SET orden_interna_monto = NULL, orden_interna_por = NULL, orden_interna_en = NULL, confirmado_por = ${user?.usuario ?? 'SISTEMA'}::text,
+             confirmado_en = now(), observado_por = NULL, observado_en = NULL, motivo_observacion = NULL, updated_at = now()
+       WHERE id = ${c.paquete.id}::int`;
+    return { creados: [emitido], actualizados: [], anulados: [], sin_cambio: 0 };
+  }
+
   /** Ítems con cantidad del paquete que todavía no tienen una orden registrada. */
   private porAdjudicar(c: Contexto): number[] {
     return c.datos.items.filter((i) => i.idPaquete === c.paquete.id && i.cantidad > 0 && !i.cubierto).map((i) => i.id);
@@ -146,6 +178,7 @@ export class ConfirmacionHandler {
         modalidad: paquete.modalidad,
         items: datos.items.filter((i) => i.idPaquete === paquete.id),
         idPropuesta: paquete.idPropuesta,
+        ordenInternaMonto: paquete.ordenInterna?.monto ?? null,
       };
       return trabajo(tx, { ppto, paquete, datos, decidir });
     });

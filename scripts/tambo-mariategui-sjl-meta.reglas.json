@@ -1,0 +1,122 @@
+[
+ {
+  "hoja": "IMPLEMENTACION",
+  "item": "7.08",
+  "descInicia": "Suministro e instalación de brazo cierra puerta",
+  "destino": {
+   "item": "7.08",
+   "fase": "8874bd1f",
+   "descContiene": "BISAGRA DE CIERRE AUTOMATICO"
+  }
+ },
+ {
+  "hoja": "IMPLEMENTACION",
+  "item": "10.04",
+  "descInicia": "Suministro e Instalacion de Espejo para ba",
+  "destino": {
+   "item": "10.04",
+   "fase": "8874bd1f",
+   "descContiene": "ESPEJO PARA BA"
+  }
+ },
+ {
+  "hoja": "IMPLEMENTACION",
+  "item": "10.17",
+  "descInicia": "Suministro e Instalacion de Señaletica de SALIDA",
+  "destino": {
+   "item": "10.17",
+   "fase": "8874bd1f",
+   "descContiene": "SEÑALETICA DE SALIDA"
+  }
+ },
+ {
+  "hoja": "IMPLEMENTACION",
+  "item": "13.01",
+  "descInicia": "Suministro e Instalacion de Canalizacion para fibra",
+  "destino": {
+   "item": "13.02",
+   "fase": "8874bd1f",
+   "descContiene": "CANALIZACION PARA FIBRA"
+  }
+ },
+ {
+  "hoja": "IMPLEMENTACION",
+  "item": "18.01",
+  "descInicia": "Suministro e Instalacion de Reflector de emergencia",
+  "destino": {
+   "item": "18.01",
+   "fase": "8874bd1f",
+   "descContiene": "REFLECTOR DE EMERGENCIA"
+  }
+ },
+ {
+  "hoja": "IMPLEMENTACION",
+  "item": "18.09",
+  "descInicia": "Suministro Luminarias pastorales",
+  "destino": {
+   "item": "18.09",
+   "fase": "8874bd1f",
+   "descContiene": "LUMINARIAS PASTORALES"
+  }
+ },
+ {
+  "hoja": "IMPLEMENTACION",
+  "item": "19.01",
+  "descInicia": "Pozo a Tierra, con cemento conductivo",
+  "destino": {
+   "item": "19.01",
+   "fase": "8874bd1f",
+   "descContiene": "POZO A TIERRA CON CEMENTO"
+  }
+ },
+ {
+  "hoja": "IMPLEMENTACION",
+  "item": "23.01",
+  "descInicia": "Suministro e instalacion de Sumidero cromado de 2",
+  "destino": {
+   "item": "23.01",
+   "fase": "8874bd1f",
+   "descContiene": "SUMIDERO CROMADO DE 2"
+  }
+ },
+ {
+  "hoja": "IMPLEMENTACION",
+  "item": "23.03",
+  "descInicia": "Suministro e instalacion de Registro de Bronce",
+  "destino": {
+   "item": "23.03",
+   "fase": "8874bd1f",
+   "descContiene": "SUMIDERO CROMADO DE 6"
+  }
+ },
+ {
+  "hoja": "IMPLEMENTACION",
+  "item": "23.05",
+  "descInicia": "Suministro e instalacion de Tapas de PVC",
+  "destino": {
+   "item": "23.05",
+   "fase": "8874bd1f",
+   "descContiene": "TAPAS DE PVC"
+  }
+ },
+ {
+  "hoja": "IMPLEMENTACION",
+  "item": "25.02",
+  "descInicia": "Suministro e instalacion de Tuberia clase 10",
+  "destino": {
+   "item": "25.02",
+   "fase": "8874bd1f",
+   "descContiene": "TUBERIA CLASE 10"
+  }
+ },
+ {
+  "hoja": "OBRA GRUESA",
+  "item": "3.01",
+  "descInicia": "Elaboraciòn de cisterna enterrada",
+  "destino": {
+   "item": "3.01",
+   "fase": "33eaafb0",
+   "descContiene": "CISTERNA ENTERRADA"
+  }
+ }
+]

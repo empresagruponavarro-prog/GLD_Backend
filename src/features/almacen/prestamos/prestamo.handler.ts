@@ -1,7 +1,7 @@
 import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { pageParams, toPaginated, type Paginated } from '../../../platform/db/pagination.js';
 import { DB, type Database } from '../../../prisma/prisma.module.js';
-import { AlmacenSql, I, IN, T, TN, sqlTag } from '../shared/almacen-sql.js';
+import { AlmacenSql, I, IN, T, TN, sqlTag, type Tx } from '../shared/almacen-sql.js';
 import { InventarioLedger } from '../shared/inventario-ledger.js';
 import {
   CreatePrestamoDto,
@@ -151,13 +151,22 @@ export class PrestamoHandler {
   // -------------------------------------------------------------- escritura
 
   async registrar(dto: CreatePrestamoDto): Promise<PrestamoResponseDto> {
+    const id = await this.db.transaction((tx) => this.registrarEnTx(tx, dto));
+    return this.getById(id);
+  }
+
+  /**
+   * Valida, inserta y reserva un préstamo dentro de una transacción ya abierta. `idObraEnvio` (solo desde el envío 1 de una obra,
+   * plan 20 RN-74) liga el préstamo al envío; la API pública de préstamos no lo recibe.
+   */
+  async registrarEnTx(tx: Tx, dto: CreatePrestamoDto, idObraEnvio?: number): Promise<number> {
     const ids = dto.lineas.map((l) => l.id_producto);
     if (new Set(ids).size !== ids.length) throw new BadRequestException('Hay equipos repetidos en las líneas');
     for (const l of dto.lineas) {
       if (Number(l.cantidad) <= 0) throw new BadRequestException(`La cantidad del producto ${l.id_producto} debe ser mayor a 0`);
     }
 
-    const id = await this.db.transaction(async (tx) => {
+    {
       const q = sqlTag(this.sql);
       const [alm] = await q.rows<{ id: number }>({ id: I }, tx)`SELECT id FROM almacen WHERE id = ${dto.id_almacen}::int AND estado = true`;
       if (!alm) throw new BadRequestException(`Almacén ${dto.id_almacen} no existe o está inactivo`);
@@ -173,11 +182,12 @@ export class PrestamoHandler {
       const [pre] = await q.rows<{ id: number }>({ id: I }, tx)`
         INSERT INTO almacen_prestamo
           (numero, fecha_prestamo, id_almacen, id_centro_costo, id_responsable, documento_referencia,
-           dias_autorizados, fecha_prevista_retorno, observaciones)
+           dias_autorizados, fecha_prevista_retorno, observaciones, id_obra_envio)
         VALUES
           (${numero}, ${dto.fecha_prestamo}::date, ${dto.id_almacen}::int, NULLIF(${dto.id_centro_costo ?? 0}::int, 0),
            ${dto.id_responsable}::int, NULLIF(${dto.documento_referencia ?? ''}::text, ''), ${dto.dias_autorizados}::int,
-           (${dto.fecha_prestamo}::date + ${dto.dias_autorizados}::int), NULLIF(${dto.observaciones ?? ''}::text, ''))
+           (${dto.fecha_prestamo}::date + ${dto.dias_autorizados}::int), NULLIF(${dto.observaciones ?? ''}::text, ''),
+           NULLIF(${idObraEnvio ?? 0}::int, 0))
         RETURNING id`;
 
       const lineas = [...dto.lineas].sort((a, b) => a.id_producto - b.id_producto);
@@ -193,8 +203,7 @@ export class PrestamoHandler {
         await this.ledger.reservarPrestamo(tx, linea.id_producto, dto.id_almacen, linea.cantidad);
       }
       return pre.id;
-    });
-    return this.getById(id);
+    }
   }
 
   async registrarRetorno(id: number, dto: RegistrarRetornoDto): Promise<PrestamoResponseDto> {

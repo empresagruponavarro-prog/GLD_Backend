@@ -8,7 +8,7 @@ import type { ResumenPlanos } from '../planos-requeridos/planos-requeridos.js';
 export const ESTADO_POR_LIQUIDAR = 'POR LIQUIDAR';
 export const ESTADO_CERRADO = 'CERRADO';
 
-export type CodigoRequisito = 'ESTADO' | 'AVANCE' | 'FIN_REAL' | 'PLANOS' | 'VALORIZACIONES';
+export type CodigoRequisito = 'ESTADO' | 'AVANCE' | 'FIN_REAL' | 'PLANOS' | 'VALORIZACIONES' | 'COSTOS' | 'FONDO_FIJO' | 'ENVIOS' | 'RETORNOS';
 
 export interface Requisito {
   codigo: CodigoRequisito;
@@ -26,6 +26,37 @@ export interface EntradaLiquidacion {
    * no usa valorizaciones); con `[]` se muestra cumplido.
    */
   contratosAbiertos?: string[];
+  /**
+   * Meses de costos (Gerencia, plan 18) sin cerrar entre el inicio de la obra y su fin real. Sin este dato el requisito no se evalúa;
+   * con `[]` se muestra cumplido.
+   */
+  costosPendientes?: string[];
+  /**
+   * Responsables de los fondos fijos de la obra que siguen abiertos (plan 19, RN-29). Sin este dato el requisito no se evalúa; con `[]`
+   * se muestra cumplido.
+   */
+  fondosFijosAbiertos?: string[];
+  /**
+   * Envíos a la obra sin atender (ni despachados ni cerrados con motivo; plan 20, RN-47), en la forma «N.º nombre». Sin este dato el
+   * requisito no se evalúa; con `[]` se muestra cumplido.
+   */
+  enviosAbiertos?: string[];
+  /**
+   * Préstamos de los envíos con equipos sin destino (volvieron, pasaron a otra obra o no retornaron; plan 20, RN-78), en la forma
+   * «PRE-… (n por destinar)». Sin este dato el requisito no se evalúa; con `[]` se muestra cumplido.
+   */
+  retornosPendientes?: string[];
+  /**
+   * Documentos por obra que siguen Pendientes u Observados (plan 20, RN-66), en la forma «nombre (pendiente)». Solo avisa: no bloquea la
+   * liquidación. Sin este dato (la obra no activó el control) no hay aviso.
+   */
+  documentosPendientes?: string[];
+}
+
+/** Lo que se avisa pero no impide liquidar (plan 20, RN-66). */
+export interface AvisoLiquidacion {
+  codigo: 'DOCUMENTOS';
+  mensaje: string;
 }
 
 export interface SituacionLiquidacion {
@@ -33,6 +64,7 @@ export interface SituacionLiquidacion {
   liquidada: boolean;
   puedeLiquidar: boolean;
   requisitos: Requisito[];
+  avisos: AvisoLiquidacion[];
 }
 
 export function evaluarLiquidacion(e: EntradaLiquidacion): SituacionLiquidacion {
@@ -77,5 +109,50 @@ export function evaluarLiquidacion(e: EntradaLiquidacion): SituacionLiquidacion 
           : `Hay ${abiertos.length} contrato(s) de valorización sin liquidar: ${abiertos.join(', ')}. Apruebe su última valorización o anule la orden`,
     });
   }
-  return { liquidada, puedeLiquidar: !liquidada && requisitos.every((r) => r.cumplido), requisitos };
+  if (e.costosPendientes !== undefined) {
+    const meses = e.costosPendientes;
+    requisitos.push({
+      codigo: 'COSTOS',
+      cumplido: meses.length === 0,
+      mensaje: meses.length === 0 ? 'Los costos de todos los meses de la obra están cerrados' : `Falta cerrar los costos de ${meses.length === 1 ? 'el mes' : 'los meses'} ${meses.join(', ')} (Gerencia · Cierre mensual)`,
+    });
+  }
+  if (e.fondosFijosAbiertos !== undefined) {
+    const abiertos = e.fondosFijosAbiertos;
+    requisitos.push({
+      codigo: 'FONDO_FIJO',
+      cumplido: abiertos.length === 0,
+      mensaje:
+        abiertos.length === 0
+          ? 'La obra no tiene un fondo fijo abierto'
+          : `El fondo fijo sigue abierto (a cargo de ${abiertos.join(', ')}): rinda sus gastos, registre la devolución del saldo y ciérrelo`,
+    });
+  }
+  if (e.enviosAbiertos !== undefined) {
+    const abiertos = e.enviosAbiertos;
+    requisitos.push({
+      codigo: 'ENVIOS',
+      cumplido: abiertos.length === 0,
+      mensaje:
+        abiertos.length === 0
+          ? 'Todos los envíos a la obra están atendidos'
+          : `Hay ${abiertos.length} envío(s) sin atender: ${abiertos.join(', ')}. Despáchelos o ciérrelos con motivo`,
+    });
+  }
+  if (e.retornosPendientes !== undefined) {
+    const pendientes = e.retornosPendientes;
+    requisitos.push({
+      codigo: 'RETORNOS',
+      cumplido: pendientes.length === 0,
+      mensaje:
+        pendientes.length === 0
+          ? 'Todo lo prestado tiene su destino (volvió, pasó a otra obra o no retornó)'
+          : `Falta dar destino a lo prestado: ${pendientes.join(', ')}`,
+    });
+  }
+  const avisos: AvisoLiquidacion[] = [];
+  if (e.documentosPendientes !== undefined && e.documentosPendientes.length > 0) {
+    avisos.push({ codigo: 'DOCUMENTOS', mensaje: `Hay ${e.documentosPendientes.length} documento(s) sin enviar: ${e.documentosPendientes.join(', ')}. No impide liquidar` });
+  }
+  return { liquidada, puedeLiquidar: !liquidada && requisitos.every((r) => r.cumplido), requisitos, avisos };
 }

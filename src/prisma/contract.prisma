@@ -63,6 +63,10 @@ enum tipo_evento_obra {
   SITUACION
   VENCIDO
   SOBRECARGA
+  // Plan 19 (RN-26): una semana cerrada con gastos del fondo fijo sin rendir.
+  FONDO_FIJO
+  // Plan 20: un envio a la obra se programo, se aprobo o se despacho.
+  ENVIO
 }
 
 enum estado_requerimiento {
@@ -120,6 +124,8 @@ enum origen_requerimiento {
   MANUAL
   PPTO_FASE
   PPTO_ADJUDICACION
+  // Plan 20 (T-D4): nace al aprobar un envio a obra.
+  ENVIO_OBRA
 }
 
 enum medio_pago {
@@ -199,6 +205,9 @@ enum condicion_retorno {
   NO_OPERATIVO
   CON_FALTANTES
   DANADO
+  // Plan 20 (RN-77): destino de lo prestado al terminar la obra.
+  NO_RETORNADO
+  OTRA_OBRA
 }
 
 // ---- Valorizaciones de contratistas (plan 12) ----
@@ -210,10 +219,18 @@ enum estado_contrato_val {
 }
 
 // Plan 13: como se resuelve un paquete de procura (solo COTIZA genera ordenes).
+// Plan 20 (RN-28, T-D1): con qué se lleva el avance oficial de la obra.
+enum modo_avance_obra {
+  PARTIDAS
+  ACTIVIDADES
+}
+
 enum modalidad_paquete {
   COTIZA
   PERSONAL_PROPIO
   OTRA_AREA
+  // Plan 20 (RN-43): se atiende con los envios a la obra, no se cotiza.
+  ENVIOS
 }
 
 enum tipo_valorizacion {
@@ -273,6 +290,9 @@ model categoria {
   ordenCompras      OrdenCompra[]
   condicionServicio condicion_servicio?
   paquetesPpto      ppto_paquete[]
+  equivalenciaActividad actividad_equivalencia?
+  actividadesGenerales  actividad_paquete_general[]
+  gruposEnvio            grupo_envio[]
   @@map("categoria")
 }
 
@@ -345,6 +365,8 @@ model producto {
   prestamoDetalles   almacen_prestamo_detalle[]
   requerimientoDetalles requerimiento_detalle[]
   ordenCompraLineas  OrdenCompraDetalle[]
+  plantillaLineas        plantilla_fur_detalle[] @relation("PlantillaProducto")
+  envioLineas            obra_envio_detalle[]    @relation("EnvioProducto")
   @@map("producto")
 }
 
@@ -428,7 +450,10 @@ model requerimiento {
   id_ppto_principal     Int?
   id_ppto_paquete       Int?
   origen                origen_requerimiento   @default(MANUAL)
+  // Plan 20: envio a obra del que nace (un FUR por proveedor).
+  id_obra_envio         Int?
   created_at            DateTime               @default(now())
+  obraEnvio             obra_envio?            @relation("EnvioRequerimientos", fields:[id_obra_envio], references:[id], onDelete: SetNull)
   pptoPrincipal         ppto_Principal?        @relation("RequerimientoPpto", fields:[id_ppto_principal], references:[id], onDelete: SetNull)
   pptoPaquete           ppto_paquete?          @relation("RequerimientoPaquete", fields:[id_ppto_paquete], references:[id], onDelete: SetNull)
   beneficiario          Anexos?                @relation("RequerimientoBeneficiario", fields:[id_beneficiario], references:[id])
@@ -444,6 +469,7 @@ model requerimiento {
   ordenesCompra         OrdenCompra[]
   @@index([estado, fecha])
   @@index([id_ppto_principal])
+  @@index([id_obra_envio])
   @@map("requerimiento")
 }
 
@@ -512,11 +538,19 @@ model almacen_documento {
   solicitadoPor        Anexos?              @relation("DocumentoSolicitadoPor", fields:[id_solicitado_por], references:[id])
   entregadoA           Anexos?              @relation("DocumentoEntregadoA", fields:[id_entregado_a], references:[id])
   centroCosto          CentroCostos?        @relation("DocumentoCentroCosto", fields:[id_centro_costo], references:[id])
+  guia_remision        VarChar(30)?
+  factura_numero       VarChar(30)?
+  factura_fecha        DateString?
+  // Plan 20: envio a obra al que pertenece la salida (PECOSA) o el ingreso.
+  id_obra_envio        Int?
+  obraEnvio            obra_envio?          @relation("EnvioDocumentos", fields:[id_obra_envio], references:[id], onDelete: SetNull)
   id_orden_compra      Int?
   ordenCompra          OrdenCompra?         @relation(fields:[id_orden_compra], references:[id], onDelete: Restrict)
   detalles             almacen_documento_detalle[]
   kardex               almacen_kardex[]
+  comprobantes         comprobante[]
   @@index([id_orden_compra])
+  @@index([id_obra_envio])
   @@index([naturaleza, fecha])
   @@map("almacen_documento")
 }
@@ -534,11 +568,15 @@ model almacen_documento_detalle {
   ordenCompraDetalle OrdenCompraDetalle? @relation(fields:[id_orden_compra_detalle], references:[id], onDelete: Restrict)
   id_ppto_detalle_categoria Int?
   pptoDetalleCategoria ppto_DetalleFasesCate? @relation(fields:[id_ppto_detalle_categoria], references:[id], onDelete: SetNull)
+  // Plan 20 (T-D5): linea del envio que cubre esta salida.
+  id_envio_detalle Int?
+  envioDetalle   obra_envio_detalle? @relation("EnvioDetalleSalidas", fields:[id_envio_detalle], references:[id], onDelete: SetNull)
   kardex         almacen_kardex[]
   deductivos     deductivo_proveedor[]
   @@index([id_documento])
   @@index([id_orden_compra_detalle])
   @@index([id_ppto_detalle_categoria], map: "almacen_doc_det_subfase_idx")
+  @@index([id_envio_detalle])
   @@map("almacen_documento_detalle")
 }
 
@@ -579,11 +617,15 @@ model almacen_prestamo {
   fecha_prevista_retorno DateString
   estado                 estado_prestamo @default(ABIERTO)
   observaciones          String?
+  // Plan 20 (RN-74): envio a obra (el 1, el check list) del que sale este prestamo.
+  id_obra_envio          Int?
   created_at             DateTime        @default(now())
+  obraEnvio              obra_envio?     @relation("EnvioPrestamos", fields:[id_obra_envio], references:[id], onDelete: SetNull)
   almacen                almacen         @relation(fields:[id_almacen], references:[id])
   centroCosto            CentroCostos?   @relation("PrestamoCentroCosto", fields:[id_centro_costo], references:[id])
   responsable            Anexos          @relation("PrestamoResponsable", fields:[id_responsable], references:[id])
   detalles               almacen_prestamo_detalle[]
+  @@index([id_obra_envio])
   @@map("almacen_prestamo")
 }
 
@@ -607,6 +649,8 @@ model almacen_prestamo_retorno {
   cantidad            Decimal
   condicion           condicion_retorno
   observaciones       String?
+  // Plan 20 (RN-77): con OTRA_OBRA, el prestamo que recibe lo que paso a otra obra.
+  id_prestamo_destino Int?
   created_at          DateTime                 @default(now())
   detalle             almacen_prestamo_detalle @relation(fields:[id_prestamo_detalle], references:[id], onDelete: Cascade)
   @@map("almacen_prestamo_retorno")
@@ -719,9 +763,16 @@ model Anexos {
   obraComoResidente   obra_datos_generales[] @relation("ObraResidenteFicha")
   obraComoRespPpto    obra_datos_generales[] @relation("ObraRespPresupuesto")
   obraComoRespProcura obra_datos_generales[] @relation("ObraRespProcura")
+  obraComoOficinaTecnica obra_datos_generales[] @relation("ObraOficinaTecnica")
+  documentosExigidos     documento_exigido[]     @relation("DocumentoExigidoCliente")
+  documentosObraResp     obra_documento_control[] @relation("DocumentoObraResponsable")
   fichaTrabajador     trabajador?
   pptoCotizaciones    ppto_cotizacion[] @relation("PptoCotizacionProveedor")
   contratosSupervisados contrato_valorizacion[] @relation("ContratoSupervisor")
+  plantillasCliente      plantilla_fur[]         @relation("PlantillaCliente")
+  plantillaLineas        plantilla_fur_detalle[] @relation("PlantillaProveedor")
+  envioLineas            obra_envio_detalle[]    @relation("EnvioProveedor")
+  enviosAprobados        obra_envio[]            @relation("EnvioAprobador")
   @@map("anexos")
 }
 
@@ -838,6 +889,12 @@ model CentroCostos {
   tipoProyecto                  tipo_proyecto?          @relation(fields: [id_tipo_proyecto], references: [id], onDelete: SetNull)
   fecha_liquidacion             DateString?
   liquidado_por                 VarChar(255)?
+  // Plan 19: dia en que se creo el centro de costos (lo pone el servidor). `fecha_inicio` es el inicio de la obra y puede faltar.
+  fecha_creacion                DateString              @default(dbgenerated("CURRENT_DATE"))
+  id_tipo_obra                  Int?
+  tipoObra                      tipo_obra?              @relation(fields: [id_tipo_obra], references: [id], onDelete: Restrict)
+  // Dónde queda la obra: LIMA o PROVINCIA (se elige en la ficha del centro de costos; opcional).
+  ubicacion                     VarChar(20)?
 
   almacenMovimientos     AlmacenMovimientos[]
   cajaEgresosRetail      CajaEgresosRetail[]
@@ -862,9 +919,15 @@ model CentroCostos {
   obraReprogramaciones   obra_reprogramacion[]
   obraEventos            obra_evento[]
   obraPaqueteSemanas     obra_paquete_semana[]
+  obraActividades        obra_actividad[]
+  envios                 obra_envio[]           @relation("EnvioCentroCosto")
+  hitosLogistica         obra_hito_logistica[]  @relation("HitoLogisticaCentroCosto")
+  documentosControl      obra_documento_control[] @relation("DocumentoControlCentroCosto")
+  obraPaqueteActividades obra_paquete_actividad[]
   planosRequeridos       obra_plano_requerido[]
 
   @@index([id_centro_costos_principal])
+  @@index([id_tipo_obra])
   @@map("CentroCostos")
 }
 
@@ -1233,8 +1296,26 @@ model OrdenCompra {
   almacenDocumentos     almacen_documento[]
   contratoValorizacion  contrato_valorizacion?
   deductivos            deductivo_proveedor[]
+  // Plan 18: orden interna (el taller propio). Cuenta como costo de la obra, pero Tesoreria no la lista ni se paga.
+  interna               Boolean @default(false)
+  // Plan 19: empresa que paga el documento; solo la llenan los CCH de caja chica (sin FK).
+  id_empresa            Int?
+  repartoCc             documento_reparto_cc[]
+  // Plan 20 (RN-05): la OS adicional de horas extra apunta a la orden de la que nace; la original no cambia.
+  id_orden_base         Int?
+  ordenBase             OrdenCompra? @relation("OrdenAdicional", fields: [id_orden_base], references: [id], onDelete: SetNull)
+  adicionales           OrdenCompra[] @relation("OrdenAdicional")
+  horasAdicionales      orden_hora_adicional[] @relation("HoraAdicionalBase")
+  horaAdicionalOrigen   orden_hora_adicional? @relation("HoraAdicionalOrden")
+  // Plan 20 (F6): comprobantes de sustento, conformidad del servicio y autorizacion de recibir sin guia (RN-69).
+  comprobantes          comprobante[]
+  conformidad           conformidad_servicio?
+  recepcion_sin_guia_motivo String?
+  recepcion_sin_guia_por    VarChar(255)?
+  recepcion_sin_guia_en     DateTime?
   @@index([id_requerimiento])
   @@index([id_ppto_paquete])
+  @@index([id_orden_base])
   @@map("documentosOrigen")
 }
 
@@ -1680,11 +1761,17 @@ model obra_datos_generales {
   codigo_obra               VarChar(30)? @unique
   tienda                    VarChar(80)?
   estado_obra               estado_obra?
+  // Plan 20 (T-D1): PARTIDAS = avance por subpartidas (como hasta ahora); ACTIVIDADES = el que escribe el residente por actividad.
+  modo_avance               modo_avance_obra @default(PARTIDAS)
+  // Plan 20: dia de la preentrega de la obra al cliente.
+  fecha_pre_entrega         DateString?
   id_jefe_proyecto          Int?
   id_coordinador            Int?
   id_residente              Int?
   id_resp_presupuesto       Int?
   id_resp_procura           Int?
+  // Plan 20 (F7, RN-62): Oficina Tecnica de la obra, responsable por defecto de sus documentos.
+  id_resp_oficina_tecnica   Int?
   avance_general            Decimal?
   comentario                VarChar(200)?
   fecha_cierre_postventa    DateString?
@@ -1697,6 +1784,7 @@ model obra_datos_generales {
   residente                 Anexos?        @relation("ObraResidenteFicha", fields: [id_residente], references: [id], onDelete: SetNull)
   respPresupuesto           Anexos?        @relation("ObraRespPresupuesto", fields: [id_resp_presupuesto], references: [id], onDelete: SetNull)
   respProcura               Anexos?        @relation("ObraRespProcura", fields: [id_resp_procura], references: [id], onDelete: SetNull)
+  respOficinaTecnica        Anexos?        @relation("ObraOficinaTecnica", fields: [id_resp_oficina_tecnica], references: [id], onDelete: SetNull)
   presupuestoOrigen         ppto_Principal? @relation("ObraPresupuestoOrigen", fields: [id_presupuesto_origen], references: [id], onDelete: SetNull)
   @@index([estado_obra])
   @@index([id_distrito])
@@ -1765,6 +1853,91 @@ model obra_subpartida_semana {
 }
 
 // Plan 15: avance de la semana (0-100, solo esa semana) de cada paquete de procura. Sin fila = sin dato. Lo usan las valorizaciones.
+// ---- Plan 20 (F2): avance por actividades de Operaciones ----
+// Catalogo de actividades (las 13 del cuadro de los residentes mas las que se suman). `OTROS` se reconoce por codigo y no se elimina.
+model actividad_operacion {
+  id              Int      @id @default(autoincrement())
+  codigo          VarChar(30) @unique
+  nombre          VarChar(80)
+  de_terceros     Boolean  @default(false)
+  // Las 13 del cuadro: toda obra nace con ellas (RN-70).
+  de_cuadro       Boolean  @default(false)
+  orden           Int      @default(0)
+  activo          Boolean  @default(true)
+  equivalencias   actividad_equivalencia[]
+  generales       actividad_paquete_general[]
+  enObras         obra_actividad[]
+  enPaquetes      obra_paquete_actividad[]
+  @@map("actividad_operacion")
+}
+
+// Categoria de producto (la del paquete) -> la actividad de la que toma su avance. Una categoria, una actividad.
+model actividad_equivalencia {
+  id            Int       @id @default(autoincrement())
+  id_categoria  Int       @unique
+  id_actividad  Int
+  categoria     categoria @relation(fields: [id_categoria], references: [id], onDelete: Cascade)
+  actividad     actividad_operacion @relation(fields: [id_actividad], references: [id], onDelete: Restrict)
+  @@index([id_actividad])
+  @@map("actividad_equivalencia")
+}
+
+// Actividades que ademas alimentan el avance de las categorias de un paquete (RN-31): preliminares y demolicion -> civil, etc.
+model actividad_paquete_general {
+  id            Int       @id @default(autoincrement())
+  id_actividad  Int
+  id_categoria  Int
+  actividad     actividad_operacion @relation(fields: [id_actividad], references: [id], onDelete: Cascade)
+  categoria     categoria @relation(fields: [id_categoria], references: [id], onDelete: Cascade)
+  @@unique([id_actividad, id_categoria])
+  @@index([id_categoria])
+  @@map("actividad_paquete_general")
+}
+
+// Actividades que un paquete de una obra toma en lugar de las generales (cambio hecho en esa obra).
+model obra_paquete_actividad {
+  id              Int       @id @default(autoincrement())
+  id_centro_costo Int
+  id_paquete      Int
+  id_actividad    Int
+  centroCosto     CentroCostos @relation(fields: [id_centro_costo], references: [id], onDelete: Cascade)
+  paquete         ppto_paquete @relation(fields: [id_paquete], references: [id], onDelete: Cascade)
+  actividad       actividad_operacion @relation(fields: [id_actividad], references: [id], onDelete: Restrict)
+  @@unique([id_paquete, id_actividad])
+  @@index([id_centro_costo])
+  @@map("obra_paquete_actividad")
+}
+
+// Actividades de una obra con su peso (nace en 1) y sus fechas (para el Look ahead).
+model obra_actividad {
+  id              Int       @id @default(autoincrement())
+  id_centro_costo Int
+  id_actividad    Int
+  peso            Decimal   @default("1")
+  fecha_inicio    DateString?
+  fecha_fin       DateString?
+  centroCosto     CentroCostos @relation(fields: [id_centro_costo], references: [id], onDelete: Cascade)
+  actividad       actividad_operacion @relation(fields: [id_actividad], references: [id], onDelete: Restrict)
+  semanas         obra_actividad_semana[]
+  @@unique([id_centro_costo, id_actividad])
+  @@map("obra_actividad")
+}
+
+// Avance **acumulado** (0-100) que el residente escribe cada semana (RN-26) y lo que se hara la semana siguiente (RN-54).
+model obra_actividad_semana {
+  id                 Int      @id @default(autoincrement())
+  id_obra_actividad  Int
+  numero_semana      Int
+  avance             Decimal?
+  actividades_a_realizar String?
+  motivo_correccion  String?
+  registrado_por     VarChar(255)?
+  registrado_en      DateTime?
+  obraActividad      obra_actividad @relation(fields: [id_obra_actividad], references: [id], onDelete: Cascade)
+  @@unique([id_obra_actividad, numero_semana])
+  @@map("obra_actividad_semana")
+}
+
 model obra_paquete_semana {
   id              Int          @id @default(autoincrement())
   id_centro_costo Int
@@ -2002,6 +2175,8 @@ model ppto_DetalleItems {
   // CostoUnitarioMeta: precio Meta escrito por el usuario; NULL = igual al Base.
   // CostoTotalMeta: cantidad × (CostoUnitarioMeta ?? CostoUnitario); siempre al día (presupuestos/shared/recalcular-meta.ts).
   CostoUnitarioMeta      Decimal?
+  // Precio Base modificado (solo el Meta): punto de partida del Ajuste %. NULL = se parte del Base. No cambia el Base ni su aprobación.
+  CostoUnitarioBaseMod   Decimal?
   CostoTotalMeta         Decimal  @default("0")
   // Plan 09: ganador del ítem (uno solo), quién lo eligió y el ítem de la versión anterior del que viene.
   id_ppto_cot_detalle_ganadora Int?
@@ -2059,6 +2234,8 @@ model ppto_cotizacion {
   garantia_porcentaje   Decimal?
   numero_valorizaciones Int?
   meses_garantia        Int?
+  // Plan 20 (RN-06): tarifa por hora del servicio cotizado; se propone al registrar horas adicionales.
+  tarifa_hora           Decimal?
   medio_pago           medio_pago?
   plazo_entrega_dias   Int?
   validez_dias         Int?
@@ -2120,6 +2297,10 @@ model ppto_paquete {
   propuesto_por           VarChar(255)?
   propuesto_en            DateTime?
   comentario_propuesta    String?
+  // Plan 18 (RN-16): orden interna propuesta para un paquete de personal propio (monto sin IGV), pendiente del jefe de procura.
+  orden_interna_monto     Decimal?
+  orden_interna_por       VarChar(255)?
+  orden_interna_en        DateTime?
   // Ultima observacion del jefe de procura (se conserva hasta la siguiente propuesta).
   observado_por           VarChar(255)?
   observado_en            DateTime?
@@ -2143,6 +2324,7 @@ model ppto_paquete {
   requerimientos          requerimiento[]   @relation("RequerimientoPaquete")
   documentos              OrdenCompra[]     @relation("DocumentoPaquete")
   avances                 obra_paquete_semana[] @relation("PaqueteAvance")
+  actividadesObra         obra_paquete_actividad[]
   @@unique([id_presupuesto, codigo])
   reversiones             ppto_paquete_reversion[] @relation("PaqueteReversiones")
   @@index([id_presupuesto])
@@ -2217,6 +2399,7 @@ model cotizacion {
   garantia_porcentaje   Decimal?
   numero_valorizaciones Int?
   meses_garantia        Int?
+  tarifa_hora           Decimal?
   medio_pago          medio_pago?
   plazo_entrega_dias  Int?
   validez_dias        Int?
@@ -2244,10 +2427,33 @@ model cotizacion_detalle {
   plazo_entrega_dias       Int?
   marca_modelo             VarChar(100)?
   observaciones            String?
+  // Plan 19 (AJ-2): medidas, material, etc. de lo que ofrece el proveedor.
+  especificaciones         String?
   cotizacion               cotizacion @relation(fields:[id_cotizacion], references:[id], onDelete: Cascade)
   requerimientoDetalle     requerimiento_detalle @relation(fields:[id_requerimiento_detalle], references:[id], onDelete: Restrict)
+  archivos                 cotizacion_detalle_archivo[]
   @@unique([id_cotizacion, id_requerimiento_detalle])
   @@map("cotizacion_detalle")
+}
+
+// Fotos y ficha técnica de una línea cotizada (plan 19, AJ-2). Solo en productos.
+model cotizacion_detalle_archivo {
+  id                    Int                     @id @default(autoincrement())
+  id_cotizacion_detalle Int
+  tipo                  tipo_archivo_cotizacion
+  archivo_url           VarChar(400)
+  nombre                VarChar(200)
+  bytes                 Int
+  registrado_por        VarChar(255)?
+  created_at            DateTime                @default(now())
+  detalle               cotizacion_detalle      @relation(fields: [id_cotizacion_detalle], references: [id], onDelete: Cascade)
+  @@index([id_cotizacion_detalle])
+  @@map("cotizacion_detalle_archivo")
+}
+
+enum tipo_archivo_cotizacion {
+  FOTO
+  FICHA
 }
 
 model cuenta_tesoreria {
@@ -2521,6 +2727,16 @@ model tipo_proyecto {
   @@map("tipo_proyecto")
 }
 
+// Plan 19: clase de trabajo de la obra (obra, reforzamiento, implementacion). Es otro dato que el tipo de proyecto, que define los planos.
+model tipo_obra {
+  id            Int      @id @default(autoincrement())
+  nombre        VarChar(80) @unique
+  activo        Boolean  @default(true)
+  orden         Int      @default(0)
+  centrosCosto  CentroCostos[]
+  @@map("tipo_obra")
+}
+
 // Tipo de plano (arquitectura, estructuras, eléctrico…).
 model tipo_plano {
   id            Int      @id @default(autoincrement())
@@ -2691,6 +2907,7 @@ model valorizacion {
   lineas           valorizacion_linea[]
   deductivos       valorizacion_deductivo[]
   programaciones   pago_programado[]
+  comprobantes     comprobante[]
   @@unique([id_contrato, tipo, numero, vigente])
   @@index([id_contrato])
   @@map("valorizacion")
@@ -2749,12 +2966,240 @@ model valorizacion_deductivo {
   @@map("valorizacion_deductivo")
 }
 
+// ---- Plan 18: Modulo Gerencial (liquidacion economica de la obra) ----
+// Las tablas `gerencia_*` son propias del modulo: sin llaves foraneas hacia tablas operativas (los centros de costos, paquetes, anexos y
+// documentos se guardan como enteros), igual que caja chica, para poder extraer el modulo sin tocar lo demas.
+enum gerencia_bloque {
+  DIRECTO
+  INDIRECTO
+  GG_FIJO
+  GG_VARIABLE
+}
+
+// OBRA = va a la obra cuyo centro de costos figura en el documento; COMUN = se reparte entre las obras en ejecucion del mes;
+// PERSONA = el sueldo se reparte entre las obras de esa persona.
+enum gerencia_forma {
+  OBRA
+  COMUN
+  PERSONA
+}
+
+enum gerencia_regla_tipo {
+  PRODUCTO
+  CATEGORIA
+  PROVEEDOR
+  CENTRO_COSTO
+  CLASE_DOCUMENTO
+}
+
+enum gerencia_ajuste_tipo {
+  CARGO
+  RECLASIFICACION
+}
+
+enum gerencia_estado_ajuste {
+  VIGENTE
+  ANULADO
+}
+
+enum gerencia_estado_periodo {
+  ABIERTO
+  CERRADO
+}
+
+model gerencia_rubro {
+  id            Int              @id @default(autoincrement())
+  codigo        VarChar(30)      @unique
+  nombre        VarChar(120)
+  bloque        gerencia_bloque
+  forma         gerencia_forma
+  activo        Boolean          @default(true)
+  orden         Int              @default(0)
+  reglas        gerencia_regla[]
+  ajustes       gerencia_ajuste[]
+  asignaciones  gerencia_asignacion[]
+  @@map("gerencia_rubro")
+}
+
+// Regla de clasificacion: «si el gasto es de esta categoria / clase de documento / CC / proveedor / producto, su rubro es R».
+// `valor` es el id (como texto) o, para CLASE_DOCUMENTO, la clase (PLANILLA_PERSONAL, GASTO_FINANCIERO…).
+model gerencia_regla {
+  id         Int                 @id @default(autoincrement())
+  tipo       gerencia_regla_tipo
+  valor      VarChar(60)
+  id_rubro   Int
+  activo     Boolean             @default(true)
+  creado_por VarChar(255)?
+  creado_en  DateTime            @default(now())
+  rubro      gerencia_rubro      @relation(fields: [id_rubro], references: [id], onDelete: Restrict)
+  @@unique([tipo, valor])
+  @@index([id_rubro])
+  @@map("gerencia_regla")
+}
+
+// Centros de costos que no son obras (p. ej. OFICINA PRINCIPAL): lo que se paga con cargo a ellos forma la bolsa del reparto mensual.
+model gerencia_cc_comun {
+  id_centro_costo Int      @id
+  marcado_por     VarChar(255)?
+  marcado_en      DateTime @default(now())
+  @@map("gerencia_cc_comun")
+}
+
+// Comercial de la obra (lo pactado con el cliente, sin IGV). Historial: `vigente` true en una sola fila por centro de costos, NULL en las demas.
+model gerencia_comercial {
+  id              Int         @id @default(autoincrement())
+  id_centro_costo Int
+  monto           Decimal
+  referencia      VarChar(120)?
+  motivo          VarChar(300)?
+  por             VarChar(255)?
+  en              DateTime    @default(now())
+  vigente         Boolean?
+  @@unique([id_centro_costo, vigente])
+  @@index([id_centro_costo])
+  @@map("gerencia_comercial")
+}
+
+model gerencia_parametro {
+  clave          VarChar(60) @id
+  valor          VarChar(200)
+  actualizado_por VarChar(255)?
+  actualizado_en DateTime    @default(now())
+  @@map("gerencia_parametro")
+}
+
+// Ajuste gerencial: corrige o completa el analisis sin tocar ningun documento (cargo sin documento o reclasificacion de un gasto).
+model gerencia_ajuste {
+  id                  Int                    @id @default(autoincrement())
+  numero              VarChar(20)            @unique
+  tipo                gerencia_ajuste_tipo
+  mes                 DateString
+  id_centro_costo     Int?
+  id_ppto_paquete     Int?
+  id_rubro            Int?
+  monto               Decimal?
+  id_documento_origen Int?
+  id_linea_documento  Int?
+  id_pago             Int?
+  motivo              VarChar(300)
+  estado              gerencia_estado_ajuste @default(VIGENTE)
+  motivo_anulacion    VarChar(300)?
+  por                 VarChar(255)?
+  en                  DateTime               @default(now())
+  rubro               gerencia_rubro?        @relation(fields: [id_rubro], references: [id], onDelete: Restrict)
+  @@index([mes])
+  @@index([id_centro_costo])
+  @@index([id_rubro])
+  @@map("gerencia_ajuste")
+}
+
+// Periodo de costos (un mes calendario): ABIERTO = vista previa calculada al leer; CERRADO = reparto guardado en `gerencia_asignacion`.
+model gerencia_periodo {
+  id           Int                     @id @default(autoincrement())
+  desde        DateString              @unique
+  hasta        DateString
+  estado       gerencia_estado_periodo @default(ABIERTO)
+  bolsa_total  Decimal?
+  cerrado_por  VarChar(255)?
+  cerrado_en   DateTime?
+  asignaciones gerencia_asignacion[]
+  reaperturas  gerencia_reapertura[]
+  @@map("gerencia_periodo")
+}
+
+model gerencia_asignacion {
+  id              Int              @id @default(autoincrement())
+  id_periodo      Int
+  id_centro_costo Int
+  id_rubro        Int
+  id_anexo        Int?
+  peso            Decimal
+  monto           Decimal
+  periodo         gerencia_periodo @relation(fields: [id_periodo], references: [id], onDelete: Cascade)
+  rubro           gerencia_rubro   @relation(fields: [id_rubro], references: [id], onDelete: Restrict)
+  @@index([id_periodo])
+  @@index([id_centro_costo])
+  @@index([id_rubro])
+  @@map("gerencia_asignacion")
+}
+
+model gerencia_reapertura {
+  id         Int              @id @default(autoincrement())
+  id_periodo Int
+  motivo     VarChar(300)
+  por        VarChar(255)?
+  en         DateTime         @default(now())
+  periodo    gerencia_periodo @relation(fields: [id_periodo], references: [id], onDelete: Cascade)
+  @@index([id_periodo])
+  @@map("gerencia_reapertura")
+}
+
+// Comentario por paquete del resultado operativo (D 4); entra en la foto al liquidar.
+model gerencia_paquete_nota {
+  id_centro_costo Int
+  id_ppto_paquete Int
+  comentario      String
+  por             VarChar(255)?
+  en              DateTime @default(now())
+  @@id([id_centro_costo, id_ppto_paquete])
+  @@map("gerencia_paquete_nota")
+}
+
+// Foto del resultado economico de una obra, congelada al liquidarla.
+model gerencia_foto_obra {
+  id_centro_costo Int      @id
+  datos           Json
+  comercial       Decimal?
+  costo_total     Decimal
+  utilidad        Decimal?
+  por             VarChar(255)?
+  en              DateTime @default(now())
+  @@map("gerencia_foto_obra")
+}
+
+// Reparto de una OC/OS entre varios centros de costos (botón «Repartir entre centros de costos»). Solo cambia a que obras va el costo en
+// Gerencia: el documento conserva su centro de costos principal para Tesoreria y la recepcion. Suma de `monto` = documentosOrigen.monto (sin IGV).
+model documento_reparto_cc {
+  id                  Int         @id @default(autoincrement())
+  id_documento_origen Int
+  id_centro_costo     Int
+  monto               Decimal
+  registrado_por      VarChar(255)?
+  registrado_en       DateTime    @default(now())
+  documentoOrigen     OrdenCompra @relation(fields: [id_documento_origen], references: [id], onDelete: Cascade)
+  @@unique([id_documento_origen, id_centro_costo])
+  @@index([id_centro_costo])
+  @@map("documento_reparto_cc")
+}
 
 // ---- Caja chica (prueba, plan caja-chica): fondos a cargo de un responsable, gastos boleta por boleta y rendiciones ----
 // Sin llaves foraneas hacia tablas existentes (responsable = usuarios.IdUsuario, destino = CentroCostos.id) para poder quitar el modulo sin tocar nada mas.
 enum caja_estado_fondo {
   ABIERTO
   CERRADO
+}
+
+// Plan 19: caja chica de una persona, fondo fijo de una obra (F4) o reembolso de gastos sin fondo (RN-33).
+enum caja_tipo_fondo {
+  CAJA_CHICA
+  FONDO_FIJO
+  REEMBOLSO
+}
+
+enum caja_tipo_comprobante {
+  FACTURA
+  BOLETA
+  TICKET
+  RECIBO_HONORARIOS
+  SIN_COMPROBANTE
+}
+
+enum caja_medio_pago {
+  EFECTIVO
+  YAPE
+  PLIN
+  TARJETA
+  TRANSFERENCIA
 }
 
 enum caja_estado_rendicion {
@@ -2766,11 +3211,25 @@ enum caja_estado_rendicion {
   ANULADA
 }
 
+enum caja_concepto_ajuste {
+  MONTO
+  TOPE
+}
+
 model caja_fondo {
   id              Int               @id @default(autoincrement())
   // Trabajador (anexo) a cargo del fondo: es tambien el beneficiario del documento CCH de sus rendiciones.
   id_trabajador   Int
   empresa         VarChar(120)
+  // Plan 19: empresa del grupo (empresas.id_empresa, sin FK); `empresa` se conserva como texto para lo anterior.
+  id_empresa      Int?
+  // Plan 19: un fondo REEMBOLSO no entrega dinero: se crea al primer uso, uno por trabajador.
+  tipo            caja_tipo_fondo   @default(CAJA_CHICA)
+  // Plan 19 (AJ-4): solo en FONDO_FIJO, su obra (CentroCostos.id, sin FK), el tope por gasto y, si se constituyo antes de la
+  // ejecucion, el motivo de la emergencia. A lo sumo uno abierto por obra (se cuida al constituir, con la fila del CC bloqueada).
+  id_centro_costo Int?
+  tope_gasto      Decimal?
+  emergencia_motivo VarChar(300)?
   monto_entregado Decimal
   fecha           DateString
   estado          caja_estado_fondo @default(ABIERTO)
@@ -2779,13 +3238,16 @@ model caja_fondo {
   ajustes         caja_fondo_ajuste[]
   gastos          caja_gasto[]
   rendiciones     caja_rendicion[]
+  devoluciones    caja_fondo_devolucion[]
   @@index([id_trabajador])
+  @@index([id_centro_costo])
   @@map("caja_fondo")
 }
 
 model caja_fondo_ajuste {
   id             Int        @id @default(autoincrement())
   id_fondo       Int
+  concepto       caja_concepto_ajuste @default(MONTO)
   monto_anterior Decimal
   monto_nuevo    Decimal
   motivo         VarChar(300)
@@ -2794,6 +3256,20 @@ model caja_fondo_ajuste {
   fondo          caja_fondo @relation(fields: [id_fondo], references: [id], onDelete: Cascade)
   @@index([id_fondo])
   @@map("caja_fondo_ajuste")
+}
+
+// Plan 19 (RN-29): el saldo del fondo fijo que se devuelve al terminar la obra, con lo que se cierra el fondo.
+model caja_fondo_devolucion {
+  id             Int        @id @default(autoincrement())
+  id_fondo       Int
+  fecha          DateString
+  monto          Decimal
+  nro_operacion  VarChar(40)
+  registrado_por VarChar(255)?
+  created_at     DateTime   @default(now())
+  fondo          caja_fondo @relation(fields: [id_fondo], references: [id], onDelete: Cascade)
+  @@unique([id_fondo])
+  @@map("caja_fondo_devolucion")
 }
 
 model caja_rendicion {
@@ -2810,14 +3286,35 @@ model caja_rendicion {
   aprobado_en    DateTime?
   pagado_por     VarChar(255)?
   pagado_en      DateTime?
-  // Documento CCH que nace al aprobar: Tesorería lo programa y lo paga en su circuito (documentosOrigen.id, sin FK).
+  // Plan 19 (RN-35): motivo o proyecto y el jefe (anexo de un trabajador) que ordenó el gasto.
+  motivo            VarChar(200)?
+  id_solicitado_por Int?
+  // Plan 19 (RN-36): Administración verifica las boletas antes de que se apruebe.
+  revisado_por      VarChar(255)?
+  revisado_en       DateTime?
+  // Anterior al plan 19 (un solo CCH): desde entonces los documentos están en caja_rendicion_documento.
   id_documento_origen Int?
   numero_documento    VarChar(20)?
   created_at     DateTime              @default(now())
   fondo          caja_fondo            @relation(fields: [id_fondo], references: [id], onDelete: Restrict)
   gastos         caja_gasto[]
+  documentos     caja_rendicion_documento[]
   @@index([id_fondo])
   @@map("caja_rendicion")
+}
+
+// Plan 19 (RN-40): al aprobar nace un documento CCH por empresa; Tesorería paga cada uno.
+model caja_rendicion_documento {
+  id                  Int            @id @default(autoincrement())
+  id_rendicion        Int
+  id_empresa          Int?
+  id_documento_origen Int
+  numero_documento    VarChar(20)
+  monto               Decimal
+  rendicion           caja_rendicion @relation(fields: [id_rendicion], references: [id], onDelete: Cascade)
+  @@unique([id_documento_origen])
+  @@index([id_rendicion])
+  @@map("caja_rendicion_documento")
 }
 
 model caja_gasto {
@@ -2831,8 +3328,29 @@ model caja_gasto {
   id_centro_costo Int?
   destino         VarChar(160)
   nota            VarChar(300)?
-  // Nombre del archivo (foto o PDF) de la boleta; por ahora solo se guarda el nombre.
+  // Sin uso desde el plan 19 (las evidencias se guardan en caja_gasto_archivo).
   adjunto_nombre  VarChar(200)?
+  // Plan 19 (AJ-5): datos del formato de rendición. Los ids de empresa y proveedor no llevan FK: la caja chica es autónoma.
+  id_empresa        Int?
+  // NULL solo en gastos anteriores al plan 19 con comprobante («sin clasificar»).
+  tipo_comprobante  caja_tipo_comprobante?
+  medio_pago        caja_medio_pago?
+  nro_operacion     VarChar(40)?
+  id_proveedor      Int?
+  proveedor_ruc     VarChar(11)?
+  proveedor_nombre  VarChar(160)?
+  // Base e IGV sin redondeos raros: solo en facturas, y base + igv = monto.
+  base              Decimal?
+  igv               Decimal?
+  es_movilidad      Boolean         @default(false)
+  origen            VarChar(160)?
+  destino_movilidad VarChar(160)?
+  motivo_movilidad  VarChar(300)?
+  // Administración autoriza rendir el gasto sin evidencia (RN-42).
+  sin_evidencia_nota VarChar(300)?
+  // Plan 19 (RN-31): incidencia de la obra a la que se enlaza un gasto del fondo fijo (obra_incidencias_rfi.id, sin FK).
+  id_obra_incidencia Int?
+  archivos          caja_gasto_archivo[]
   repuesto        Boolean         @default(false)
   registrado_por  VarChar(255)?
   created_at      DateTime        @default(now())
@@ -2842,4 +3360,361 @@ model caja_gasto {
   @@index([id_rendicion])
   @@index([id_centro_costo])
   @@map("caja_gasto")
+}
+
+// Evidencias del gasto (fotos y PDF). La clave es `caja-chica/gastos/<id_gasto>/<archivo>`.
+model caja_gasto_archivo {
+  id             Int        @id @default(autoincrement())
+  id_gasto       Int
+  archivo_url    VarChar(400)
+  nombre         VarChar(200)
+  bytes          Int
+  registrado_por VarChar(255)?
+  created_at     DateTime   @default(now())
+  gasto          caja_gasto @relation(fields: [id_gasto], references: [id], onDelete: Cascade)
+  @@index([id_gasto])
+  @@map("caja_gasto_archivo")
+}
+
+// Parámetros de caja chica y fondo fijo que indica Contabilidad (plan 19). Vacío = sin definir.
+model caja_parametro {
+  clave VarChar(60)  @id
+  valor VarChar(120)
+  @@map("caja_parametro")
+}
+
+// ============================================================
+// Plan 20 (F3): envios a obra y plantillas de FUR
+// ============================================================
+enum origen_envio {
+  EMPRESA
+  CLIENTE
+}
+
+// Los titulos de los cuadros de materiales (RN-71): ordenan a Logistica y, con `id_categoria`, avisan si otro paquete ya lo suministra (RN-45).
+model grupo_envio {
+  id           Int       @id @default(autoincrement())
+  nombre       VarChar(80) @unique
+  id_categoria Int?
+  orden        Int       @default(0)
+  activo       Boolean   @default(true)
+  categoria    categoria? @relation(fields:[id_categoria], references:[id], onDelete: SetNull)
+  plantillas   plantilla_fur_detalle[]
+  envios       obra_envio_detalle[]
+  @@map("grupo_envio")
+}
+
+// La lista de un envio de un cliente (RN-34). Una plantilla con alguna cantidad vacia es «Incompleta».
+model plantilla_fur {
+  id           Int       @id @default(autoincrement())
+  id_cliente   Int
+  numero_envio Int
+  nombre       VarChar(120)
+  activa       Boolean   @default(true)
+  creado_por   VarChar(255)?
+  created_at   DateTime  @default(now())
+  updated_at   DateTime  @default(now())
+  cliente      Anexos    @relation("PlantillaCliente", fields:[id_cliente], references:[id], onDelete: Restrict)
+  detalles     plantilla_fur_detalle[]
+  envios       obra_envio[]
+  @@unique([id_cliente, numero_envio])
+  @@map("plantilla_fur")
+}
+
+model plantilla_fur_detalle {
+  id           Int       @id @default(autoincrement())
+  id_plantilla Int
+  id_producto  Int
+  id_grupo     Int?
+  cantidad     Decimal?
+  retorna      Boolean   @default(false)
+  id_proveedor Int?
+  precio       Decimal?
+  orden        Int       @default(0)
+  plantilla    plantilla_fur @relation(fields:[id_plantilla], references:[id], onDelete: Cascade)
+  producto     producto  @relation("PlantillaProducto", fields:[id_producto], references:[id], onDelete: Restrict)
+  grupo        grupo_envio? @relation(fields:[id_grupo], references:[id], onDelete: SetNull)
+  proveedor    Anexos?   @relation("PlantillaProveedor", fields:[id_proveedor], references:[id], onDelete: SetNull)
+  @@unique([id_plantilla, id_producto])
+  @@map("plantilla_fur_detalle")
+}
+
+// Un envio de la obra (RN-33). El estado se calcula (RN-36); aqui solo se guarda lo que una persona decide.
+// Plan 20 (F5, RN-05): horas extra de un proveedor de pago simple. Registra el residente, aprueba el jefe de proyecto y, al aprobar,
+// nace una OS adicional (`documentosOrigen.id_orden_base` = la orden original).
+enum estado_hora_adicional {
+  REGISTRADA
+  APROBADA
+  ANULADA
+}
+
+model orden_hora_adicional {
+  id                  Int                   @id @default(autoincrement())
+  id_documento_origen Int
+  fecha               DateString
+  horas               Decimal
+  tarifa              Decimal
+  // Sin IGV: horas x tarifa.
+  monto               Decimal
+  motivo              String
+  estado              estado_hora_adicional @default(REGISTRADA)
+  registrado_por      VarChar(255)
+  id_registrado_por   Int?
+  aprobado_por        VarChar(255)?
+  id_aprobado_por     Int?
+  aprobado_en         DateTime?
+  motivo_sobre_meta   String?
+  id_orden_adicional  Int?                  @unique
+  anulado_por         VarChar(255)?
+  anulado_en          DateTime?
+  motivo_anulacion    String?
+  created_at          DateTime              @default(now())
+  orden               OrdenCompra           @relation("HoraAdicionalBase", fields: [id_documento_origen], references: [id], onDelete: Cascade)
+  ordenAdicional      OrdenCompra?          @relation("HoraAdicionalOrden", fields: [id_orden_adicional], references: [id], onDelete: SetNull)
+  @@index([id_documento_origen])
+  @@map("orden_hora_adicional")
+}
+
+// Plan 20 (F4, RN-56): columnas del cuadro «Logistica y proveedores». La fecha de entrega y los tres envios se llenan solos;
+// los demas hitos los anota Logistica (fecha programada y fecha de cierre).
+enum tipo_hito_logistica {
+  MANUAL
+  ENTREGA
+  ENVIO
+}
+
+model hito_logistica {
+  id           Int                 @id @default(autoincrement())
+  codigo       VarChar(40)         @unique
+  nombre       VarChar(120)
+  tipo         tipo_hito_logistica @default(MANUAL)
+  // Solo con tipo ENVIO: el numero del envio de la obra (1 check list, 2 y 3).
+  numero_envio Int?
+  orden        Int                 @default(0)
+  activo       Boolean             @default(true)
+  obras        obra_hito_logistica[]
+  @@map("hito_logistica")
+}
+
+model obra_hito_logistica {
+  id               Int            @id @default(autoincrement())
+  id_centro_costo  Int
+  id_hito          Int
+  fecha_programada DateString?
+  cerrado_en       DateString?
+  observaciones    VarChar(300)?
+  actualizado_por  VarChar(255)?
+  updated_at       DateTime       @default(now())
+  centroCosto      CentroCostos   @relation("HitoLogisticaCentroCosto", fields:[id_centro_costo], references:[id], onDelete: Cascade)
+  hito             hito_logistica @relation(fields:[id_hito], references:[id], onDelete: Cascade)
+  @@unique([id_centro_costo, id_hito])
+  @@map("obra_hito_logistica")
+}
+
+model obra_envio {
+  id               Int         @id @default(autoincrement())
+  id_centro_costo  Int
+  numero           Int
+  nombre           VarChar(120)
+  origen           origen_envio @default(EMPRESA)
+  id_plantilla     Int?
+  fecha_programada DateString
+  motivo_agregado  String?
+  preparado_por    VarChar(255)?
+  id_aprobador     Int?
+  aprobado_por     VarChar(255)?
+  aprobado_en      DateTime?
+  cerrado_por      VarChar(255)?
+  cerrado_en       DateTime?
+  motivo_cierre    String?
+  anulado_por      VarChar(255)?
+  anulado_en       DateTime?
+  motivo_anulacion String?
+  motivo_sobre_meta String?
+  created_at       DateTime    @default(now())
+  updated_at       DateTime    @default(now())
+  centroCosto      CentroCostos @relation("EnvioCentroCosto", fields:[id_centro_costo], references:[id], onDelete: Cascade)
+  plantilla        plantilla_fur? @relation(fields:[id_plantilla], references:[id], onDelete: SetNull)
+  aprobador        Anexos?     @relation("EnvioAprobador", fields:[id_aprobador], references:[id], onDelete: SetNull)
+  detalles         obra_envio_detalle[]
+  requerimientos   requerimiento[] @relation("EnvioRequerimientos")
+  documentos       almacen_documento[] @relation("EnvioDocumentos")
+  prestamos        almacen_prestamo[] @relation("EnvioPrestamos")
+  @@unique([id_centro_costo, numero])
+  @@map("obra_envio")
+}
+
+model obra_envio_detalle {
+  id               Int      @id @default(autoincrement())
+  id_envio         Int
+  id_producto      Int
+  id_grupo         Int?
+  cantidad         Decimal
+  // Lo que sale del stock del almacen; el resto se compra (RN-37).
+  cantidad_almacen Decimal  @default("0")
+  retorna          Boolean  @default(false)
+  id_proveedor     Int?
+  precio           Decimal?
+  // Producto que Operaciones agrego y que la plantilla no traia (RN-38).
+  agregado         Boolean  @default(false)
+  observaciones    String?
+  envio            obra_envio @relation(fields:[id_envio], references:[id], onDelete: Cascade)
+  producto         producto @relation("EnvioProducto", fields:[id_producto], references:[id], onDelete: Restrict)
+  grupo            grupo_envio? @relation(fields:[id_grupo], references:[id], onDelete: SetNull)
+  proveedor        Anexos?  @relation("EnvioProveedor", fields:[id_proveedor], references:[id], onDelete: SetNull)
+  salidas          almacen_documento_detalle[] @relation("EnvioDetalleSalidas")
+  @@unique([id_envio, id_producto])
+  @@map("obra_envio_detalle")
+}
+
+// Plan 20 (F6, RN-13 a RN-19): registro unico de comprobantes de sustento. El de una recepcion, un ingreso o una cuota de valorizacion es el
+// mismo registro. No se borra: se anula con motivo. El unico parcial (proveedor, tipo, serie, numero vigentes) esta en la migracion.
+enum tipo_comprobante {
+  FACTURA
+  BOLETA
+  RECIBO_HONORARIOS
+  NOTA_CREDITO
+  GUIA_REMISION
+  GUIA_TRANSPORTISTA
+}
+
+enum estado_comprobante {
+  VIGENTE
+  ANULADO
+}
+
+model comprobante {
+  id                   Int                 @id @default(autoincrement())
+  id_documento_origen  Int
+  id_almacen_documento Int?
+  id_valorizacion      Int?
+  // Sin FK: el proveedor de la orden, para no repetir el comprobante (RN-17).
+  id_proveedor         Int?
+  tipo                 tipo_comprobante
+  serie                VarChar(20)         @default("")
+  numero               VarChar(30)
+  fecha_emision        DateString
+  // Sale de la fecha de emision (RN-15).
+  anio                 Int
+  // Sin importe en las guias y en lo copiado de los campos anteriores; la nota de credito resta.
+  importe              Decimal?
+  estado               estado_comprobante  @default(VIGENTE)
+  observaciones        String?
+  motivo_anulacion     String?
+  anulado_por          VarChar(255)?
+  anulado_en           DateTime?
+  registrado_por       VarChar(255)
+  created_at           DateTime            @default(now())
+  orden                OrdenCompra         @relation(fields: [id_documento_origen], references: [id], onDelete: Cascade)
+  almacenDocumento     almacen_documento?  @relation(fields: [id_almacen_documento], references: [id], onDelete: SetNull)
+  valorizacion         valorizacion?       @relation(fields: [id_valorizacion], references: [id], onDelete: SetNull)
+  archivos             comprobante_archivo[]
+  @@index([id_documento_origen])
+  @@index([id_almacen_documento])
+  @@index([id_valorizacion])
+  @@index([fecha_emision])
+  @@map("comprobante")
+}
+
+// Archivos del comprobante (JPG, PNG o PDF de hasta 10 MB; hasta 5). La clave es `comprobantes/<id>/<archivo>`.
+model comprobante_archivo {
+  id              Int         @id @default(autoincrement())
+  id_comprobante  Int
+  archivo_url     VarChar(400)
+  nombre          VarChar(200)
+  bytes           Int
+  registrado_por  VarChar(255)?
+  created_at      DateTime    @default(now())
+  comprobante     comprobante @relation(fields: [id_comprobante], references: [id], onDelete: Cascade)
+  @@index([id_comprobante])
+  @@map("comprobante_archivo")
+}
+
+// Plan 20 (F6, RN-09 a RN-12): conformidad de una orden de servicio. No mueve stock. Una por orden.
+model conformidad_servicio {
+  id                  Int         @id @default(autoincrement())
+  numero              VarChar(20) @unique
+  id_documento_origen Int         @unique
+  fecha               DateString
+  dada_por            VarChar(255)
+  id_trabajador       Int?
+  observacion         String?
+  // En una OS de pago simple al 100 % la conformidad cierra su contrato (RN-11).
+  cerro_contrato      Boolean     @default(false)
+  created_at          DateTime    @default(now())
+  orden               OrdenCompra @relation(fields: [id_documento_origen], references: [id], onDelete: Cascade)
+  @@map("conformidad_servicio")
+}
+
+// Plan 20 (F7): documentos que cada cliente exige a sus obras (RN-59) y su control por obra.
+enum regla_plazo_documento {
+  DIAS_DESDE_INICIO
+  DIAS_DESPUES_ENTREGA
+  ANTES_ENTREGA
+  PRE_ENTREGA
+  MANUAL
+  SIN_PLAZO
+}
+
+enum estado_documento_obra {
+  PENDIENTE
+  ENVIADO
+  OBSERVADO
+  APROBADO
+  NO_APLICA
+}
+
+model documento_exigido {
+  id          Int                   @id @default(autoincrement())
+  id_cliente  Int
+  codigo      VarChar(40)
+  nombre      VarChar(120)
+  descripcion VarChar(200)?
+  regla       regla_plazo_documento @default(SIN_PLAZO)
+  dias        Int?
+  orden       Int                   @default(0)
+  activo      Boolean               @default(true)
+  cliente     Anexos                @relation("DocumentoExigidoCliente", fields:[id_cliente], references:[id], onDelete: Restrict)
+  controles   obra_documento_control[]
+  @@unique([id_cliente, codigo])
+  @@map("documento_exigido")
+}
+
+model obra_documento_control {
+  id                   Int                   @id @default(autoincrement())
+  id_centro_costo      Int
+  id_documento_exigido Int?
+  codigo               VarChar(40)
+  nombre               VarChar(120)
+  regla                regla_plazo_documento @default(SIN_PLAZO)
+  dias                 Int?
+  orden                Int                   @default(0)
+  estado               estado_documento_obra @default(PENDIENTE)
+  fecha_limite_manual  DateString?
+  motivo_no_aplica     VarChar(200)?
+  id_responsable       Int?
+  enlace               VarChar(500)?
+  fecha_estado         DateString?
+  actualizado_por      VarChar(255)?
+  updated_at           DateTime              @default(now())
+  centroCosto          CentroCostos          @relation("DocumentoControlCentroCosto", fields:[id_centro_costo], references:[id], onDelete: Cascade)
+  exigido              documento_exigido?    @relation(fields:[id_documento_exigido], references:[id], onDelete: SetNull)
+  responsable          Anexos?               @relation("DocumentoObraResponsable", fields:[id_responsable], references:[id], onDelete: SetNull)
+  eventos              obra_documento_evento[]
+  @@unique([id_centro_costo, codigo])
+  @@index([id_centro_costo])
+  @@map("obra_documento_control")
+}
+
+model obra_documento_evento {
+  id              Int                    @id @default(autoincrement())
+  id_control      Int
+  estado_anterior estado_documento_obra?
+  estado_nuevo    estado_documento_obra
+  comentario      VarChar(500)?
+  usuario         VarChar(255)
+  created_at      DateTime               @default(now())
+  control         obra_documento_control @relation(fields:[id_control], references:[id], onDelete: Cascade)
+  @@index([id_control])
+  @@map("obra_documento_evento")
 }

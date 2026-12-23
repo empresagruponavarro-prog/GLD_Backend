@@ -33,7 +33,7 @@ export interface LineaValorizada {
 const acotar = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
 
 /** De dónde sale el avance con que se valoriza una línea. */
-export type OrigenAvance = 'PAQUETE' | 'OBRA' | 'MANUAL';
+export type OrigenAvance = 'PAQUETE' | 'ACTIVIDAD' | 'OBRA' | 'MANUAL';
 
 export interface AvanceElegido {
   /** El avance que se usa; `null` = sin dato de ninguna parte. */
@@ -44,14 +44,15 @@ export interface AvanceElegido {
 }
 
 /**
- * Plan 15 (RN-14): manda el avance del **paquete** de la orden si tiene algo registrado al corte; si no, el de la **partida** de la obra.
- * Lo escrito a mano en la valorización se usa como hasta ahora: por encima de lo automático.
+ * Plan 15 (RN-14) y plan 20 (RN-29): manda lo escrito a mano en la valorización; luego el avance escrito en el **paquete** de la orden; luego
+ * el de las **actividades** de Operaciones de ese paquete; y por último el de la **partida** de la obra.
  */
-export function elegirAvance(e: { manual?: number; paquete: number | null; obra: number | null }): AvanceElegido {
-  const automatico = e.paquete ?? e.obra;
+export function elegirAvance(e: { manual?: number; paquete: number | null; actividad?: number | null; obra: number | null }): AvanceElegido {
+  const actividad = e.actividad ?? null;
+  const automatico = e.paquete ?? actividad ?? e.obra;
   if (e.manual !== undefined) return { avance: e.manual, automatico, origen: 'MANUAL' };
   if (automatico === null) return { avance: null, automatico, origen: null };
-  return { avance: automatico, automatico, origen: e.paquete !== null ? 'PAQUETE' : 'OBRA' };
+  return { avance: automatico, automatico, origen: e.paquete !== null ? 'PAQUETE' : actividad !== null ? 'ACTIVIDAD' : 'OBRA' };
 }
 
 /**

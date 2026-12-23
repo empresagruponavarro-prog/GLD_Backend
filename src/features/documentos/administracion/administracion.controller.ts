@@ -17,6 +17,8 @@ import {
 } from './administracion.dto.js';
 import { AdministracionHandler, type DocumentoDetalle } from './administracion.handler.js';
 import { Accion, LecturaCompartida, Modulo } from '../../../platform/auth/decorators/permisos.decorator.js';
+import { CurrentUser } from '../../../platform/auth/decorators/current-user.decorator.js';
+import type { AuthUser } from '../../../platform/auth/jwt/auth-user.js';
 
 @ApiTags('documentos / administracion')
 @Controller('administracion/documentos-origen')
@@ -77,8 +79,9 @@ export class AdministracionController {
   @ApiOperation({ summary: 'Registrar directamente un gasto financiero, pago de servicio u otro documento (sin lineas)' })
   @ApiCreatedResponse({ description: 'Documento creado' })
   @ApiBadRequestResponse({ description: 'Referencias invalidas o falta tipo de cambio' })
-  crearDirecto(@Body() dto: CreateDocumentoDirectoDto): Promise<DocumentoDetalle> {
-    return this.handler.crearDirecto(dto);
+  @ApiConflictResponse({ description: 'El beneficiario ya tiene un fondo de caja chica abierto' })
+  crearDirecto(@Body() dto: CreateDocumentoDirectoDto, @CurrentUser() user?: AuthUser): Promise<DocumentoDetalle> {
+    return this.handler.crearDirecto(dto, user);
   }
 
   @Patch(':id/deducciones')

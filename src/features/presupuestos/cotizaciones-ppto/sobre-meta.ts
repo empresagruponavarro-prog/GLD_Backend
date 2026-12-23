@@ -7,6 +7,19 @@
 
 const EPS = 0.005;
 
+const aCentimos = (n: number): number => Math.round((n + Number.EPSILON) * 100);
+
+/** Convierte el Meta del paquete (sin IGV) a Meta con IGV al céntimo, con la misma regla del resumen de paquetes. */
+export function metaConIgv(metaSinIgv: number, igvPct: number): number {
+  return Math.round((aCentimos(metaSinIgv) * (100 + igvPct)) / 100) / 100;
+}
+
+/** Total final de la oferta (con IGV si está afecta y no lo traía incluido) para compararla contra el Meta con IGV. */
+export function totalOfertaConIgv(totalCotizado: number, incluyeIgv: boolean, afectoIgv: boolean, igvPct: number): number {
+  if (!afectoIgv || incluyeIgv) return aCentimos(totalCotizado) / 100;
+  return metaConIgv(totalCotizado, igvPct);
+}
+
 /** Marcas que puede traer un comentario (la última es la de la regla anterior). */
 const MARCAS_PREVIAS = /^(\[(SOBRE EL META|SIN TIPO DE CAMBIO|SIN 3 COTIZACIONES)[^\]]*\]\s*)+/i;
 

@@ -37,6 +37,7 @@ import { PresupuestoMetaController } from './presupuesto-meta/presupuesto-meta.c
 import { PresupuestoMetaHandler } from './presupuesto-meta/presupuesto-meta.handler.js';
 import { AdjudicadoController } from './adjudicado/adjudicado.controller.js';
 import { AdjudicadoHandler } from './adjudicado/adjudicado.handler.js';
+import { OperacionesObraModule } from '../operaciones-obra/operaciones-obra.module.js';
 import { BandejaProcuraController } from './procura/bandeja.controller.js';
 import { PaquetesController } from './procura/paquetes.controller.js';
 import { PaquetesHandler } from './procura/paquetes.handler.js';
@@ -46,7 +47,7 @@ import { ReversionController } from './procura/reversion.controller.js';
 import { ReversionHandler } from './procura/reversion.handler.js';
 
 @Module({
-  imports: [PrismaModule, AlmacenModule],
+  imports: [PrismaModule, AlmacenModule, OperacionesObraModule],
   controllers: [
     PptoFasesController,
     PptoFasesCategoriasController,

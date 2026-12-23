@@ -506,14 +506,14 @@ describe('Procura: cotización por paquete, propuesta y confirmación (e2e)', ()
   });
 
   describe('oferta sobre el Meta (plan 14, RC-11)', () => {
-    it('con una sola cotización se acepta si lleva justificación; bajo el Meta no se pide nada', async () => {
-      const cara = (await cotizar(pqExtra, provA, '150').expect(201)).body.id; // Meta del paquete: 100
-      expect((await proponer(pqExtra, cara).expect(409)).body).toMatchObject({ codigo: 'MOTIVO_SOBRE_META', cotizaciones: 1, meta: '100.00' });
+    it('con una sola cotización se acepta si lleva justificación; bajo el Meta con IGV no se pide nada', async () => {
+      const cara = (await cotizar(pqExtra, provA, '150').expect(201)).body.id; // Meta del paquete: 100 sin IGV -> 118.00 con IGV
+      expect((await proponer(pqExtra, cara).expect(409)).body).toMatchObject({ codigo: 'MOTIVO_SOBRE_META', cotizaciones: 1, meta: '118.00' });
       await proponer(pqExtra, cara, { motivo: 'proveedor unico' }).expect(200);
       expect((await paquete(pqExtra)).propuesta.comentario).toBe('[SOBRE EL META · 1 COTIZACIÓN] PROVEEDOR UNICO');
       await api().delete(rutaPq(pqExtra, '/propuesta')).expect(200);
 
-      const barata = (await cotizar(pqExtra, provB, '90').expect(201)).body.id;
+      const barata = (await cotizar(pqExtra, provB, '110', { afecto_igv: false }).expect(201)).body.id; // 110 <= 118.00 Meta con IGV
       await proponer(pqExtra, barata).expect(200);
       expect((await paquete(pqExtra)).propuesta.comentario).toBeNull();
       await api().delete(rutaPq(pqExtra, '/propuesta')).expect(200);

@@ -1,4 +1,5 @@
 import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { borrarCarpeta, borrarDeCarpeta } from '../../../platform/archivos/archivos.js';
 import { DB, type Database } from '../../../prisma/prisma.module.js';
 import { AlmacenSql, B, I, IN, T, TN, sqlTag, type Tx } from '../../almacen/shared/almacen-sql.js';
 import { InventarioLedger } from '../../almacen/shared/inventario-ledger.js';
@@ -6,7 +7,9 @@ import { claveMoneda, tcVigente } from '../../tesoreria/shared/tipo-cambio.js';
 import { esSoles, redondear } from '../../tesoreria/shared/tributos.js';
 import { preciosOferta, totalesCotizacion } from '../shared/precios-oferta.js';
 import { bloquearRequerimiento } from '../shared/requerimiento-eventos.js';
+import { carpetaCotizacion, type TipoArchivoCotizacion } from './archivos-cotizacion.js';
 import {
+  ArchivoCotizacionDto,
   CotizacionLineaDto,
   CotizacionLineaResponseDto,
   CotizacionResponseDto,
@@ -74,6 +77,8 @@ interface LineaRow {
   plazo_entrega_dias: number | null;
   marca_modelo: string | null;
   observaciones: string | null;
+  especificaciones: string | null;
+  tipo_producto: string;
 }
 
 const f2 = (n: number) => redondear(n, 2).toFixed(2);
@@ -92,6 +97,12 @@ export class CotizacionHandler {
   async list(idRequerimiento: number): Promise<CotizacionResponseDto[]> {
     await this.existeRequerimiento(idRequerimiento);
     return this.cargar(idRequerimiento);
+  }
+
+  /** El número interno que tocaría a la próxima cotización: solo referencia, se asigna al guardar (plan 17, RN-01). */
+  async siguienteNumero(idRequerimiento: number): Promise<{ numero: string; referencial: boolean }> {
+    await this.existeRequerimiento(idRequerimiento);
+    return { numero: await this.ledger.proximoNumeroAnual('COT'), referencial: true };
   }
 
   async getById(idRequerimiento: number, id: number): Promise<CotizacionResponseDto> {
@@ -116,15 +127,16 @@ export class CotizacionHandler {
     if (!fur) throw new NotFoundException(`Requerimiento ${idRequerimiento} no encontrado`);
 
     const cotizaciones = await this.cargar(idRequerimiento);
-    const lineas = await q.rows<{ id: number; codigo: string; descripcion: string; unidad: string; cantidad: string }>({
+    const lineas = await q.rows<{ id: number; codigo: string; descripcion: string; unidad: string; cantidad: string; tipo_producto: string }>({
       id: I,
       codigo: T,
       descripcion: T,
       unidad: T,
       cantidad: T,
+      tipo_producto: T,
     })`
       SELECT d.id, p.codigo::text AS codigo, p.descripcion::text AS descripcion, COALESCE(u.simbolo, u.codigo)::text AS unidad,
-             d.cantidad::text AS cantidad
+             d.cantidad::text AS cantidad, p.tipo_producto::text AS tipo_producto
         FROM requerimiento_detalle d JOIN producto p ON p.id = d.id_producto JOIN unidad_medida u ON u.id = p.id_unidad_medida
        WHERE d.id_requerimiento = ${idRequerimiento}::int ORDER BY d.id`;
 
@@ -180,6 +192,7 @@ export class CotizacionHandler {
         descripcion: l.descripcion,
         unidad: l.unidad,
         cantidad: l.cantidad,
+        tipo_producto: l.tipo_producto,
         ofertas: cotizaciones.flatMap((c) =>
           c.lineas
             .filter((x) => x.id_requerimiento_detalle === l.id)
@@ -191,6 +204,11 @@ export class CotizacionHandler {
               precio_con_igv: x.precio_con_igv,
               subtotal_sin_igv: x.subtotal_sin_igv,
               plazo_entrega_dias: x.plazo_entrega_dias ?? c.plazo_entrega_dias,
+              marca_modelo: x.marca_modelo,
+              especificaciones: x.especificaciones,
+              fotos: x.fotos,
+              ficha: x.ficha,
+              sin_foto: l.tipo_producto === 'PRODUCTO' && x.cotiza && x.fotos.length === 0,
             })),
         ),
       })),
@@ -230,7 +248,7 @@ export class CotizacionHandler {
   }
 
   async update(idRequerimiento: number, id: number, dto: UpdateCotizacionDto): Promise<CotizacionResponseDto> {
-    await this.db.transaction(async (tx) => {
+    const sobrantes = await this.db.transaction(async (tx) => {
       const q = sqlTag(this.sql);
       await this.bloquearParaCotizar(tx, idRequerimiento);
       const [actual] = await q.rows<{ id: number; id_proveedor: number }>({ id: I, id_proveedor: I }, tx)`
@@ -264,11 +282,10 @@ export class CotizacionHandler {
           archivo_url = CASE WHEN ${dto.archivo_url !== undefined}::boolean THEN NULLIF(${dto.archivo_url ?? ''}::text, '') ELSE archivo_url END
          WHERE id = ${id}::int`;
 
-      if (dto.lineas) {
-        await q.run(tx)`DELETE FROM cotizacion_detalle WHERE id_cotizacion = ${id}::int`;
-        await this.insertarLineas(tx, id, dto.lineas);
-      }
+      return dto.lineas ? this.reemplazarLineas(tx, id, dto.lineas) : [];
     });
+    // Los archivos de las líneas que se quitaron se borran después de confirmar.
+    for (const url of sobrantes) await borrarDeCarpeta(carpetaCotizacion(id), url);
     return this.getById(idRequerimiento, id);
   }
 
@@ -279,6 +296,7 @@ export class CotizacionHandler {
       const n = await q.run(tx)`DELETE FROM cotizacion WHERE id = ${id}::int AND id_requerimiento = ${idRequerimiento}::int`;
       if (n === 0) throw new NotFoundException(`Cotizacion ${id} no encontrada en el requerimiento ${idRequerimiento}`);
     });
+    await borrarCarpeta(carpetaCotizacion(id));
     return { deleted: true, id };
   }
 
@@ -329,15 +347,48 @@ export class CotizacionHandler {
     if (lineas.every((l) => l.cotiza === false)) throw new BadRequestException('La cotizacion debe ofrecer al menos una linea');
   }
 
+  /**
+   * Las líneas que siguen se actualizan en su sitio, para no perder sus fotos ni su ficha; las que ya no vienen se borran.
+   * Devuelve los archivos que quedaron sin línea.
+   */
+  private async reemplazarLineas(tx: Tx, idCotizacion: number, lineas: CotizacionLineaDto[]): Promise<string[]> {
+    const q = sqlTag(this.sql);
+    const actuales = await q.rows<{ id: number; id_requerimiento_detalle: number }>({ id: I, id_requerimiento_detalle: I }, tx)`
+      SELECT id, id_requerimiento_detalle FROM cotizacion_detalle WHERE id_cotizacion = ${idCotizacion}::int`;
+    const vienen = new Map(lineas.map((l) => [l.id_requerimiento_detalle, l]));
+    const sobrantes: string[] = [];
+    for (const a of actuales) {
+      const l = vienen.get(a.id_requerimiento_detalle);
+      if (!l) {
+        const archivos = await q.rows<{ url: string }>({ url: T }, tx)`
+          SELECT archivo_url::text AS url FROM cotizacion_detalle_archivo WHERE id_cotizacion_detalle = ${a.id}::int`;
+        sobrantes.push(...archivos.map((x) => x.url));
+        await q.run(tx)`DELETE FROM cotizacion_detalle WHERE id = ${a.id}::int`;
+        continue;
+      }
+      vienen.delete(a.id_requerimiento_detalle);
+      await q.run(tx)`
+        UPDATE cotizacion_detalle SET
+          cotiza = ${l.cotiza ?? true}::boolean, cantidad = ${l.cantidad}::numeric, precio_unitario = ${l.precio_unitario}::numeric,
+          plazo_entrega_dias = CASE WHEN ${l.plazo_entrega_dias !== undefined}::boolean THEN ${l.plazo_entrega_dias ?? 0}::int END,
+          marca_modelo = NULLIF(${l.marca_modelo ?? ''}::text, ''), observaciones = NULLIF(${l.observaciones ?? ''}::text, ''),
+          especificaciones = NULLIF(${l.especificaciones ?? ''}::text, '')
+         WHERE id = ${a.id}::int`;
+    }
+    await this.insertarLineas(tx, idCotizacion, [...vienen.values()]);
+    return sobrantes;
+  }
+
   private async insertarLineas(tx: Tx, idCotizacion: number, lineas: CotizacionLineaDto[]): Promise<void> {
     const q = sqlTag(this.sql);
     for (const l of lineas) {
       await q.run(tx)`
         INSERT INTO cotizacion_detalle (id_cotizacion, id_requerimiento_detalle, cotiza, cantidad, precio_unitario,
-                                        plazo_entrega_dias, marca_modelo, observaciones)
+                                        plazo_entrega_dias, marca_modelo, observaciones, especificaciones)
         VALUES (${idCotizacion}::int, ${l.id_requerimiento_detalle}::int, ${l.cotiza ?? true}::boolean, ${l.cantidad}::numeric,
                 ${l.precio_unitario}::numeric, CASE WHEN ${l.plazo_entrega_dias !== undefined}::boolean THEN ${l.plazo_entrega_dias ?? 0}::int END,
-                NULLIF(${l.marca_modelo ?? ''}::text, ''), NULLIF(${l.observaciones ?? ''}::text, ''))`;
+                NULLIF(${l.marca_modelo ?? ''}::text, ''), NULLIF(${l.observaciones ?? ''}::text, ''),
+                NULLIF(${l.especificaciones ?? ''}::text, ''))`;
     }
   }
 
@@ -368,16 +419,36 @@ export class CotizacionHandler {
       plazo_entrega_dias: IN,
       marca_modelo: TN,
       observaciones: TN,
+      especificaciones: TN,
+      tipo_producto: T,
     })`
       SELECT x.id, x.id_cotizacion, x.id_requerimiento_detalle, p.codigo::text AS codigo, p.descripcion::text AS descripcion,
              COALESCE(u.simbolo, u.codigo)::text AS unidad, x.cotiza, x.cantidad::text AS cantidad,
-             x.precio_unitario::text AS precio_unitario, x.plazo_entrega_dias, x.marca_modelo::text AS marca_modelo, x.observaciones
+             x.precio_unitario::text AS precio_unitario, x.plazo_entrega_dias, x.marca_modelo::text AS marca_modelo, x.observaciones,
+             x.especificaciones, p.tipo_producto::text AS tipo_producto
         FROM cotizacion_detalle x
         JOIN cotizacion c ON c.id = x.id_cotizacion
         JOIN requerimiento_detalle d ON d.id = x.id_requerimiento_detalle
         JOIN producto p ON p.id = d.id_producto
         JOIN unidad_medida u ON u.id = p.id_unidad_medida
        WHERE c.id_requerimiento = ${idRequerimiento}::int ORDER BY x.id_cotizacion, x.id_requerimiento_detalle`;
+
+    const archivos = await q.rows<{ id: number; id_cotizacion_detalle: number; tipo: TipoArchivoCotizacion; nombre: string; bytes: number }>({
+      id: I,
+      id_cotizacion_detalle: I,
+      tipo: T,
+      nombre: T,
+      bytes: I,
+    })`
+      SELECT a.id, a.id_cotizacion_detalle, a.tipo::text AS tipo, a.nombre::text AS nombre, a.bytes
+        FROM cotizacion_detalle_archivo a
+        JOIN cotizacion_detalle x ON x.id = a.id_cotizacion_detalle
+        JOIN cotizacion c ON c.id = x.id_cotizacion
+       WHERE c.id_requerimiento = ${idRequerimiento}::int ORDER BY a.id`;
+    const archivosDe = new Map<number, ArchivoCotizacionDto[]>();
+    for (const { id_cotizacion_detalle, ...a } of archivos) {
+      archivosDe.set(id_cotizacion_detalle, [...(archivosDe.get(id_cotizacion_detalle) ?? []), a]);
+    }
 
     const [ganadora] = await q.rows<{ id: number | null }>({ id: IN })`
       SELECT id_cotizacion_ganadora AS id FROM requerimiento WHERE id = ${idRequerimiento}::int`;
@@ -406,6 +477,10 @@ export class CotizacionHandler {
           plazo_entrega_dias: l.plazo_entrega_dias,
           marca_modelo: l.marca_modelo,
           observaciones: l.observaciones,
+          especificaciones: l.especificaciones,
+          tipo_producto: l.tipo_producto,
+          fotos: (archivosDe.get(l.id) ?? []).filter((a) => a.tipo === 'FOTO'),
+          ficha: (archivosDe.get(l.id) ?? []).find((a) => a.tipo === 'FICHA') ?? null,
         };
       });
       return {

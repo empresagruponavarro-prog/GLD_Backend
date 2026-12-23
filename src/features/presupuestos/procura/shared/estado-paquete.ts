@@ -5,7 +5,7 @@ import type { Modalidad } from './paquetes.js';
  * Estado de un paquete y reglas de propuesta y confirmación (plan 13, §9.3 y RN-14 a RN-16). Puro: el estado no se guarda.
  */
 
-export const ESTADOS_PAQUETE = ['NO_COTIZA', 'SIN_COTIZAR', 'COTIZANDO', 'DESACTUALIZADO', 'POR_CONFIRMAR', 'PARCIAL', 'ADJUDICADO'] as const;
+export const ESTADOS_PAQUETE = ['NO_COTIZA', 'EN_ENVIOS', 'SIN_COTIZAR', 'COTIZANDO', 'DESACTUALIZADO', 'POR_CONFIRMAR', 'PARCIAL', 'ADJUDICADO'] as const;
 
 export type EstadoPaquete = (typeof ESTADOS_PAQUETE)[number];
 
@@ -20,17 +20,39 @@ export interface CotizacionEstado {
   desactualizada: boolean;
 }
 
+/** Envíos de la empresa de la obra (plan 20, RN-43): los anulados y los del cliente no cuentan. */
+export interface ProgresoEnvios {
+  total: number;
+  /** Despachados o cerrados. */
+  atendidos: number;
+}
+
 export interface PaqueteEstado {
   modalidad: Modalidad;
   items: readonly ItemEstado[];
   cotizaciones: readonly CotizacionEstado[];
   idPropuesta: number | null;
+  /** Plan 18 (RN-16): tiene una orden interna propuesta y pendiente del jefe de procura. */
+  ordenInternaPendiente?: boolean;
+  /** Solo con modalidad `ENVIOS`. */
+  envios?: ProgresoEnvios;
 }
 
 const conCantidad = <T extends ItemEstado>(items: readonly T[]): T[] => items.filter((i) => i.cantidad > 0);
 
-/** Precedencia: no cotiza > adjudicado > desactualizado > por confirmar > parcial > cotizando > sin cotizar. */
+/** Precedencia: en envíos > no cotiza > adjudicado > desactualizado > por confirmar > parcial > cotizando > sin cotizar. */
 export function estadoPaquete(p: PaqueteEstado): EstadoPaquete {
+  if (p.modalidad === 'PERSONAL_PROPIO') {
+    // Plan 18: el personal propio se «adjudica» con una orden interna, que el jefe de procura confirma.
+    const propios = conCantidad(p.items);
+    if (propios.length > 0 && propios.every((i) => i.cubierto)) return 'ADJUDICADO';
+    return p.ordenInternaPendiente ? 'POR_CONFIRMAR' : 'NO_COTIZA';
+  }
+  if (p.modalidad === 'ENVIOS') {
+    // Plan 20 (RN-43): no se cotiza; pasa a Adjudicado cuando todos los envíos de la empresa están despachados o cerrados.
+    const e = p.envios ?? { total: 0, atendidos: 0 };
+    return e.total > 0 && e.atendidos >= e.total ? 'ADJUDICADO' : 'EN_ENVIOS';
+  }
   if (p.modalidad !== 'COTIZA') return 'NO_COTIZA';
   const items = conCantidad(p.items);
   const cubiertos = items.filter((i) => i.cubierto).length;
@@ -56,6 +78,8 @@ export interface PaqueteParaDecidir {
   modalidad: Modalidad;
   items: readonly ItemEstado[];
   idPropuesta: number | null;
+  /** Monto de la orden interna propuesta (plan 18); `null` si no hay. */
+  ordenInternaMonto?: number | null;
 }
 
 /** La cotización elegida; `undefined` si no es de este paquete. */
@@ -90,6 +114,7 @@ export function validarPropuesta(p: PaqueteParaDecidir, cotizacion: Elegida): vo
 
 function exigirPropuesta(p: PaqueteParaDecidir): number {
   if (p.idPropuesta !== null) return p.idPropuesta;
+  if (p.ordenInternaMonto !== null && p.ordenInternaMonto !== undefined) return 0;
   throw new ConflictException({ codigo: 'SIN_PROPUESTA', message: `El paquete «${p.nombre}» no tiene una propuesta pendiente` });
 }
 
@@ -115,4 +140,29 @@ export function validarObservacion(p: PaqueteParaDecidir, motivo: string | null 
   const texto = (motivo ?? '').trim();
   if (!texto) throw new ConflictException({ codigo: 'MOTIVO_REQUERIDO', message: 'Observar una propuesta exige el motivo' });
   return texto;
+}
+
+/** Plan 18 (RN-16): procura propone la orden interna de un paquete de personal propio. */
+export function validarOrdenInterna(p: PaqueteParaDecidir): void {
+  exigirPresupuestoAprobado(p.estadoPpto);
+  if (p.modalidad !== 'PERSONAL_PROPIO') {
+    throw new ConflictException({ codigo: 'PAQUETE_NO_ES_PERSONAL_PROPIO', message: `El paquete «${p.nombre}» no es de personal propio (${p.modalidad})` });
+  }
+  const items = conCantidad(p.items);
+  if (items.length === 0) throw new ConflictException({ codigo: 'PAQUETE_VACIO', message: `El paquete «${p.nombre}» no tiene ítems con cantidad` });
+  if (items.every((i) => i.cubierto)) {
+    throw new ConflictException({
+      codigo: 'PAQUETE_ADJUDICADO',
+      message: `El paquete «${p.nombre}» ya tiene su orden interna: anúlela antes de emitir otra`,
+    });
+  }
+}
+
+/** El jefe de procura confirma la orden interna propuesta; devuelve su monto. */
+export function validarConfirmacionInterna(p: PaqueteParaDecidir): number {
+  validarOrdenInterna(p);
+  if (p.ordenInternaMonto === null || p.ordenInternaMonto === undefined) {
+    throw new ConflictException({ codigo: 'SIN_PROPUESTA', message: `El paquete «${p.nombre}» no tiene una orden interna propuesta` });
+  }
+  return p.ordenInternaMonto;
 }

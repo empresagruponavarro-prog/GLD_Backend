@@ -1,3 +1,4 @@
+import { ConflictException } from '@nestjs/common';
 import { AlmacenSql, B, I, IN, T, TN, sqlTag, type Tx } from '../../almacen/shared/almacen-sql.js';
 
 /** Filtros de la consulta de documentos de origen; `undefined` = sin filtrar. */
@@ -26,14 +27,21 @@ export interface FiltrosDocumentos {
   sin_centro_costo?: boolean;
   /** Solo documentos con saldo por programar (proveedor o detraccion). */
   con_saldo_por_programar?: boolean;
+  /** Plan 18 (RN-16): deja fuera las órdenes internas (no se deben, no se programan ni se pagan). */
+  sin_internas?: boolean;
 }
 
 export interface DocumentoConsultado {
   id: number;
+  /** Plan 18 (RN-16): orden interna del taller propio; cuenta como costo de la obra, pero no se programa ni se paga. */
+  interna: boolean;
   numero_documento: string | null;
   numero_oc: string | null;
   clase_documento: string | null;
   estado: string;
+  /** Plan 19: empresa que debe pagarlo (los CCH de caja chica); `null` en los demás. */
+  id_empresa: number | null;
+  empresa: string | null;
   id_anexo: number | null;
   proveedor: string | null;
   ruc: string | null;
@@ -48,6 +56,10 @@ export interface DocumentoConsultado {
   id_ppto_paquete: number | null;
   paquete_codigo: string | null;
   paquete_nombre: string | null;
+  /** Plan 20 (RN-03): el paquete es de pago simple o es la OS adicional de horas extra: se programa y paga cualquier día. */
+  pago_simple: boolean;
+  /** Plan 20 (RN-19): la orden no tiene factura, boleta ni recibo por honorarios vigente. Es un aviso: no bloquea programar ni pagar. */
+  sin_comprobante: boolean;
   /** Presupuesto del paquete: dos versiones repiten el código. */
   paquete_presupuesto: string | null;
   fecha_emision: string | null;
@@ -96,10 +108,13 @@ export interface DocumentoConsultado {
 
 const SPEC = {
   id: I,
+  interna: B,
   numero_documento: TN,
   numero_oc: TN,
   clase_documento: TN,
   estado: T,
+  id_empresa: IN,
+  empresa: TN,
   id_anexo: IN,
   proveedor: TN,
   ruc: TN,
@@ -114,6 +129,8 @@ const SPEC = {
   id_ppto_paquete: IN,
   paquete_codigo: TN,
   paquete_nombre: TN,
+  pago_simple: B,
+  sin_comprobante: B,
   paquete_presupuesto: TN,
   fecha_emision: TN,
   forma_pago: TN,
@@ -189,11 +206,12 @@ export async function consultarDocumentos(
   const paquete = f.id_ppto_paquete ?? 0;
   const sinPaquete = f.sin_paquete ?? false;
   const sinCc = f.sin_centro_costo ?? false;
+  const sinInternas = f.sin_internas ?? false;
 
   return q.rows<DocumentoConsultado>(SPEC, tx)`
-    SELECT d.id, d.numero_documento, d.numero_oc, d.clase_documento, d.estado, d.id_anexo, d.proveedor, d.ruc,
+    SELECT d.id, d.interna, d.numero_documento, d.numero_oc, d.clase_documento, d.estado, d.id_empresa, d.empresa, d.id_anexo, d.proveedor, d.ruc,
            d.id_centro_costo, d.centro_costo, d.id_centro_costos_principal, d.centro_costo_principal, d.id_area, d.area_nombre,
-           d.id_requerimiento, d.numero_requerimiento, d.id_ppto_paquete, d.paquete_codigo, d.paquete_nombre, d.paquete_presupuesto, d.fecha_emision, d.forma_pago, d.moneda_id, d.moneda_simbolo, d.afecto_igv,
+           d.id_requerimiento, d.numero_requerimiento, d.id_ppto_paquete, d.paquete_codigo, d.paquete_nombre, d.pago_simple, d.sin_comprobante, d.paquete_presupuesto, d.fecha_emision, d.forma_pago, d.moneda_id, d.moneda_simbolo, d.afecto_igv,
            d.monto, d.igv, d.total, d.renta_4ta, d.dscto_compras, d.dscto_intervencion, d.dscto_otros,
            d.detraccion_porcentaje, d.detraccion_monto, d.retencion_porcentaje, d.retencion_monto, d.retencion_manual, d.comentarios,
            d.dias_credito, d.fecha_vencimiento_manual, d.ultima_recepcion, d.vencimiento, d.pendiente_recepcion,
@@ -230,13 +248,16 @@ export async function consultarDocumentos(
                         ELSE (x.fecha_emision::date + x.dias_efectivos)::text END AS vencimiento,
                    (x.clase_documento = 'ORDEN_COMPRA' AND x.fecha_vencimiento_manual IS NULL AND x.ultima_recepcion IS NULL) AS pendiente_recepcion
               FROM (
-                SELECT o.id, o.numero_documento::text AS numero_documento, o.numero_oc::text AS numero_oc,
-                       o.clase_documento::text AS clase_documento, o.estado::text AS estado, o.id_anexo,
+                SELECT o.id, COALESCE(o.interna, false) AS interna, o.numero_documento::text AS numero_documento, o.numero_oc::text AS numero_oc,
+                       o.clase_documento::text AS clase_documento, o.estado::text AS estado, o.id_empresa, emp.razon_social::text AS empresa, o.id_anexo,
                        COALESCE(a."NombreComercial", a."Anexo")::text AS proveedor, a."NumeroDocIde"::text AS ruc,
                        o.id_centro_costo, cc.centro_costo::text AS centro_costo, cc.id_centro_costos_principal,
                        ccp.descripcion::text AS centro_costo_principal, o.id_area, ar.nombre::text AS area_nombre,
                        o.id_requerimiento, r.numero::text AS numero_requerimiento, o.fecha_emision::date::text AS fecha_emision,
                        o.id_ppto_paquete, pq.codigo::text AS paquete_codigo, pq.nombre::text AS paquete_nombre,
+                       (COALESCE(pq.pago_simple, false) OR o.id_orden_base IS NOT NULL) AS pago_simple,
+                       NOT EXISTS (SELECT 1 FROM comprobante cp WHERE cp.id_documento_origen = o.id AND cp.estado::text = 'VIGENTE'
+                                      AND cp.tipo::text IN ('FACTURA', 'BOLETA', 'RECIBO_HONORARIOS')) AS sin_comprobante,
                        pqp."IdPresupuesto"::text AS paquete_presupuesto,
                        o.forma_pago::text AS forma_pago, o.moneda_id::text AS moneda_id, o.moneda_simbolo::text AS moneda_simbolo,
                        o.afecto_igv, COALESCE(o.monto, 0)::text AS monto, COALESCE(o.igv, 0)::text AS igv,
@@ -269,6 +290,7 @@ export async function consultarDocumentos(
                        COALESCE(val.deductivos, 0) AS deductivos_n, COALESCE(val.garantia, 0) AS garantia_n, COALESCE(val.reajuste, 0) AS reajuste_n
                   FROM "documentosOrigen" o
                   LEFT JOIN anexos a ON a.id = o.id_anexo
+                  LEFT JOIN empresas emp ON emp.id_empresa = o.id_empresa
                   LEFT JOIN "CentroCostos" cc ON cc.id = o.id_centro_costo
                   LEFT JOIN centro_costos_principal ccp ON ccp.id = cc.id_centro_costos_principal
                   LEFT JOIN area ar ON ar.id = o.id_area
@@ -300,11 +322,22 @@ export async function consultarDocumentos(
        AND (${paquete}::int = 0 OR d.id_ppto_paquete = ${paquete}::int)
        AND (${sinPaquete}::boolean = false OR d.id_ppto_paquete IS NULL)
        AND (${sinCc}::boolean = false OR d.id_centro_costo IS NULL)
+       AND (${sinInternas}::boolean = false OR NOT d.interna)
        AND (${soloSaldo}::boolean = false OR (d.estado = 'REGISTRADO'
             AND (d.estado_contrato = 'BORRADOR' OR d.exigible - d.pagado_proveedor - d.programado_proveedor > 0.005
                  OR d.exigible_det - d.pagado_detraccion - d.programado_detraccion > 0.005)))
      ORDER BY d.id DESC
      LIMIT ${limit}::int OFFSET ${offset}::int`;
+}
+
+/** Plan 18 (RN-16): una orden interna no se programa ni se paga. */
+export function exigirNoInterna(doc: Pick<DocumentoConsultado, 'interna' | 'numero_documento' | 'id'>, accion: string): void {
+  if (doc.interna) {
+    throw new ConflictException({
+      codigo: 'ORDEN_INTERNA',
+      message: `No se puede ${accion}: ${doc.numero_documento ?? doc.id} es una orden interna (costo de la obra, no se paga)`,
+    });
+  }
 }
 
 /** Bloquea el documento (`FOR UPDATE`) y devuelve su estado de pago visto desde la propia transaccion. */

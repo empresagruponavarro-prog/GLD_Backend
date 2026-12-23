@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
 import type { AuthUser } from '../../../platform/auth/jwt/auth-user.js';
 import { exigirTrabajadorVinculado, trabajadorDelUsuario } from '../../../platform/auth/usuarios/trabajador-del-usuario.js';
 import { AlmacenSql, B, I, IN, T, TN, sqlTag, type Tx } from '../../almacen/shared/almacen-sql.js';
@@ -11,6 +11,7 @@ import { registrarEvento } from '../../requerimientos/shared/requerimiento-event
 import { preciosOferta } from '../../requerimientos/shared/precios-oferta.js';
 import { redondear } from '../../tesoreria/shared/tributos.js';
 import type { PresupuestoBloqueado } from '../cotizaciones-ppto/contexto-ppto.js';
+import { prorratearTotal } from '../cotizaciones-ppto/prorrateo.js';
 import { coberturaPorOrigen, resolverCobertura } from './cobertura-origen.js';
 import {
   agruparDeseados,
@@ -88,6 +89,7 @@ interface FilaDeseada {
   garantia_porcentaje: string | null;
   numero_valorizaciones: number | null;
   meses_garantia: number | null;
+  tarifa_hora: string | null;
   medio_pago: string | null;
   plazo_entrega_dias: number | null;
   validez_dias: number | null;
@@ -129,6 +131,7 @@ const DESEADA_SPEC = {
   garantia_porcentaje: TN,
   numero_valorizaciones: IN,
   meses_garantia: IN,
+  tarifa_hora: TN,
   medio_pago: TN,
   plazo_entrega_dias: IN,
   validez_dias: IN,
@@ -249,7 +252,8 @@ export class ConciliarCompromisosService {
              q.incluye_igv, q.afecto_igv, q.forma_pago::text AS forma_pago, q.dias_credito,
              q.adelanto_porcentaje::text AS adelanto_porcentaje, q.medio_pago::text AS medio_pago, q.plazo_entrega_dias, q.validez_dias,
              q.garantia::text AS garantia, q.condiciones, q.archivo_url::text AS archivo_url,
-             q.garantia_porcentaje::text AS garantia_porcentaje, q.numero_valorizaciones, q.meses_garantia
+             q.garantia_porcentaje::text AS garantia_porcentaje, q.numero_valorizaciones, q.meses_garantia,
+             q.tarifa_hora::text AS tarifa_hora
         FROM "ppto_DetalleItems" i
         JOIN "ppto_DetalleFasesCate" c ON c.id = i.id_detalle_categoria
         JOIN "ppto_DetalleFases" f ON f."IdPresupuestoDetalle" = c."IdPresupuestoDetalle"
@@ -447,6 +451,72 @@ export class ConciliarCompromisosService {
     return furs.length;
   }
 
+  /**
+   * Plan 18 (RN-16): emite la **orden interna** de un paquete de personal propio: un FUR de adjudicación y una OS `interna = true` a nombre de
+   * la empresa del centro de costos (su anexo, buscado por RUC), por `monto` sin IGV repartido entre los ítems del paquete según su Meta
+   * (`prorratearTotal`). La orden no se programa ni se paga y no abre contrato de valorización. Corre en la transacción de la confirmación.
+   */
+  async emitirOrdenInterna(tx: Tx, ppto: PresupuestoBloqueado, user: AuthUser | undefined, idPaquete: number, monto: number): Promise<CompromisoGenerado> {
+    if (ppto.id_centro_costo === null) throw new BadRequestException('El presupuesto debe estar vinculado a un centro de costo para emitir una orden interna');
+    const q = sqlTag(this.sql);
+    const [empresa] = await q.rows<{ ruc: string | null }>({ ruc: TN }, tx)`
+      SELECT btrim(e.ruc)::text AS ruc FROM "CentroCostos" cc JOIN empresas e ON e.id_empresa = cc.id_empresa WHERE cc.id = ${ppto.id_centro_costo}::int`;
+    if (!empresa?.ruc) {
+      throw new ConflictException({ codigo: 'CC_SIN_EMPRESA', message: 'El centro de costos no tiene empresa (o su empresa no tiene RUC): complete la ficha antes de emitir la orden interna' });
+    }
+    const [anexo] = await q.rows<{ id: number; nombre: string }>({ id: I, nombre: T }, tx)`
+      SELECT a.id, COALESCE(a."NombreComercial", a."Anexo")::text AS nombre FROM anexos a WHERE btrim(a."NumeroDocIde") = ${empresa.ruc}::text ORDER BY a.id LIMIT 1`;
+    if (!anexo) {
+      throw new ConflictException({ codigo: 'EMPRESA_SIN_ANEXO', message: `Registre a la empresa (RUC ${empresa.ruc}) como anexo para emitir la orden interna` });
+    }
+
+    // Ítems del paquete con cantidad que ninguna orden vigente cubre ya (una línea de adjudicación liberada no cuenta).
+    const filas = await q.rows<{
+      id_item: number; id_detalle_fase: number; id_fase_maestra: number | null; fase: string; id_subfase: number; id_producto: number;
+      codigo: string; id_categoria: number; cantidad: string; costo_unitario: string; paquete: string;
+    }>(
+      { id_item: I, id_detalle_fase: I, id_fase_maestra: IN, fase: T, id_subfase: I, id_producto: I, codigo: T, id_categoria: I, cantidad: T, costo_unitario: T, paquete: T },
+      tx,
+    )`
+      SELECT i.id AS id_item, f.id AS id_detalle_fase, m.id AS id_fase_maestra, COALESCE(m."FaseProyecto", f."IdpptoFase", 'Fase #' || f.id::text)::text AS fase,
+             c.id AS id_subfase, i.id_producto, p.codigo::text AS codigo, COALESCE(pq.id_categoria, p.id_categoria) AS id_categoria,
+             i."Cantidad"::text AS cantidad, COALESCE(i."CostoUnitarioMeta", i."CostoUnitario", 0)::text AS costo_unitario, pq.nombre::text AS paquete
+        FROM "ppto_DetalleItems" i
+        JOIN "ppto_DetalleFasesCate" c ON c.id = i.id_detalle_categoria
+        JOIN "ppto_DetalleFases" f ON f."IdPresupuestoDetalle" = c."IdPresupuestoDetalle"
+        LEFT JOIN "ppto_Fases" m ON m."IdpptoFase" = f."IdpptoFase"
+        JOIN producto p ON p.id = i.id_producto
+        JOIN ppto_paquete pq ON pq.id = i.id_paquete
+       WHERE i."IdPresupuesto" = ${ppto.codigo}::text AND f."IdPresupuesto" = ${ppto.codigo}::text AND i.id_paquete = ${idPaquete}::int AND i."Cantidad" > 0
+         AND NOT EXISTS (
+               SELECT 1 FROM requerimiento_detalle rd JOIN requerimiento r ON r.id = rd.id_requerimiento
+                WHERE rd.id_ppto_item = i.id AND r.estado::text NOT IN ('ANULADO', 'RECHAZADO')
+                  AND NOT (r.origen::text = 'PPTO_ADJUDICACION' AND COALESCE(rd.cantidad_aprobada, rd.cantidad) = 0))
+       ORDER BY f.id, c.id, i."Orden", i.id`;
+    if (filas.length === 0) throw new ConflictException({ codigo: 'PAQUETE_VACIO', message: 'El paquete no tiene ítems por emitir' });
+
+    const reparto = prorratearTotal(monto, filas.map((f) => ({ id: f.id_item, cantidad: Number(f.cantidad), costoTotal: Number(f.cantidad) * Number(f.costo_unitario) })));
+    const precioDe = new Map(reparto.map((l) => [l.id_ppto_item, l.precio_unitario]));
+    const hoy = hoyLima();
+    const cabecera: CabeceraCotizacion = {
+      idCotizacion: 0, proveedor: anexo.nombre, idProveedor: anexo.id, fecha: hoy, referencia: 'ORDEN INTERNA', monedaId: 'PEN', monedaSimbolo: 'S/',
+      incluyeIgv: false, afectoIgv: false, formaPago: 'CONTADO', diasCredito: 0, adelantoPorcentaje: null, garantiaPorcentaje: null,
+      numeroValorizaciones: null, mesesGarantia: null, medioPago: null, plazoEntregaDias: null, validezDias: null, garantia: null, condiciones: null, archivoUrl: null,
+    };
+    const items: ItemDeseado[] = filas.map((f) => ({
+      idItem: f.id_item, idPaquete, idDetalleFase: f.id_detalle_fase, idFaseMaestra: f.id_fase_maestra, idProveedor: anexo.id, idCotizacion: 0,
+      idSubfase: f.id_subfase, idProducto: f.id_producto, tipoProducto: 'SERVICIO', cantidad: f.cantidad, precioMeta: f.costo_unitario,
+      precioCotizado: precioDe.get(f.id_item) ?? '0', incluyeIgv: false, plazoEntregaDias: null, marcaModelo: null, observaciones: null,
+    }));
+    const [grupo] = agruparDeseados(items, () => cabecera);
+    const ctx: Ctx = {
+      tx, ppto, estadoDoc: 'REGISTRADO', hoy, interna: true,
+      infoFila: new Map(filas.map((f) => [f.id_item, { fase: f.fase, paquete: f.paquete, codigo: f.codigo, id_categoria: f.id_categoria }])),
+      trabajador: async () => (user ? await trabajadorDelUsuario(tx.orm.public, user.id, user.usuario) : exigirTrabajadorVinculado(null, '(sin sesión)')),
+    };
+    return this.crearFur(ctx, grupo);
+  }
+
   /** La fase que se informa de un grupo: la suya si es una sola. */
   private faseDelGrupo(ctx: Ctx, g: GrupoDeseado<CabeceraCotizacion>): string {
     const fases = new Set(g.items.map((i) => ctx.infoFila.get(i.idItem)!.fase));
@@ -491,7 +561,7 @@ export class ConciliarCompromisosService {
     const [cot] = await q.rows<{ id: number }>({ id: I }, tx)`
       INSERT INTO cotizacion (numero, id_requerimiento, id_proveedor, fecha, referencia, moneda_id, moneda_simbolo, incluye_igv, afecto_igv,
                               forma_pago, dias_credito, adelanto_porcentaje, medio_pago, plazo_entrega_dias, validez_dias, garantia,
-                              condiciones, archivo_url, garantia_porcentaje, numero_valorizaciones, meses_garantia)
+                              condiciones, archivo_url, garantia_porcentaje, numero_valorizaciones, meses_garantia, tarifa_hora)
       VALUES (${numero}::text, ${idFur}::int, ${c.idProveedor}::int, ${c.fecha}::date, NULLIF(${c.referencia ?? ''}::text, ''),
               ${c.monedaId}::text, NULLIF(${c.monedaSimbolo ?? ''}::text, ''), ${c.incluyeIgv}::boolean, ${c.afectoIgv}::boolean,
               ${c.formaPago}::text, ${c.diasCredito}::int,
@@ -501,7 +571,8 @@ export class ConciliarCompromisosService {
               NULLIF(${c.condiciones ?? ''}::text, ''), NULLIF(${c.archivoUrl ?? ''}::text, ''),
               CASE WHEN ${c.garantiaPorcentaje !== null}::boolean THEN ${c.garantiaPorcentaje ?? '0'}::numeric END,
               CASE WHEN ${c.numeroValorizaciones !== null}::boolean THEN ${c.numeroValorizaciones ?? 1}::int END,
-              CASE WHEN ${c.mesesGarantia !== null}::boolean THEN ${c.mesesGarantia ?? 0}::int END)
+              CASE WHEN ${c.mesesGarantia !== null}::boolean THEN ${c.mesesGarantia ?? 0}::int END,
+              CASE WHEN ${(c.tarifaHora ?? null) !== null}::boolean THEN ${c.tarifaHora ?? '0'}::numeric END)
       RETURNING id`;
     return cot.id;
   }
@@ -590,7 +661,8 @@ export class ConciliarCompromisosService {
              archivo_url = NULLIF(${cab.archivoUrl ?? ''}::text, ''),
              garantia_porcentaje = CASE WHEN ${cab.garantiaPorcentaje !== null}::boolean THEN ${cab.garantiaPorcentaje ?? '0'}::numeric END,
              numero_valorizaciones = CASE WHEN ${cab.numeroValorizaciones !== null}::boolean THEN ${cab.numeroValorizaciones ?? 1}::int END,
-             meses_garantia = CASE WHEN ${cab.mesesGarantia !== null}::boolean THEN ${cab.mesesGarantia ?? 0}::int END
+             meses_garantia = CASE WHEN ${cab.mesesGarantia !== null}::boolean THEN ${cab.mesesGarantia ?? 0}::int END,
+             tarifa_hora = CASE WHEN ${(cab.tarifaHora ?? null) !== null}::boolean THEN ${cab.tarifaHora ?? '0'}::numeric END
        WHERE id = ${idCopia}::int`;
     const lineaPorItem = await this.insertarLineas(tx, fur.id, idCopia, g.items);
 
@@ -658,7 +730,10 @@ export class ConciliarCompromisosService {
       afectoIgv: cab.afectoIgv,
       diasCredito: cab.diasCredito,
       fechaVencimiento: null,
-      comentarios: `Generado desde ${fur.numero} (presupuesto ${ctx.ppto.codigo})`,
+      comentarios: `${ctx.interna ? 'Orden interna · ' : ''}Generado desde ${fur.numero} (presupuesto ${ctx.ppto.codigo})`,
+      interna: ctx.interna === true,
+      // Una orden interna no lleva detracción ni retención: no hay a quién retenerle.
+      ...(ctx.interna ? { detraccionPorcentaje: 0, retencionManual: 0 } : {}),
       idRequerimiento: fur.id,
       idCotizacion: idCopia,
       idPaquete: fur.id_paquete,
@@ -666,7 +741,7 @@ export class ConciliarCompromisosService {
       lineas: g.lineas,
     });
     // Plan 14: cada orden de servicio nace con su plan de pagos.
-    if (clase === 'ORDEN_SERVICIO' && ctx.estadoDoc === 'REGISTRADO') await exigirContratoDeOrden(this.sql, ctx.tx, doc.id, doc.numero_documento, 'SISTEMA');
+    if (clase === 'ORDEN_SERVICIO' && ctx.estadoDoc === 'REGISTRADO' && !ctx.interna) await exigirContratoDeOrden(this.sql, ctx.tx, doc.id, doc.numero_documento, 'SISTEMA');
     return [{ ...doc, clase }];
   }
 
@@ -710,6 +785,7 @@ export class ConciliarCompromisosService {
         garantia_porcentaje: TN,
         numero_valorizaciones: IN,
         meses_garantia: IN,
+        tarifa_hora: TN,
         medio_pago: TN,
         plazo_entrega_dias: IN,
         validez_dias: IN,
@@ -723,7 +799,8 @@ export class ConciliarCompromisosService {
              q.moneda_id::text AS moneda_id, q.moneda_simbolo::text AS moneda_simbolo, q.incluye_igv, q.afecto_igv, q.forma_pago::text AS forma_pago,
              q.dias_credito, q.adelanto_porcentaje::text AS adelanto_porcentaje, q.medio_pago::text AS medio_pago, q.plazo_entrega_dias,
              q.validez_dias, q.garantia::text AS garantia, q.condiciones, q.archivo_url::text AS archivo_url,
-             q.garantia_porcentaje::text AS garantia_porcentaje, q.numero_valorizaciones, q.meses_garantia
+             q.garantia_porcentaje::text AS garantia_porcentaje, q.numero_valorizaciones, q.meses_garantia,
+             q.tarifa_hora::text AS tarifa_hora
         FROM cotizacion q WHERE q.id = ANY(string_to_array(${csv(ids)}::text, ',')::int[])`;
     for (const f of filas) resultado.set(f.id_cotizacion, cabeceraDe(f));
     return resultado;
@@ -735,8 +812,10 @@ interface Ctx {
   ppto: PresupuestoBloqueado;
   estadoDoc: 'PROVISIONAL' | 'REGISTRADO';
   hoy: string;
-  infoFila: Map<number, FilaDeseada>;
+  infoFila: Map<number, Pick<FilaDeseada, 'fase' | 'paquete' | 'codigo' | 'id_categoria'>>;
   trabajador: () => Promise<number>;
+  /** Plan 18 (RN-16): la orden es interna: costo de la obra que Tesorería no programa ni paga, y sin contrato de valorización. */
+  interna?: boolean;
 }
 
 type FilaCabecera = Pick<
@@ -756,6 +835,7 @@ type FilaCabecera = Pick<
   | 'garantia_porcentaje'
   | 'numero_valorizaciones'
   | 'meses_garantia'
+  | 'tarifa_hora'
   | 'medio_pago'
   | 'plazo_entrega_dias'
   | 'validez_dias'
@@ -781,6 +861,7 @@ function cabeceraDe(f: FilaCabecera): CabeceraCotizacion {
     garantiaPorcentaje: f.garantia_porcentaje,
     numeroValorizaciones: f.numero_valorizaciones,
     mesesGarantia: f.meses_garantia,
+    tarifaHora: f.tarifa_hora,
     medioPago: f.medio_pago,
     plazoEntregaDias: f.plazo_entrega_dias,
     validezDias: f.validez_dias,

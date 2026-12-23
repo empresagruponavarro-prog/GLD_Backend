@@ -37,6 +37,10 @@ describe('centro-costo', () => {
   const cajaAggregate = vi.fn();
   const egresosAggregate = vi.fn();
   const planillaAggregate = vi.fn();
+  const centroCreate = vi.fn();
+  const tipoObraFirst = vi.fn();
+  const centroUpdate = vi.fn();
+  const periodosAll = vi.fn();
 
   beforeEach(async () => {
     vi.clearAllMocks();
@@ -48,7 +52,14 @@ describe('centro-costo', () => {
             orderBy: vi.fn(() => ({ all: centroAll })),
             first: centroFirst,
             all: centroAll,
+            create: centroCreate,
+            where: vi.fn(() => ({ update: centroUpdate })),
           },
+          tipo_obra: { all: vi.fn().mockResolvedValue([{ id: 2, nombre: 'REFORZAMIENTO', activo: true }]), first: tipoObraFirst },
+          // Obra sin iniciar: su plazo todavía se puede cambiar (la comprobación lee la ficha y las subpartidas).
+          obra_datos_generales: { first: vi.fn().mockResolvedValue(null) },
+          obra_subpartida: { where: vi.fn(() => ({ all: vi.fn().mockResolvedValue([]) })) },
+          periodo_fiscal: { where: vi.fn(() => ({ all: periodosAll })) },
           Empresas: { all: empresasAll },
           centro_costos_principal: { orderBy: vi.fn(() => ({ all: principalesAll })), all: principalesAll },
           Anexos: { all: anexosAll },
@@ -170,6 +181,57 @@ describe('centro-costo', () => {
         cerrados: 1,
         totalPortafolio: 650.5,
       });
+    });
+  });
+
+  describe('tipo de obra y fechas (plan 19)', () => {
+    const alta = { periodo: 2026, CodCliente: 'A1', CentroCosto: 'Obra nueva', id_tipo_obra: 2 };
+
+    beforeEach(() => {
+      periodosAll.mockResolvedValue([{ anio: 2026, activo: true }]);
+      centroCreate.mockImplementation((data: Record<string, unknown>) => Promise.resolve(ccRow(data)));
+      empresasAll.mockResolvedValue([]);
+      principalesAll.mockResolvedValue([]);
+    });
+
+    it('crea sin fecha de inicio de obra y le pone la fecha de creación', async () => {
+      tipoObraFirst.mockResolvedValue({ id: 2, nombre: 'REFORZAMIENTO', activo: true });
+      const creado = await controller.create(alta);
+      expect(centroCreate.mock.calls[0][0]).toMatchObject({ id_tipo_obra: 2, fecha_inicio: undefined });
+      expect(creado.FechaCreacion).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    });
+
+    it.each([
+      ['no existe', null],
+      ['está inactivo', { id: 2, nombre: 'REFORZAMIENTO', activo: false }],
+    ])('rechaza un tipo de obra que %s', async (_caso, tipo) => {
+      tipoObraFirst.mockResolvedValue(tipo);
+      await expect(controller.create(alta)).rejects.toThrow(/tipo de obra/);
+      expect(centroCreate).not.toHaveBeenCalled();
+    });
+
+    it('no crea ni guarda un fin anterior al inicio de obra (plan 20, RN-55)', async () => {
+      tipoObraFirst.mockResolvedValue({ id: 2, nombre: 'REFORZAMIENTO', activo: true });
+      await expect(controller.create({ ...alta, FechaIncio: '2026-10-14', FechaFinProg: '2026-01-12' })).rejects.toThrow(/fin programado no puede ser anterior/);
+      expect(centroCreate).not.toHaveBeenCalled();
+
+      centroFirst.mockResolvedValue(ccRow({ id: 1, fecha_inicio: '2026-10-14', fecha_fin_prog: '2026-11-30' }));
+      await expect(controller.update(1, { FechaFinProg: '2026-10-13' })).rejects.toThrow(/fin programado no puede ser anterior/);
+      expect(centroUpdate).not.toHaveBeenCalled();
+    });
+
+    it('un registro antiguo con las fechas cruzadas se puede editar mientras no se cambien', async () => {
+      const antiguo = ccRow({ id: 1, fecha_inicio: '2026-10-14', fecha_fin_prog: '2026-01-12' });
+      centroFirst.mockResolvedValue(antiguo);
+      centroUpdate.mockResolvedValue(antiguo);
+      await controller.update(1, { FechaIncio: '2026-10-14', FechaFinProg: '2026-01-12', PresupuestoEstado: 'PENDIENTE' });
+      expect(centroUpdate).toHaveBeenCalled();
+    });
+
+    it('filtra la lista por tipo de obra y muestra su nombre', async () => {
+      centroAll.mockResolvedValue([ccRow({ id: 1, id_tipo_obra: 2 }), ccRow({ id: 2, id_tipo_obra: null })]);
+      const result = await controller.findAll({ id_tipo_obra: '2' });
+      expect(result.data.map((r) => [r.id, r.TipoObra])).toEqual([[1, 'REFORZAMIENTO']]);
     });
   });
 

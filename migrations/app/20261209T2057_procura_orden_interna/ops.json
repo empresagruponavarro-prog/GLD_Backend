@@ -1,0 +1,128 @@
+[
+  {
+    "id": "column.public.ppto_paquete.orden_interna_en",
+    "label": "Add column \"orden_interna_en\" to \"ppto_paquete\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "orden_interna_en",
+        "table": "ppto_paquete"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"orden_interna_en\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ppto_paquete",
+          "orden_interna_en"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"orden_interna_en\"",
+        "sql": "ALTER TABLE \"public\".\"ppto_paquete\" ADD COLUMN \"orden_interna_en\" timestamptz"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"orden_interna_en\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ppto_paquete",
+          "orden_interna_en"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.ppto_paquete.orden_interna_monto",
+    "label": "Add column \"orden_interna_monto\" to \"ppto_paquete\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "orden_interna_monto",
+        "table": "ppto_paquete"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"orden_interna_monto\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ppto_paquete",
+          "orden_interna_monto"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"orden_interna_monto\"",
+        "sql": "ALTER TABLE \"public\".\"ppto_paquete\" ADD COLUMN \"orden_interna_monto\" numeric"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"orden_interna_monto\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ppto_paquete",
+          "orden_interna_monto"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.ppto_paquete.orden_interna_por",
+    "label": "Add column \"orden_interna_por\" to \"ppto_paquete\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "orden_interna_por",
+        "table": "ppto_paquete"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"orden_interna_por\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ppto_paquete",
+          "orden_interna_por"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"orden_interna_por\"",
+        "sql": "ALTER TABLE \"public\".\"ppto_paquete\" ADD COLUMN \"orden_interna_por\" character varying(255)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"orden_interna_por\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ppto_paquete",
+          "orden_interna_por"
+        ]
+      }
+    ]
+  }
+]

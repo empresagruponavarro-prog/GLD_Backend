@@ -208,8 +208,17 @@ export class PropuestaDto extends FirmaDto {
   @ApiProperty({ nullable: true, type: String }) comentario: string | null;
 }
 
+export class OrdenInternaDto extends FirmaDto {
+  @ApiProperty({ description: 'Monto propuesto, sin IGV y en soles' }) monto: number;
+}
+
 export class ObservacionJefeDto extends FirmaDto {
   @ApiProperty({ nullable: true, type: String }) motivo: string | null;
+}
+
+export class ProgresoEnviosDto {
+  @ApiProperty({ description: 'Envíos de la empresa que se esperan (3 por defecto)' }) total: number;
+  @ApiProperty({ description: 'Despachados o cerrados' }) atendidos: number;
 }
 
 export class PaqueteResumenDto extends MontosPaqueteDto {
@@ -224,11 +233,13 @@ export class PaqueteResumenDto extends MontosPaqueteDto {
   @ApiProperty({ nullable: true, type: String }) area: string | null;
   @ApiProperty({ enum: ESTADOS_PAQUETE }) estado: EstadoPaquete;
   @ApiProperty({ enum: ETAPAS_PAQUETE, description: 'Etapa del tablero de avance' }) etapa: EtapaPaquete;
+  @ApiProperty({ nullable: true, type: ProgresoEnviosDto, description: 'Plan 20: avance de los envíos de un paquete «Por envíos» («En envíos (1 de 3)»)' }) envios: ProgresoEnviosDto | null;
   @ApiProperty({ description: 'Pago simple: una valorización, sin retención ni meses de garantía' }) pago_simple: boolean;
   @ApiProperty({ description: 'Número de cotizaciones' }) cotizaciones: number;
   @ApiProperty({ type: [CotizacionResumenDto] }) ofertas: CotizacionResumenDto[];
   @ApiProperty({ nullable: true, type: Number }) id_propuesta: number | null;
   @ApiProperty({ nullable: true, type: PropuestaDto }) propuesta: PropuestaDto | null;
+  @ApiProperty({ nullable: true, type: OrdenInternaDto, description: 'Plan 18: orden interna propuesta (personal propio), pendiente del jefe de procura' }) orden_interna: OrdenInternaDto | null;
   @ApiProperty({ nullable: true, type: ObservacionJefeDto }) observacion_jefe: ObservacionJefeDto | null;
   @ApiProperty({ nullable: true, type: FirmaDto }) confirmacion: FirmaDto | null;
   @ApiProperty({ type: [String], description: 'Proveedores ganadores de sus ítems' }) proveedores: string[];

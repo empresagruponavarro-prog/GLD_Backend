@@ -58,9 +58,11 @@ interface ItemRow {
   unidad: string;
   cantidad: string;
   pu_base: string;
+  pu_base_mod: string | null;
   pu_meta: string | null;
   total_base: string;
   total_meta: string;
+  categoria: string | null;
 }
 
 /**
@@ -202,8 +204,10 @@ export class PresupuestoMetaHandler {
       const ajenos = ids.filter((id) => !validos.has(id));
       if (ajenos.length > 0) throw new BadRequestException(`Los ítems ${ajenos.join(', ')} no pertenecen a la subfase ${idSubfase}`);
       for (const it of dto.items) {
-        const meta = it.CostoUnitarioMeta === null ? null : toDecimalString(redondear2(it.CostoUnitarioMeta));
-        await tx.orm.public.ppto_DetalleItems.where({ id: it.id }).update({ CostoUnitarioMeta: meta } as any);
+        const baseMod = it.CostoUnitarioBaseMod === undefined ? undefined : it.CostoUnitarioBaseMod === null ? null : toDecimalString(redondear2(it.CostoUnitarioBaseMod));
+        // Con un P.U. Base modificado y sin precio Meta escrito, el Meta parte de ese precio modificado (Ajuste 0 %).
+        const metaPropio = it.CostoUnitarioMeta === null ? (baseMod ? baseMod : null) : toDecimalString(redondear2(it.CostoUnitarioMeta));
+        await tx.orm.public.ppto_DetalleItems.where({ id: it.id }).update({ CostoUnitarioMeta: metaPropio, ...(baseMod === undefined ? {} : { CostoUnitarioBaseMod: baseMod }) } as any);
       }
     });
     return this.respuestaDeItems(idSubfase, r);
@@ -220,7 +224,7 @@ export class PresupuestoMetaHandler {
         throw new BadRequestException('La subfase no tiene ítems: no hay precios que ajustar. Si no va a llevar ítems, fije su monto Meta');
       }
       const plan = planificarAjuste(
-        delaSubfase.map((i: any) => ({ id: i.id as number, base: Number(i.CostoUnitario) || 0, etiqueta: String(i.Item ?? `#${i.id}`) })),
+        delaSubfase.map((i: any) => ({ id: i.id as number, base: Number(i.CostoUnitarioBaseMod ?? i.CostoUnitario) || 0, etiqueta: String(i.Item ?? `#${i.id}`) })),
         dto.porcentaje,
       );
       if (plan.invalidos.length > 0) {
@@ -319,14 +323,15 @@ export class PresupuestoMetaHandler {
         FROM "ppto_DetalleFasesCate" c
        WHERE c."IdPresupuesto" = ${codigo}::text
        ORDER BY c.id`;
-    const items = await q.rows<ItemRow>({ id: I, sub: I, numero: TN, codigo: T, descripcion: T, unidad: T, cantidad: T, pu_base: T, pu_meta: TN, total_base: T, total_meta: T })`
+    const items = await q.rows<ItemRow>({ id: I, sub: I, numero: TN, codigo: T, descripcion: T, unidad: T, cantidad: T, pu_base: T, pu_meta: TN, pu_base_mod: TN, total_base: T, total_meta: T, categoria: TN })`
       SELECT i.id, i.id_detalle_categoria AS sub, i."Item"::text AS numero, p.codigo::text AS codigo, p.descripcion::text AS descripcion,
              COALESCE(u.simbolo, u.codigo)::text AS unidad, i."Cantidad"::text AS cantidad,
-             i."CostoUnitario"::text AS pu_base, i."CostoUnitarioMeta"::text AS pu_meta,
-             i."CostoTotal"::text AS total_base, i."CostoTotalMeta"::text AS total_meta
+             i."CostoUnitario"::text AS pu_base, i."CostoUnitarioMeta"::text AS pu_meta, i."CostoUnitarioBaseMod"::text AS pu_base_mod,
+             i."CostoTotal"::text AS total_base, i."CostoTotalMeta"::text AS total_meta, cat.descripcion::text AS categoria
         FROM "ppto_DetalleItems" i
         JOIN producto p ON p.id = i.id_producto
         JOIN unidad_medida u ON u.id = i.id_unidad_medida
+        LEFT JOIN categoria cat ON cat.id = p.id_categoria
        WHERE i."IdPresupuesto" = ${codigo}::text
        ORDER BY i.id_detalle_categoria, i."Orden", i.id`;
 
@@ -357,9 +362,11 @@ export class PresupuestoMetaHandler {
                 cantidad: i.cantidad,
                 pu_base: f2(puBase),
                 pu_meta: f2(puMetaEfectivo(puBase, puPropio)),
+                pu_base_mod: i.pu_base_mod === null ? null : f2(Number(i.pu_base_mod)),
                 pu_meta_propio: puPropio !== null,
                 total_base: f2(Number(i.total_base)),
                 total_meta: f2(Number(i.total_meta)),
+                categoria: i.categoria,
               };
             }),
           };

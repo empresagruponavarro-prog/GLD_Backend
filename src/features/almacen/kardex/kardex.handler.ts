@@ -26,6 +26,8 @@ export class KardexHandler {
       movimiento: T,
       documento: T,
       documento_referencia: TN,
+      guia_remision: TN,
+      factura_numero: TN,
       id_producto: I,
       codigo: T,
       descripcion: T,
@@ -42,7 +44,8 @@ export class KardexHandler {
       contraparte: TN,
     })`
       SELECT k.id, k.fecha::text AS fecha, k.motivo::text AS movimiento, d.numero::text AS documento,
-             d.documento_referencia::text AS documento_referencia, k.id_producto, p.codigo::text AS codigo,
+             d.documento_referencia::text AS documento_referencia, d.guia_remision::text AS guia_remision,
+             d.factura_numero::text AS factura_numero, k.id_producto, p.codigo::text AS codigo,
              p.descripcion::text AS descripcion, COALESCE(u.simbolo, u.codigo)::text AS unidad, k.id_almacen, a.nombre AS almacen,
              k.cantidad_entrada::text AS entrada, k.cantidad_salida::text AS salida,
              k.saldo_almacen::text AS saldo_almacen, k.saldo_total::text AS saldo_total,

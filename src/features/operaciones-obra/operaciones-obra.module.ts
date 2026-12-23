@@ -18,7 +18,22 @@ import { AvisosController } from './avisos/avisos.controller.js';
 import { AvisosHandler } from './avisos/avisos.handler.js';
 import { AvanceController } from './avance/avance.controller.js';
 import { AlmacenModule } from '../almacen/almacen.module.js';
+import { GerenciaModule } from '../gerencia/publico.js';
 import { AvanceHandler } from './avance/avance.handler.js';
+import { EnviosController } from './envios/envios.controller.js';
+import { EnviosHandler } from './envios/envios.handler.js';
+import { LogisticaController } from './logistica/logistica.controller.js';
+import { DocumentosControlController } from './documentos-control/documentos-control.controller.js';
+import { DocumentosControlHandler } from './documentos-control/documentos-control.handler.js';
+import { ImportarDocumentosHandler } from './documentos-control/importar-documentos.handler.js';
+import { LogisticaHandler } from './logistica/logistica.handler.js';
+import { EnviosPreciosController } from './envios/envios-precios.controller.js';
+import { EnviosIngresoController, EnviosPrestamoController, EnviosSalidaController } from './envios/envios-despacho.controller.js';
+import { EnviosDespachoHandler } from './envios/envios-despacho.handler.js';
+import { LookAheadController } from './look-ahead/look-ahead.controller.js';
+import { LookAheadHandler } from './look-ahead/look-ahead.handler.js';
+import { AvanceActividadesController } from './avance-actividades/avance-actividades.controller.js';
+import { AvanceActividadesHandler } from './avance-actividades/avance-actividades.handler.js';
 import { AvancePaquetesController } from './avance-paquetes/avance-paquetes.controller.js';
 import { AvancePaquetesHandler } from './avance-paquetes/avance-paquetes.handler.js';
 import { ControlController } from './control/control.controller.js';
@@ -40,23 +55,32 @@ import { ReprogramacionesController } from './reprogramaciones/reprogramaciones.
 import { ReprogramacionesHandler } from './reprogramaciones/reprogramaciones.handler.js';
 
 @Module({
-  imports: [PrismaModule, AlmacenModule],
+  imports: [PrismaModule, AlmacenModule, GerenciaModule],
   controllers: [
     ObraController,
     CronogramaController,
     ResidentesController,
     PlanosController,
     DocumentosObraController,
+    DocumentosControlController,
     IncidenciasObraController,
     // Control de avance (Dashboard de Operaciones)
     EstadoController,
     PartidasController,
     AvanceController,
     AvancePaquetesController,
+    AvanceActividadesController,
+    EnviosController,
+    LogisticaController,
+    EnviosPreciosController,
+    EnviosSalidaController,
+    EnviosIngresoController,
+    EnviosPrestamoController,
     ReprogramacionesController,
     ControlController,
     // Dashboard de Operaciones: vistas con todas las obras (módulo de permisos `operaciones`)
     PortafolioController,
+    LookAheadController,
     AvisosController,
     ImportacionController,
     // GRP: lista de verificación de planos de la obra
@@ -70,20 +94,29 @@ import { ReprogramacionesHandler } from './reprogramaciones/reprogramaciones.han
     ResidentesHandler,
     PlanosHandler,
     DocumentosHandler,
+    DocumentosControlHandler,
+    ImportarDocumentosHandler,
     ObraIncidenciasHandler,
     EstadoHandler,
     PartidasHandler,
     ImportarPresupuestoHandler,
     AvanceHandler,
     AvancePaquetesHandler,
+    AvanceActividadesHandler,
+    EnviosHandler,
+    EnviosDespachoHandler,
+    LogisticaHandler,
     ReprogramacionesHandler,
     ControlHandler,
     PortafolioHandler,
+    LookAheadHandler,
     AvisosHandler,
     ImportacionHandler,
     PlanosRequeridosHandler,
     LiquidacionHandler,
     GastoHandler,
   ],
+  // Procura lee el avance de los envíos para el estado «En envíos» (plan 20, RN-43).
+  exports: [EnviosHandler],
 })
 export class OperacionesObraModule {}

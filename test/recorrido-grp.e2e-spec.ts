@@ -8,8 +8,10 @@ import { App } from 'supertest/types';
 import { aDia, deDia, lunesDe } from '../src/features/operaciones-obra/shared/control-avance/calendario.js';
 import { hoyLima } from '../src/features/operaciones-obra/shared/obra-shared.js';
 import { pedirPorGenerarFurs } from './helpers/procura.js';
+import { sinCierreDeCostos } from './helpers/gerencia.js';
 import { apiConSesion, borrarUsuarioE2E, crearUsuarioE2E } from './helpers/sesion.js';
 import { AppModule } from './../src/app.module.js';
+import { guiaUnica } from './helpers/comprobantes.js';
 
 /**
  * Recorrido completo de la cadena presupuesto Meta → obra → liquidación (GRP, plan §7.2) sobre UNA obra, contra la BD de
@@ -103,11 +105,14 @@ describe('Recorrido GRP: del presupuesto a la liquidación (e2e)', () => {
     return ids;
   };
 
+  let restaurarCostos: () => Promise<void> = async () => undefined;
+
   beforeAll(async () => {
     process.env['PERMISOS_MODO'] = 'estricto';
     db = new pg.Client({ connectionString: process.env['DATABASE_URL'] });
     await db.connect();
     await crearUsuarioE2E(db);
+    restaurarCostos = await sinCierreDeCostos(db);
 
     unidad = (await db.query(`select id from unidad_medida order by id limit 1`)).rows[0].id;
     proveedor = (await db.query(`select id from anexos where "tipoAnexo" = 'Proveedor' limit 1`)).rows[0].id;
@@ -154,6 +159,8 @@ describe('Recorrido GRP: del presupuesto a la liquidación (e2e)', () => {
     process.env['PERMISOS_MODO'] = modoAnterior;
     if (db) {
       const ccs = `(select id from "CentroCostos" where centro_costo like 'E2E-REC-%')`;
+      await db.query(`delete from gerencia_foto_obra where id_centro_costo in ${ccs}`);
+      await restaurarCostos();
       const productos = [producto, productoVacio, servicio].filter(Boolean);
       if (productos.length > 0) {
         const docs = (await db.query('select distinct id_documento from almacen_documento_detalle where id_producto = any($1)', [productos])).rows.map((x) => x.id_documento);
@@ -200,7 +207,7 @@ describe('Recorrido GRP: del presupuesto a la liquidación (e2e)', () => {
 
       const res = await api()
         .post('/centros-costos')
-        .send({ CentroCosto: 'e2e-rec-obra', CodCliente: 'e2e-rec', periodo: 2026, FechaIncio: inicio, FechaFinProg: fin, Estado: 'ABIERTO', id_anexo: cliente, id_tipo_proyecto: tipoProyecto })
+        .send({ CentroCosto: 'e2e-rec-obra', CodCliente: 'e2e-rec', periodo: 2026, FechaIncio: inicio, FechaFinProg: fin, Estado: 'ABIERTO', id_anexo: cliente, id_tipo_proyecto: tipoProyecto, id_tipo_obra: (await db.query(`select id from tipo_obra where nombre = 'OBRA'`)).rows[0].id })
         .expect(201);
       cc = res.body.id;
       expect(res.body.CentroCosto).toBe('E2E-REC-OBRA'); // mayúsculas
@@ -339,7 +346,7 @@ describe('Recorrido GRP: del presupuesto a la liquidación (e2e)', () => {
       const oc = (await api().get(`/documentos/origen/${ocBienes}`).expect(200)).body;
       await api()
         .post('/almacen/recepciones')
-        .send({ id_orden_compra: ocBienes, id_almacen: 1, fecha: hoy, lineas: [{ id_orden_compra_detalle: oc.detalles[0].id, cantidad: '10' }] })
+        .send({ id_orden_compra: ocBienes, id_almacen: 1, fecha: hoy, guia_remision: guiaUnica(), lineas: [{ id_orden_compra_detalle: oc.detalles[0].id, cantidad: '10' }] })
         .expect(201);
 
       // Con presupuesto aprobado la subfase es obligatoria en la salida.

@@ -6,6 +6,9 @@ import { PaginationQueryDto } from '../../../platform/db/pagination.dto.js';
 export const PPTO_ESTADO_GRUPOS = ['abierto', 'cierre', 'cerrado'] as const;
 export type PptoEstadoGrupo = (typeof PPTO_ESTADO_GRUPOS)[number];
 
+export const UBICACIONES = ['LIMA', 'PROVINCIA'] as const;
+export type Ubicacion = (typeof UBICACIONES)[number];
+
 export class CreateCentroCostoDto {
   @ApiProperty({ example: 2026, description: 'Periodo fiscal' })
   @Type(() => Number)
@@ -39,10 +42,22 @@ export class CreateCentroCostoDto {
   @MaxLength(50)
   Estado?: string;
 
-  @ApiProperty({ example: '2026-01-01', description: 'Fecha de inicio' })
-  @IsNotEmpty()
+  @ApiPropertyOptional({ example: '2026-01-01', description: 'Fecha de inicio de obra: puede faltar al crear y se pide para pasar la obra a «En ejecución»' })
+  @IsOptional()
   @IsString()
-  FechaIncio: string;
+  FechaIncio?: string;
+
+  @ApiProperty({ example: 1, description: 'Tipo de obra (obra, reforzamiento, implementación)' })
+  @Type(() => Number)
+  @IsNotEmpty()
+  @IsNumber()
+  @Min(1)
+  id_tipo_obra: number;
+
+  @ApiPropertyOptional({ enum: UBICACIONES, example: 'LIMA', description: 'Dónde queda la obra: LIMA o PROVINCIA' })
+  @IsOptional()
+  @IsIn(UBICACIONES)
+  ubicacion?: Ubicacion;
 
   @ApiPropertyOptional({ example: '2026-12-31', description: 'Fecha de fin programada' })
   @IsOptional()
@@ -134,6 +149,11 @@ export class ListCentroCostoQueryDto extends PaginationQueryDto {
   @IsString()
   empresa?: string;
 
+  @ApiPropertyOptional({ description: 'Filtro por tipo de obra' })
+  @IsOptional()
+  @IsString()
+  id_tipo_obra?: string;
+
   @ApiPropertyOptional({ description: 'Filtro por periodo fiscal', example: '2026' })
   @IsOptional()
   @IsString()
@@ -208,8 +228,20 @@ export class CentroCostoResponseDto {
   @ApiPropertyOptional({ example: '1450000.00', description: 'Monto presupuestado' })
   PresupuestoMonto: string | null;
 
-  @ApiPropertyOptional({ example: '2026-01-01' })
+  @ApiPropertyOptional({ example: '2026-01-01', description: 'Fecha de inicio de obra' })
   FechaIncio?: string | null;
+
+  @ApiPropertyOptional({ example: '2026-01-01', description: 'Día en que se creó el centro de costos (lo pone el servidor)' })
+  FechaCreacion?: string | null;
+
+  @ApiPropertyOptional({ example: 1, description: 'Tipo de obra' })
+  id_tipo_obra?: number | null;
+
+  @ApiPropertyOptional({ enum: UBICACIONES, nullable: true, description: 'Dónde queda la obra: LIMA o PROVINCIA' })
+  ubicacion?: string | null;
+
+  @ApiPropertyOptional({ example: 'REFORZAMIENTO' })
+  TipoObra?: string | null;
 
   @ApiPropertyOptional({ example: '2026-12-31' })
   FechaFinProg?: string | null;

@@ -1,7 +1,12 @@
-import { comentarioDePropuesta, marcaSobreMeta, motivoSinMarca, superaElMeta } from './sobre-meta.js';
+import { comentarioDePropuesta, marcaSobreMeta, metaConIgv, motivoSinMarca, superaElMeta, totalOfertaConIgv } from './sobre-meta.js';
 
 describe('ofertas sobre el Meta (plan 14, RC-11 y RC-12)', () => {
-  it('compara sin IGV y en soles, con la tolerancia del céntimo', () => {
+  it('compara total con IGV contra Meta con IGV en soles, con la tolerancia del céntimo', () => {
+    expect(metaConIgv(32847.55, 18)).toBe(38760.11);
+    expect(totalOfertaConIgv(32847.55, false, true, 18)).toBe(38760.11);
+    expect(totalOfertaConIgv(38760.11, true, true, 18)).toBe(38760.11);
+    expect(totalOfertaConIgv(35000, false, false, 18)).toBe(35000);
+    expect(superaElMeta(totalOfertaConIgv(35000, false, false, 18), metaConIgv(32847.55, 18))).toBe(false);
     expect(superaElMeta(1174.33, 1174.33)).toBe(false);
     expect(superaElMeta(1000, 1174.33)).toBe(false);
     expect(superaElMeta(1174.34, 1174.33)).toBe(true);

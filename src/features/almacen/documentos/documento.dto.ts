@@ -3,6 +3,7 @@ import { Type } from 'class-transformer';
 import {
   ArrayMinSize,
   IsArray,
+  IsBooleanString,
   IsIn,
   IsInt,
   IsOptional,
@@ -114,7 +115,7 @@ export class CreateDocumentoDto {
   @Min(1)
   id_solicitado_por?: number;
 
-  @ApiPropertyOptional({ description: 'Anexo tipo Trabajador' })
+  @ApiPropertyOptional({ description: 'Anexo tipo Trabajador; en una salida por CONSUMO también un Proveedor (contratista)' })
   @IsOptional()
   @IsInt()
   @Min(1)
@@ -139,6 +140,11 @@ export class CreateDocumentoDto {
 }
 
 export class ListDocumentoQueryDto extends PaginationQueryDto {
+  @ApiPropertyOptional({ description: 'true = solo los ingresos de compra recibidos sin guía por autorización de Gerencia y todavía sin guía (RN-69)' })
+  @IsOptional()
+  @IsBooleanString()
+  por_regularizar?: string;
+
   @ApiPropertyOptional({ example: '2026-10-01' })
   @IsOptional()
   @Matches(FECHA_REGEX)
@@ -192,6 +198,27 @@ export class DocumentoLineaResponseDto {
   @ApiPropertyOptional({ description: 'Nombre de la subfase' }) subfase: string | null;
 }
 
+/** Guía de remisión o factura del proveedor: SUNAT usa `SSSS-NNNNNNNN` (p. ej. `T001-00001234`), pero se acepta el texto que traiga. */
+export const COMPROBANTE_MAX = 30;
+
+export class AnotarFacturaDto {
+  @ApiProperty({ example: 'F001-00004567', description: 'N.º de la factura del proveedor (hasta 30 caracteres)' })
+  @IsString()
+  @Matches(/\S/, { message: 'factura_numero no puede estar vacío' })
+  @MaxLength(COMPROBANTE_MAX)
+  factura_numero: string;
+
+  @ApiPropertyOptional({ example: '2026-10-12', description: 'Fecha de emisión de la factura' })
+  @IsOptional()
+  @Matches(FECHA_REGEX, { message: 'factura_fecha debe tener formato YYYY-MM-DD' })
+  factura_fecha?: string;
+}
+
+export class SiguienteNumeroDocumentoDto {
+  @ApiProperty({ example: 'SAL-000003' }) numero: string;
+  @ApiProperty({ description: 'Siempre `true`: el número definitivo se asigna al guardar' }) referencial: boolean;
+}
+
 export class DocumentoResponseDto {
   @ApiProperty() id: number;
   @ApiProperty({ example: 'ING-000001' }) numero: string;
@@ -203,6 +230,10 @@ export class DocumentoResponseDto {
   @ApiPropertyOptional() id_almacen_destino: number | null;
   @ApiPropertyOptional() almacen_destino: string | null;
   @ApiPropertyOptional() documento_referencia: string | null;
+  @ApiPropertyOptional({ example: 'T001-00001234', description: 'Guía de remisión del proveedor (ingresos de compra)' }) guia_remision: string | null;
+  @ApiPropertyOptional({ example: 'F001-00004567', description: 'Factura del proveedor; puede anotarse después de recibir' }) factura_numero: string | null;
+  @ApiPropertyOptional({ example: '2026-10-12' }) factura_fecha: string | null;
+  @ApiProperty({ description: 'Ingreso de compra recibido sin guía con autorización de Gerencia y todavía sin guía (RN-69)' }) por_regularizar: boolean;
   @ApiPropertyOptional() id_proveedor: number | null;
   @ApiPropertyOptional() proveedor: string | null;
   @ApiPropertyOptional() id_centro_costo: number | null;

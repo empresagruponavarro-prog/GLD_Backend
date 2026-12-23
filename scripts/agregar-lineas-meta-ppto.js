@@ -3,6 +3,8 @@
 // - Precio Base = 0 (no están en el contrato: el costo directo y el total del contrato no cambian); precio Meta = P.U PROVEEDOR del META.
 // - Usa la misma asociación por descripción que cargar-meta-ppto.js; si se repite, no agrega nada (ya quedan asociadas).
 //
+//   (opcional) --fase=<IdpptoFase de OBRA GRUESA>  → otra fase de obra gruesa (por defecto la de GAR 415, b8713cc6). La subpartida
+//     «COMPRA DE ACTIVOS (LUMINARIAS, MOTORES)» se busca por nombre en esa fase y, si no existe, se crea.
 //   node scripts/agregar-lineas-meta-ppto.js <meta.datos.json> <IdPresupuesto>            → simulación (revierte)
 //   node scripts/agregar-lineas-meta-ppto.js <meta.datos.json> <IdPresupuesto> --aplicar
 import 'dotenv/config';
@@ -14,8 +16,10 @@ import pg from 'pg';
 const APLICAR = process.argv.includes('--aplicar');
 const [archivo, ID_PPTO] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 if (!archivo || !ID_PPTO) throw new Error('Uso: node scripts/agregar-lineas-meta-ppto.js <meta.datos.json> <IdPresupuesto> [--aplicar]');
-const FASE_OG = 'b8713cc6';
-const ID_FC = 'FC-054646-25'; // "COMPRA DE ACTIVOS (LUMINARIAS, MOTORES)" en el catálogo de OBRA GRUESA
+const faseArg = process.argv.find((a) => a.startsWith('--fase='));
+const FASE_OG = faseArg ? faseArg.slice(7) : 'b8713cc6';
+const NOMBRE_FC = 'COMPRA DE ACTIVOS (LUMINARIAS, MOTORES)';
+let ID_FC = faseArg ? null : 'FC-054646-25'; // en el catálogo de OBRA GRUESA de GAR 415; con --fase se busca por nombre
 const aqui = path.dirname(fileURLToPath(import.meta.url));
 const metas = JSON.parse(fs.readFileSync(path.resolve(aqui, archivo), 'utf-8'));
 const norm = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim().toUpperCase();
@@ -44,6 +48,11 @@ try {
 
   const [fase] = await q('select "IdPresupuestoDetalle" d from "ppto_DetalleFases" where "IdPresupuesto"=$1 and "IdpptoFase"=$2 order by id limit 1', [ID_PPTO, FASE_OG]);
   if (!fase) throw new Error('El presupuesto no tiene la fase OBRA GRUESA');
+  if (!ID_FC) {
+    const [fc] = await q('select "IdpptoFaseCategoria" id from "ppto_FasesCategorias" where "IdpptoFase"=$1 and upper("Descripcion")=$2 order by id limit 1', [FASE_OG, NOMBRE_FC]);
+    ID_FC = fc?.id ?? `FC-${String(Date.now() % 1000000).padStart(6, '0')}-ac`;
+    if (!fc) await db.query('insert into "ppto_FasesCategorias" ("IdpptoFaseCategoria","IdpptoFase","Descripcion") values ($1,$2,$3)', [ID_FC, FASE_OG, NOMBRE_FC]);
+  }
   if (!(await q('select 1 from "ppto_FasesCategorias" where "IdpptoFaseCategoria"=$1', [ID_FC])).length) throw new Error(`No existe ${ID_FC} en el catálogo`);
   let [cat] = await q('select id from "ppto_DetalleFasesCate" where "IdPresupuestoDetalle"=$1 and "IdpptoFaseCategoria"=$2', [fase.d, ID_FC]);
   const ahora = new Date().toISOString();

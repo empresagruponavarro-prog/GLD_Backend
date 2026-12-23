@@ -1,5 +1,6 @@
 import { BadRequestException, Inject, Injectable, Logger } from '@nestjs/common';
 import { toInstantString } from '../../../platform/db/temporal.js';
+import { rendicionSemanalPendiente } from '../../caja-chica/caja-chica.reglas.js';
 import { DB, type Database } from '../../../prisma/prisma.module.js';
 import { ubicacionesDe } from '../../maestros/ubigeo/ubigeo.js';
 import { cargarObras, porLotes, type ObraCargada } from '../shared/control-avance/carga-obra.js';
@@ -156,7 +157,10 @@ export class PortafolioHandler {
       }
     }
 
-    const nuevos = enEjecucion.flatMap((o) => eventosDerivados(o, previos.get(o.id_centro_costo) ?? { situacion: null, vencidoDeFin: null }));
+    const nuevos = [
+      ...enEjecucion.flatMap((o) => eventosDerivados(o, previos.get(o.id_centro_costo) ?? { situacion: null, vencidoDeFin: null })),
+      ...(await this.avisosDeFondoFijo(enEjecucion)),
+    ];
     if (nuevos.length === 0) return { creados: 0 };
 
     await this.db.transaction(async (tx) => {
@@ -165,6 +169,38 @@ export class PortafolioHandler {
       }
     });
     return { creados: nuevos.length };
+  }
+
+  /** Plan 19 (RN-26): una semana cerrada con gastos del fondo fijo sin rendir se avisa una vez por semana. */
+  private async avisosDeFondoFijo(obras: ObraResumen[]) {
+    const orm = this.db.orm.public;
+    const porObra = new Map(obras.map((o) => [o.id_centro_costo, o]));
+    const fondos = (await orm.caja_fondo.where({ tipo: 'FONDO_FIJO', estado: 'ABIERTO' }).all()).filter((f) => f.id_centro_costo != null && porObra.has(f.id_centro_costo));
+    if (fondos.length === 0) return [];
+    const ids = fondos.map((f) => f.id);
+    const gastos = (await orm.caja_gasto.where((g) => g.id_fondo.in(ids)).all()).filter((g) => g.id_rendicion == null && !g.repuesto);
+    const previos = await orm.obra_evento.where({ tipo: 'FONDO_FIJO' }).orderBy((e) => e.id.desc()).all();
+
+    return fondos.flatMap((f) => {
+      const idCentroCosto = f.id_centro_costo as number;
+      const p = rendicionSemanalPendiente(
+        gastos.filter((g) => g.id_fondo === f.id).map((g) => ({ fecha: String(g.fecha).slice(0, 10), monto: Number(g.monto) })),
+        hoyLima(),
+      );
+      if (!p || previos.find((e) => e.id_centro_costo === idCentroCosto)?.valor_despues === p.hasta) return [];
+      const nombre = porObra.get(idCentroCosto)?.nombre ?? `Obra #${idCentroCosto}`;
+      return [
+        {
+          idCentroCosto,
+          tipo: 'FONDO_FIJO' as const,
+          titulo: `${nombre}: rendición semanal del fondo fijo pendiente`,
+          detalle: `${p.cantidad} gasto(s) sin rendir por S/ ${p.total.toFixed(2)}, del ${p.desde} al ${p.hasta}`,
+          antes: null,
+          despues: p.hasta,
+          severidad: 'warn' as const,
+        },
+      ];
+    });
   }
 
   // ─── Cálculo ───────────────────────────────────────────────────────────────
@@ -180,6 +216,7 @@ export class PortafolioHandler {
     const nombrePersona = new Map(anexos.map((a) => [a.id, a.Anexo ?? a.NombreComercial ?? '']));
     const nombreCliente = new Map(anexos.map((a) => [a.id, a.NombreComercial ?? a.Anexo ?? '']));
     const ubicaciones = await ubicacionesDe(orm, cargas.map((c) => c.filas.gen?.id_distrito));
+    const nombreTipoObra = new Map((await orm.tipo_obra.all()).map((t) => [t.id, String(t.nombre)]));
 
     const resumenes: ObraResumen[] = [];
     const sinEvaluar: ObraSinEvaluarDto[] = [];
@@ -189,11 +226,13 @@ export class PortafolioHandler {
         continue;
       }
       const idCliente = c.filas.cc.id_anexo;
+      const idTipoObra = c.filas.cc.id_tipo_obra;
       resumenes.push(
         resumirObra(c, calcularObra(c.entrada, hoy), {
           cliente: idCliente != null ? { id: idCliente, nombre: nombreCliente.get(idCliente) ?? `#${idCliente}` } : null,
           equipo: construirEquipo(c.filas.gen, nombrePersona),
           departamento: ubicaciones.get(c.filas.gen?.id_distrito ?? '')?.departamento ?? null,
+          tipoObra: idTipoObra != null ? { id: idTipoObra, nombre: nombreTipoObra.get(idTipoObra) ?? `#${idTipoObra}` } : null,
         }),
       );
     }

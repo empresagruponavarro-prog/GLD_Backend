@@ -28,6 +28,10 @@ const MODULOS = [
   { id: 33, clave: 'admin.roles', nombre: 'Roles', grupo: 'Administración', ruta: '/ar', orden: 33, admite_aprobar: false, admite_anular: false, activo: false },
 ];
 const AREAS = [{ id: 7, codigo: 'PROCURA', nombre: 'Procura' }];
+const ANEXOS = [
+  { id: 12, NombreComercial: null, Anexo: 'JUAN PÉREZ' },
+  { id: 13, NombreComercial: 'MARÍA ROJAS', Anexo: 'ROJAS SALAZAR MARÍA' },
+];
 const PERMISOS = [
   { rol_id: 2, modulo_id: 1, ver: true, crear: false, editar: false, eliminar: false, aprobar: false, anular: false },
   { rol_id: 2, modulo_id: 10, ver: true, crear: true, editar: true, eliminar: false, aprobar: false, anular: true },
@@ -54,6 +58,7 @@ const orm = {
   usuario_permiso: { where: () => ({ all: async () => [] }) },
   area_modulo: { where: () => ({ all: async () => [] }) },
   area: { first: async ({ id }: { id: number }) => AREAS.find((a) => a.id === id) ?? null },
+  Anexos: { first: async ({ id }: { id: number }) => ANEXOS.find((a) => a.id === id) ?? null },
 };
 
 @Module({
@@ -64,7 +69,7 @@ class FakePrismaModule {}
 
 let hashGuardado: string;
 
-function fila(over: Partial<Record<string, string | boolean | null>> = {}) {
+function fila(over: Partial<Record<string, string | boolean | number | null>> = {}) {
   return {
     IdUsuario: 'U-001',
     Nombres: 'Juan Pérez',
@@ -73,6 +78,7 @@ function fila(over: Partial<Record<string, string | boolean | null>> = {}) {
     Rol: 'Promotor',
     activo: true,
     id_area: null,
+    id_trabajador: null,
     ...over,
   };
 }
@@ -251,8 +257,37 @@ describe('auth (HTTP)', () => {
         nombres: 'Juan Pérez',
         rol: 'Supervisor',
         area: null,
+        id_trabajador: null,
+        trabajador: null,
       });
       expect(first).toHaveBeenCalledWith({ IdUsuario: 'U-001' });
+    });
+
+    it('200 con el trabajador vinculado (id y nombre) para prellenar el «Aprobador» del FUR', async () => {
+      first.mockResolvedValue(fila({ id_trabajador: 12 }));
+      const res = await me(await jwt.signAsync(payload)).expect(200);
+      expect(res.body.id_trabajador).toBe(12);
+      expect(res.body.trabajador).toEqual({ id: 12, nombre: 'JUAN PÉREZ' });
+    });
+
+    it('el nombre del trabajador prefiere el nombre comercial', async () => {
+      first.mockResolvedValue(fila({ id_trabajador: 13 }));
+      const res = await me(await jwt.signAsync(payload)).expect(200);
+      expect(res.body.trabajador).toEqual({ id: 13, nombre: 'MARÍA ROJAS' });
+    });
+
+    it('si el anexo vinculado ya no existe, trabajador es null (y el id se conserva)', async () => {
+      first.mockResolvedValue(fila({ id_trabajador: 999 }));
+      const res = await me(await jwt.signAsync(payload)).expect(200);
+      expect(res.body.id_trabajador).toBe(999);
+      expect(res.body.trabajador).toBeNull();
+    });
+
+    it('el login no trae el trabajador: la sesión del navegador no lo fija', async () => {
+      candidatos([fila({ id_trabajador: 12 })]);
+      const res = await login({ usuario: 'jperez', clave: CLAVE }).expect(200);
+      expect(res.body.usuario).not.toHaveProperty('trabajador');
+      expect(res.body.usuario).not.toHaveProperty('id_trabajador');
     });
 
     it('200 con el área del usuario cuando tiene una asignada', async () => {

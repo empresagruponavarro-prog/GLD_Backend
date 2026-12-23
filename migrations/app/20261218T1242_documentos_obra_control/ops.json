@@ -1,0 +1,789 @@
+[
+  {
+    "id": "table.documento_exigido",
+    "label": "Create table \"documento_exigido\"",
+    "summary": "Creates table \"documento_exigido\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "documento_exigido"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"documento_exigido\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"documento_exigido\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"documento_exigido\"",
+        "sql": "CREATE TABLE \"public\".\"documento_exigido\" (\n  \"activo\" bool DEFAULT true NOT NULL,\n  \"codigo\" character varying(40) NOT NULL,\n  \"descripcion\" character varying(200),\n  \"dias\" int4,\n  \"id\" SERIAL NOT NULL,\n  \"id_cliente\" int4 NOT NULL,\n  \"nombre\" character varying(120) NOT NULL,\n  \"orden\" int4 DEFAULT 0 NOT NULL,\n  \"regla\" text DEFAULT 'SIN_PLAZO' NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"documento_exigido_regla_check_077d8221\" CHECK (\"regla\" IN ('DIAS_DESDE_INICIO', 'DIAS_DESPUES_ENTREGA', 'ANTES_ENTREGA', 'PRE_ENTREGA', 'MANUAL', 'SIN_PLAZO'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"documento_exigido\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"documento_exigido\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.obra_documento_control",
+    "label": "Create table \"obra_documento_control\"",
+    "summary": "Creates table \"obra_documento_control\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "obra_documento_control"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"obra_documento_control\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"obra_documento_control\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"obra_documento_control\"",
+        "sql": "CREATE TABLE \"public\".\"obra_documento_control\" (\n  \"actualizado_por\" character varying(255),\n  \"codigo\" character varying(40) NOT NULL,\n  \"dias\" int4,\n  \"enlace\" character varying(500),\n  \"estado\" text DEFAULT 'PENDIENTE' NOT NULL,\n  \"fecha_estado\" date,\n  \"fecha_limite_manual\" date,\n  \"id\" SERIAL NOT NULL,\n  \"id_centro_costo\" int4 NOT NULL,\n  \"id_documento_exigido\" int4,\n  \"id_responsable\" int4,\n  \"motivo_no_aplica\" character varying(200),\n  \"nombre\" character varying(120) NOT NULL,\n  \"orden\" int4 DEFAULT 0 NOT NULL,\n  \"regla\" text DEFAULT 'SIN_PLAZO' NOT NULL,\n  \"updated_at\" timestamptz DEFAULT (now()) NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"obra_documento_control_estado_check_5797fe1f\" CHECK (\"estado\" IN ('PENDIENTE', 'ENVIADO', 'OBSERVADO', 'APROBADO', 'NO_APLICA')),\n  CONSTRAINT \"obra_documento_control_regla_check_077d8221\" CHECK (\"regla\" IN ('DIAS_DESDE_INICIO', 'DIAS_DESPUES_ENTREGA', 'ANTES_ENTREGA', 'PRE_ENTREGA', 'MANUAL', 'SIN_PLAZO'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"obra_documento_control\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"obra_documento_control\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.obra_documento_evento",
+    "label": "Create table \"obra_documento_evento\"",
+    "summary": "Creates table \"obra_documento_evento\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "obra_documento_evento"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"obra_documento_evento\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"obra_documento_evento\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"obra_documento_evento\"",
+        "sql": "CREATE TABLE \"public\".\"obra_documento_evento\" (\n  \"comentario\" character varying(500),\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"estado_anterior\" text,\n  \"estado_nuevo\" text NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"id_control\" int4 NOT NULL,\n  \"usuario\" character varying(255) NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"obra_documento_evento_estado_anterior_check_3cf7b709\" CHECK (\"estado_anterior\" IN ('PENDIENTE', 'ENVIADO', 'OBSERVADO', 'APROBADO', 'NO_APLICA')),\n  CONSTRAINT \"obra_documento_evento_estado_nuevo_check_976eea7c\" CHECK (\"estado_nuevo\" IN ('PENDIENTE', 'ENVIADO', 'OBSERVADO', 'APROBADO', 'NO_APLICA'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"obra_documento_evento\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"obra_documento_evento\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.obra_datos_generales.id_resp_oficina_tecnica",
+    "label": "Add column \"id_resp_oficina_tecnica\" to \"obra_datos_generales\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "id_resp_oficina_tecnica",
+        "table": "obra_datos_generales"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"id_resp_oficina_tecnica\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "obra_datos_generales",
+          "id_resp_oficina_tecnica"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"id_resp_oficina_tecnica\"",
+        "sql": "ALTER TABLE \"public\".\"obra_datos_generales\" ADD COLUMN \"id_resp_oficina_tecnica\" int4"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"id_resp_oficina_tecnica\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "obra_datos_generales",
+          "id_resp_oficina_tecnica"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.documento_exigido.documento_exigido_id_cliente_codigo_key",
+    "label": "Add unique constraint on \"documento_exigido\" (id_cliente, codigo)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "documento_exigido_id_cliente_codigo_key",
+        "table": "documento_exigido"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"documento_exigido_id_cliente_codigo_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "documento_exigido_id_cliente_codigo_key",
+          "public",
+          "\"public\".\"documento_exigido\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"documento_exigido_id_cliente_codigo_key\"",
+        "sql": "ALTER TABLE \"public\".\"documento_exigido\" ADD CONSTRAINT \"documento_exigido_id_cliente_codigo_key\" UNIQUE (\"id_cliente\", \"codigo\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"documento_exigido_id_cliente_codigo_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "documento_exigido_id_cliente_codigo_key",
+          "public",
+          "\"public\".\"documento_exigido\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.obra_documento_control.obra_documento_control_id_centro_costo_codigo_key",
+    "label": "Add unique constraint on \"obra_documento_control\" (id_centro_costo, codigo)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "obra_documento_control_id_centro_costo_codigo_key",
+        "table": "obra_documento_control"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"obra_documento_control_id_centro_costo_codigo_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_documento_control_id_centro_costo_codigo_key",
+          "public",
+          "\"public\".\"obra_documento_control\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"obra_documento_control_id_centro_costo_codigo_key\"",
+        "sql": "ALTER TABLE \"public\".\"obra_documento_control\" ADD CONSTRAINT \"obra_documento_control_id_centro_costo_codigo_key\" UNIQUE (\"id_centro_costo\", \"codigo\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"obra_documento_control_id_centro_costo_codigo_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_documento_control_id_centro_costo_codigo_key",
+          "public",
+          "\"public\".\"obra_documento_control\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.documento_exigido.documento_exigido_id_cliente_idx_87686a70",
+    "label": "Create index \"documento_exigido_id_cliente_idx_87686a70\" on \"documento_exigido\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "documento_exigido_id_cliente_idx_87686a70",
+        "table": "documento_exigido"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"documento_exigido_id_cliente_idx_87686a70\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"documento_exigido_id_cliente_idx_87686a70\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"documento_exigido_id_cliente_idx_87686a70\"",
+        "sql": "CREATE INDEX \"documento_exigido_id_cliente_idx_87686a70\" ON \"public\".\"documento_exigido\" (\"id_cliente\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"documento_exigido_id_cliente_idx_87686a70\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"documento_exigido_id_cliente_idx_87686a70\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.obra_datos_generales.obra_datos_generales_id_resp_oficina_tecnica_idx_dfceb27c",
+    "label": "Create index \"obra_datos_generales_id_resp_oficina_tecnica_idx_dfceb27c\" on \"obra_datos_generales\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "obra_datos_generales_id_resp_oficina_tecnica_idx_dfceb27c",
+        "table": "obra_datos_generales"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"obra_datos_generales_id_resp_oficina_tecnica_idx_dfceb27c\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"obra_datos_generales_id_resp_oficina_tecnica_idx_dfceb27c\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"obra_datos_generales_id_resp_oficina_tecnica_idx_dfceb27c\"",
+        "sql": "CREATE INDEX \"obra_datos_generales_id_resp_oficina_tecnica_idx_dfceb27c\" ON \"public\".\"obra_datos_generales\" (\"id_resp_oficina_tecnica\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"obra_datos_generales_id_resp_oficina_tecnica_idx_dfceb27c\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"obra_datos_generales_id_resp_oficina_tecnica_idx_dfceb27c\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.obra_documento_control.obra_documento_control_id_centro_costo_idx_8c84570b",
+    "label": "Create index \"obra_documento_control_id_centro_costo_idx_8c84570b\" on \"obra_documento_control\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "obra_documento_control_id_centro_costo_idx_8c84570b",
+        "table": "obra_documento_control"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"obra_documento_control_id_centro_costo_idx_8c84570b\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"obra_documento_control_id_centro_costo_idx_8c84570b\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"obra_documento_control_id_centro_costo_idx_8c84570b\"",
+        "sql": "CREATE INDEX \"obra_documento_control_id_centro_costo_idx_8c84570b\" ON \"public\".\"obra_documento_control\" (\"id_centro_costo\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"obra_documento_control_id_centro_costo_idx_8c84570b\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"obra_documento_control_id_centro_costo_idx_8c84570b\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.obra_documento_control.obra_documento_control_id_documento_exigido_idx_489d0d71",
+    "label": "Create index \"obra_documento_control_id_documento_exigido_idx_489d0d71\" on \"obra_documento_control\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "obra_documento_control_id_documento_exigido_idx_489d0d71",
+        "table": "obra_documento_control"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"obra_documento_control_id_documento_exigido_idx_489d0d71\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"obra_documento_control_id_documento_exigido_idx_489d0d71\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"obra_documento_control_id_documento_exigido_idx_489d0d71\"",
+        "sql": "CREATE INDEX \"obra_documento_control_id_documento_exigido_idx_489d0d71\" ON \"public\".\"obra_documento_control\" (\"id_documento_exigido\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"obra_documento_control_id_documento_exigido_idx_489d0d71\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"obra_documento_control_id_documento_exigido_idx_489d0d71\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.obra_documento_control.obra_documento_control_id_responsable_idx_f28b2d33",
+    "label": "Create index \"obra_documento_control_id_responsable_idx_f28b2d33\" on \"obra_documento_control\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "obra_documento_control_id_responsable_idx_f28b2d33",
+        "table": "obra_documento_control"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"obra_documento_control_id_responsable_idx_f28b2d33\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"obra_documento_control_id_responsable_idx_f28b2d33\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"obra_documento_control_id_responsable_idx_f28b2d33\"",
+        "sql": "CREATE INDEX \"obra_documento_control_id_responsable_idx_f28b2d33\" ON \"public\".\"obra_documento_control\" (\"id_responsable\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"obra_documento_control_id_responsable_idx_f28b2d33\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"obra_documento_control_id_responsable_idx_f28b2d33\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.obra_documento_evento.obra_documento_evento_id_control_idx_0819f8ca",
+    "label": "Create index \"obra_documento_evento_id_control_idx_0819f8ca\" on \"obra_documento_evento\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "obra_documento_evento_id_control_idx_0819f8ca",
+        "table": "obra_documento_evento"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"obra_documento_evento_id_control_idx_0819f8ca\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"obra_documento_evento_id_control_idx_0819f8ca\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"obra_documento_evento_id_control_idx_0819f8ca\"",
+        "sql": "CREATE INDEX \"obra_documento_evento_id_control_idx_0819f8ca\" ON \"public\".\"obra_documento_evento\" (\"id_control\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"obra_documento_evento_id_control_idx_0819f8ca\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"obra_documento_evento_id_control_idx_0819f8ca\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.documento_exigido.documento_exigido_id_cliente_fkey",
+    "label": "Add foreign key \"documento_exigido_id_cliente_fkey\" on \"documento_exigido\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "documento_exigido_id_cliente_fkey",
+        "table": "documento_exigido"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"documento_exigido_id_cliente_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "documento_exigido_id_cliente_fkey",
+          "public",
+          "\"public\".\"documento_exigido\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"documento_exigido_id_cliente_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"documento_exigido\"\nADD CONSTRAINT \"documento_exigido_id_cliente_fkey\"\nFOREIGN KEY (\"id_cliente\")\nREFERENCES \"public\".\"anexos\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"documento_exigido_id_cliente_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "documento_exigido_id_cliente_fkey",
+          "public",
+          "\"public\".\"documento_exigido\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.obra_datos_generales.obra_datos_generales_id_resp_oficina_tecnica_fkey",
+    "label": "Add foreign key \"obra_datos_generales_id_resp_oficina_tecnica_fkey\" on \"obra_datos_generales\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "obra_datos_generales_id_resp_oficina_tecnica_fkey",
+        "table": "obra_datos_generales"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"obra_datos_generales_id_resp_oficina_tecnica_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_datos_generales_id_resp_oficina_tecnica_fkey",
+          "public",
+          "\"public\".\"obra_datos_generales\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"obra_datos_generales_id_resp_oficina_tecnica_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"obra_datos_generales\"\nADD CONSTRAINT \"obra_datos_generales_id_resp_oficina_tecnica_fkey\"\nFOREIGN KEY (\"id_resp_oficina_tecnica\")\nREFERENCES \"public\".\"anexos\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"obra_datos_generales_id_resp_oficina_tecnica_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_datos_generales_id_resp_oficina_tecnica_fkey",
+          "public",
+          "\"public\".\"obra_datos_generales\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.obra_documento_control.obra_documento_control_id_centro_costo_fkey",
+    "label": "Add foreign key \"obra_documento_control_id_centro_costo_fkey\" on \"obra_documento_control\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "obra_documento_control_id_centro_costo_fkey",
+        "table": "obra_documento_control"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"obra_documento_control_id_centro_costo_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_documento_control_id_centro_costo_fkey",
+          "public",
+          "\"public\".\"obra_documento_control\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"obra_documento_control_id_centro_costo_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"obra_documento_control\"\nADD CONSTRAINT \"obra_documento_control_id_centro_costo_fkey\"\nFOREIGN KEY (\"id_centro_costo\")\nREFERENCES \"public\".\"CentroCostos\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"obra_documento_control_id_centro_costo_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_documento_control_id_centro_costo_fkey",
+          "public",
+          "\"public\".\"obra_documento_control\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.obra_documento_control.obra_documento_control_id_documento_exigido_fkey",
+    "label": "Add foreign key \"obra_documento_control_id_documento_exigido_fkey\" on \"obra_documento_control\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "obra_documento_control_id_documento_exigido_fkey",
+        "table": "obra_documento_control"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"obra_documento_control_id_documento_exigido_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_documento_control_id_documento_exigido_fkey",
+          "public",
+          "\"public\".\"obra_documento_control\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"obra_documento_control_id_documento_exigido_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"obra_documento_control\"\nADD CONSTRAINT \"obra_documento_control_id_documento_exigido_fkey\"\nFOREIGN KEY (\"id_documento_exigido\")\nREFERENCES \"public\".\"documento_exigido\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"obra_documento_control_id_documento_exigido_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_documento_control_id_documento_exigido_fkey",
+          "public",
+          "\"public\".\"obra_documento_control\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.obra_documento_control.obra_documento_control_id_responsable_fkey",
+    "label": "Add foreign key \"obra_documento_control_id_responsable_fkey\" on \"obra_documento_control\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "obra_documento_control_id_responsable_fkey",
+        "table": "obra_documento_control"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"obra_documento_control_id_responsable_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_documento_control_id_responsable_fkey",
+          "public",
+          "\"public\".\"obra_documento_control\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"obra_documento_control_id_responsable_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"obra_documento_control\"\nADD CONSTRAINT \"obra_documento_control_id_responsable_fkey\"\nFOREIGN KEY (\"id_responsable\")\nREFERENCES \"public\".\"anexos\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"obra_documento_control_id_responsable_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_documento_control_id_responsable_fkey",
+          "public",
+          "\"public\".\"obra_documento_control\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.obra_documento_evento.obra_documento_evento_id_control_fkey",
+    "label": "Add foreign key \"obra_documento_evento_id_control_fkey\" on \"obra_documento_evento\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "obra_documento_evento_id_control_fkey",
+        "table": "obra_documento_evento"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"obra_documento_evento_id_control_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_documento_evento_id_control_fkey",
+          "public",
+          "\"public\".\"obra_documento_evento\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"obra_documento_evento_id_control_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"obra_documento_evento\"\nADD CONSTRAINT \"obra_documento_evento_id_control_fkey\"\nFOREIGN KEY (\"id_control\")\nREFERENCES \"public\".\"obra_documento_control\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"obra_documento_evento_id_control_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "obra_documento_evento_id_control_fkey",
+          "public",
+          "\"public\".\"obra_documento_evento\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "data.documentos-obra.listas",
+    "label": "Listas de documentos exigidos de Tambo, Aruma y Mass",
+    "summary": "Carga la lista de cada cliente a sus anexos existentes (RN-59, RN-61)",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "documento_exigido"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "alta de los documentos que faltan",
+        "sql": "INSERT INTO \"public\".\"documento_exigido\" (\"id_cliente\", \"codigo\", \"nombre\", \"descripcion\", \"regla\", \"dias\", \"orden\")\n            SELECT a.\"id\", l.\"codigo\", l.\"nombre\", l.\"descripcion\", l.\"regla\", l.\"dias\", l.\"orden\"\n              FROM (VALUES\n  ('TAMBO', 'EXP_ELECTRICO', 'Expediente eléctrico', '5 primeros días: inicio de obra', 'DIAS_DESDE_INICIO', 5, 1),\n  ('TAMBO', 'EXP_F1', 'Expediente F1', 'Depende de la solicitud de Tambo', 'MANUAL', NULL::int, 2),\n  ('TAMBO', 'INDECI', 'INDECI', 'Listado de Excel', 'ANTES_ENTREGA', NULL::int, 3),\n  ('TAMBO', 'INFORME_F1', 'Informe F1', 'Antes de la entrega', 'ANTES_ENTREGA', NULL::int, 4),\n  ('TAMBO', 'DOSSIER_FISICO', 'Dossier físico', 'Preentrega en tienda', 'PRE_ENTREGA', NULL::int, 5),\n  ('TAMBO', 'DOSSIER_DIGITAL', 'Dossier digital', '5 días después de la entrega de la tienda', 'DIAS_DESPUES_ENTREGA', 5, 6),\n  ('ARUMA', 'PLANOS', 'Planos', 'Planos de especialidad a detalle', 'SIN_PLAZO', NULL::int, 1),\n  ('ARUMA', 'ESTADO_ACTUAL', 'Estado actual', 'Informe de estado actual de la tienda', 'SIN_PLAZO', NULL::int, 2),\n  ('ARUMA', 'INDECI', 'INDECI', 'Solo en tienda nueva', 'SIN_PLAZO', NULL::int, 3),\n  ('ARUMA', 'DOSSIER_DIGITAL', 'Dossier digital', 'Antes de la fecha de entrega', 'ANTES_ENTREGA', NULL::int, 4),\n  ('ARUMA', 'DOSSIER_FISICO', 'Dossier físico', 'Solicitud de proyectos', 'SIN_PLAZO', NULL::int, 5),\n  ('MASS', 'PLANOS', 'Planos', 'Planos de especialidad a detalle', 'SIN_PLAZO', NULL::int, 1),\n  ('MASS', 'ESTADO_ACTUAL', 'Estado actual', 'Informe de estado actual de la tienda', 'SIN_PLAZO', NULL::int, 2),\n  ('MASS', 'INDECI', 'INDECI', 'Solo en tienda nueva', 'SIN_PLAZO', NULL::int, 3),\n  ('MASS', 'DOSSIER_DIGITAL', 'Dossier digital', 'Antes de la fecha de entrega', 'ANTES_ENTREGA', NULL::int, 4),\n  ('MASS', 'DOSSIER_FISICO', 'Dossier físico', 'Solicitud de proyectos', 'SIN_PLAZO', NULL::int, 5)\n) AS l(\"lista\", \"codigo\", \"nombre\", \"descripcion\", \"regla\", \"dias\", \"orden\") CROSS JOIN \"public\".\"anexos\" a WHERE (CASE l.\"lista\"\n    WHEN 'TAMBO' THEN a.\"Anexo\" ILIKE 'TIENDAS TAMBO%'\n    WHEN 'ARUMA' THEN a.\"Anexo\" ILIKE 'TIENDAS ARUMA%'\n    ELSE a.\"Anexo\" ILIKE 'TIENDAS MASS%' END)\n            ON CONFLICT (\"id_cliente\", \"codigo\") DO NOTHING",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "cada anexo de esos clientes tiene su lista",
+        "sql": "SELECT NOT EXISTS (SELECT 1 FROM (VALUES\n  ('TAMBO', 'EXP_ELECTRICO', 'Expediente eléctrico', '5 primeros días: inicio de obra', 'DIAS_DESDE_INICIO', 5, 1),\n  ('TAMBO', 'EXP_F1', 'Expediente F1', 'Depende de la solicitud de Tambo', 'MANUAL', NULL::int, 2),\n  ('TAMBO', 'INDECI', 'INDECI', 'Listado de Excel', 'ANTES_ENTREGA', NULL::int, 3),\n  ('TAMBO', 'INFORME_F1', 'Informe F1', 'Antes de la entrega', 'ANTES_ENTREGA', NULL::int, 4),\n  ('TAMBO', 'DOSSIER_FISICO', 'Dossier físico', 'Preentrega en tienda', 'PRE_ENTREGA', NULL::int, 5),\n  ('TAMBO', 'DOSSIER_DIGITAL', 'Dossier digital', '5 días después de la entrega de la tienda', 'DIAS_DESPUES_ENTREGA', 5, 6),\n  ('ARUMA', 'PLANOS', 'Planos', 'Planos de especialidad a detalle', 'SIN_PLAZO', NULL::int, 1),\n  ('ARUMA', 'ESTADO_ACTUAL', 'Estado actual', 'Informe de estado actual de la tienda', 'SIN_PLAZO', NULL::int, 2),\n  ('ARUMA', 'INDECI', 'INDECI', 'Solo en tienda nueva', 'SIN_PLAZO', NULL::int, 3),\n  ('ARUMA', 'DOSSIER_DIGITAL', 'Dossier digital', 'Antes de la fecha de entrega', 'ANTES_ENTREGA', NULL::int, 4),\n  ('ARUMA', 'DOSSIER_FISICO', 'Dossier físico', 'Solicitud de proyectos', 'SIN_PLAZO', NULL::int, 5),\n  ('MASS', 'PLANOS', 'Planos', 'Planos de especialidad a detalle', 'SIN_PLAZO', NULL::int, 1),\n  ('MASS', 'ESTADO_ACTUAL', 'Estado actual', 'Informe de estado actual de la tienda', 'SIN_PLAZO', NULL::int, 2),\n  ('MASS', 'INDECI', 'INDECI', 'Solo en tienda nueva', 'SIN_PLAZO', NULL::int, 3),\n  ('MASS', 'DOSSIER_DIGITAL', 'Dossier digital', 'Antes de la fecha de entrega', 'ANTES_ENTREGA', NULL::int, 4),\n  ('MASS', 'DOSSIER_FISICO', 'Dossier físico', 'Solicitud de proyectos', 'SIN_PLAZO', NULL::int, 5)\n) AS l(\"lista\", \"codigo\", \"nombre\", \"descripcion\", \"regla\", \"dias\", \"orden\") CROSS JOIN \"public\".\"anexos\" a WHERE (CASE l.\"lista\"\n    WHEN 'TAMBO' THEN a.\"Anexo\" ILIKE 'TIENDAS TAMBO%'\n    WHEN 'ARUMA' THEN a.\"Anexo\" ILIKE 'TIENDAS ARUMA%'\n    ELSE a.\"Anexo\" ILIKE 'TIENDAS MASS%' END)\n              AND NOT EXISTS (SELECT 1 FROM \"public\".\"documento_exigido\" d WHERE d.\"id_cliente\" = a.\"id\" AND d.\"codigo\" = l.\"codigo\")) AS \"result\"",
+        "params": []
+      }
+    ]
+  },
+  {
+    "id": "data.modulo.obra-documentos",
+    "label": "Modulo «Documentos por obra» (51.º): sin permisos por defecto, solo el Administrador",
+    "summary": "Inserta obra.documentos en la tabla modulo",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "modulo"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "Modulo obra.documentos",
+        "sql": "INSERT INTO \"public\".\"modulo\" (\"clave\", \"nombre\", \"grupo\", \"ruta\", \"orden\", \"admite_aprobar\", \"admite_anular\")\n            VALUES ('obra.documentos', 'Documentos por obra', 'Proyectos', '/operaciones/documentos', 50, false, false)\n            ON CONFLICT (\"clave\") DO NOTHING",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "el modulo existe",
+        "sql": "SELECT EXISTS (SELECT 1 FROM \"public\".\"modulo\" WHERE \"clave\" = 'obra.documentos') AS \"result\"",
+        "params": []
+      }
+    ]
+  }
+]

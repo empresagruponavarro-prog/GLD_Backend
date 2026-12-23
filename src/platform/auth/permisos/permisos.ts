@@ -58,8 +58,17 @@ export const CLAVES_MODULO = [
   'proyectos.categorias',
   // 45.º: Procura: paquetes, cotizaciones y confirmación del ganador (migración 20261128T1534_procura_paquetes; plan 13).
   'procura',
-  // 46.º: Documentos › Caja chica (migración 20261201T2030_modulo_caja_chica): fondos, gastos, rendiciones y reposición.
+  // 46.º: Gerencia: liquidación económica de la obra, cierre mensual y tablero de resultados (migración 20261209T1726_gerencia_liquidacion_economica; plan 18).
+  'gerencia',
+  // 47.º: Documentos › Caja chica (migración 20261201T2030_modulo_caja_chica): fondos, gastos, rendiciones y reposición.
   'caja-chica',
+  // 48.º y 49.º: Plantillas de FUR y Logística (migración 20261218T0248_envios_obra_plantillas; plan 20).
+  'requerimientos.plantillas',
+  'operaciones.logistica',
+  // 50.º: Documentos › Comprobantes (migración 20261218T1210_comprobantes_conformidad; plan 20, F6).
+  'documentos.comprobantes',
+  // 51.º: Operaciones › Documentos por obra (migración 20261218T1242_documentos_obra_control; plan 20, F7).
+  'obra.documentos',
 ] as const;
 
 export type ClaveModulo = (typeof CLAVES_MODULO)[number];
@@ -141,11 +150,15 @@ export const MODULOS_ADMITEN_APROBAR: readonly ClaveModulo[] = [
   'valorizaciones.administracion',
   // Plan 13: el jefe de procura confirma u observa al ganador de un paquete.
   'procura',
+  // Plan 18: cerrar y reabrir el mes de costos, y el cierre de la obra.
+  'gerencia',
   // Caja chica: constituir fondos y aprobar rendiciones.
   'caja-chica',
   // GRP (DG2): aprobar un presupuesto y liquidar una obra (migración 20261105T0241_grp_cadena_obra).
   'presupuestos',
   'obra',
+  // Plan 20 (F6, RN-69): Gerencia autoriza recibir una compra sin guía (migración 20261218T1210_comprobantes_conformidad).
+  'almacen.recepciones',
 ];
 
 export const MODULOS_ADMITEN_ANULAR: readonly ClaveModulo[] = [
@@ -185,6 +198,21 @@ export const MODULOS_ESTRICTOS_PROCURA: readonly ClaveModulo[] = ['procura'];
 export const MODULOS_ESTRICTOS_CAJA_CHICA: readonly ClaveModulo[] = ['caja-chica'];
 
 /**
+ * Gerencia (plan 18) también va SIEMPRE en estricto: muestra la utilidad real de las obras y el cierre mensual fija el reparto de costos.
+ * Sin permisos por defecto: solo el Administrador, hasta que se asigne el módulo a un rol.
+ */
+export const MODULOS_ESTRICTOS_GERENCIA: readonly ClaveModulo[] = ['gerencia'];
+
+/** Plantillas de FUR y Logística (plan 20): fijan proveedor y precio de lo que se compra para las obras; siempre en estricto y sin permisos por defecto. */
+export const MODULOS_ESTRICTOS_ENVIOS: readonly ClaveModulo[] = ['requerimientos.plantillas', 'operaciones.logistica'];
+
+/** Comprobantes (plan 20, F6): sustento de los pagos; siempre en estricto y sin permisos por defecto. */
+export const MODULOS_ESTRICTOS_COMPROBANTES: readonly ClaveModulo[] = ['documentos.comprobantes'];
+
+/** Documentos por obra (plan 20, F7): lo que cada cliente exige y su control; siempre en estricto y sin permisos por defecto. */
+export const MODULOS_ESTRICTOS_DOCUMENTOS_OBRA: readonly ClaveModulo[] = ['obra.documentos'];
+
+/**
  * Grupo "Administración": en la API se aplica SIEMPRE en modo estricto, también en modo auditoría
  * (plan §7.2), porque antes de la etapa C ya estaba restringido al Administrador.
  */
@@ -204,9 +232,11 @@ export function esModuloSinFiltroDeArea(clave: string): boolean {
   return MODULOS_SIN_FILTRO_DE_AREA.some((c) => c === clave);
 }
 
-/** ¿La API aplica este módulo siempre en estricto? (Administración, los de valorizaciones y Procura). */
+/** ¿La API aplica este módulo siempre en estricto? (Administración, los de valorizaciones, Procura y Gerencia). */
 export function esModuloEstricto(clave: string): boolean {
-  return [MODULOS_ADMINISTRACION, MODULOS_ESTRICTOS_VALORIZACIONES, MODULOS_ESTRICTOS_PROCURA, MODULOS_ESTRICTOS_CAJA_CHICA].some((m) => m.some((c) => c === clave));
+  return [MODULOS_ADMINISTRACION, MODULOS_ESTRICTOS_VALORIZACIONES, MODULOS_ESTRICTOS_PROCURA, MODULOS_ESTRICTOS_GERENCIA, MODULOS_ESTRICTOS_CAJA_CHICA, MODULOS_ESTRICTOS_ENVIOS, MODULOS_ESTRICTOS_COMPROBANTES, MODULOS_ESTRICTOS_DOCUMENTOS_OBRA].some((m) =>
+    m.some((c) => c === clave),
+  );
 }
 
 export function esModuloAdministracion(clave: string): boolean {

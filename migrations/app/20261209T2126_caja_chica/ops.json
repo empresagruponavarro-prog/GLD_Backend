@@ -1,0 +1,631 @@
+[
+  {
+    "id": "table.caja_fondo",
+    "label": "Create table \"caja_fondo\"",
+    "summary": "Creates table \"caja_fondo\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "caja_fondo"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"caja_fondo\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"caja_fondo\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"caja_fondo\"",
+        "sql": "CREATE TABLE \"public\".\"caja_fondo\" (\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"empresa\" character varying(120) NOT NULL,\n  \"estado\" text DEFAULT 'ABIERTO' NOT NULL,\n  \"fecha\" date NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"id_trabajador\" int4 NOT NULL,\n  \"monto_entregado\" numeric NOT NULL,\n  \"registrado_por\" character varying(255),\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"caja_fondo_estado_check_f65d2af0\" CHECK (\"estado\" IN ('ABIERTO', 'CERRADO'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"caja_fondo\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"caja_fondo\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.caja_fondo_ajuste",
+    "label": "Create table \"caja_fondo_ajuste\"",
+    "summary": "Creates table \"caja_fondo_ajuste\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "caja_fondo_ajuste"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"caja_fondo_ajuste\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"caja_fondo_ajuste\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"caja_fondo_ajuste\"",
+        "sql": "CREATE TABLE \"public\".\"caja_fondo_ajuste\" (\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"id_fondo\" int4 NOT NULL,\n  \"monto_anterior\" numeric NOT NULL,\n  \"monto_nuevo\" numeric NOT NULL,\n  \"motivo\" character varying(300) NOT NULL,\n  \"registrado_por\" character varying(255),\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"caja_fondo_ajuste\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"caja_fondo_ajuste\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.caja_gasto",
+    "label": "Create table \"caja_gasto\"",
+    "summary": "Creates table \"caja_gasto\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "caja_gasto"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"caja_gasto\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"caja_gasto\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"caja_gasto\"",
+        "sql": "CREATE TABLE \"public\".\"caja_gasto\" (\n  \"adjunto_nombre\" character varying(200),\n  \"comprobante\" character varying(60),\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"descripcion\" character varying(300) NOT NULL,\n  \"destino\" character varying(160) NOT NULL,\n  \"fecha\" date NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"id_centro_costo\" int4,\n  \"id_fondo\" int4 NOT NULL,\n  \"id_rendicion\" int4,\n  \"monto\" numeric NOT NULL,\n  \"nota\" character varying(300),\n  \"registrado_por\" character varying(255),\n  \"repuesto\" bool DEFAULT false NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"caja_gasto\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"caja_gasto\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.caja_rendicion",
+    "label": "Create table \"caja_rendicion\"",
+    "summary": "Creates table \"caja_rendicion\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "caja_rendicion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"caja_rendicion\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"caja_rendicion\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"caja_rendicion\"",
+        "sql": "CREATE TABLE \"public\".\"caja_rendicion\" (\n  \"aprobado_en\" timestamptz,\n  \"aprobado_por\" character varying(255),\n  \"comentario\" character varying(300),\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"desde\" date NOT NULL,\n  \"elaborado_por\" character varying(255),\n  \"estado\" text DEFAULT 'BORRADOR' NOT NULL,\n  \"hasta\" date NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"id_documento_origen\" int4,\n  \"id_fondo\" int4 NOT NULL,\n  \"numero\" character varying(20) NOT NULL,\n  \"numero_documento\" character varying(20),\n  \"pagado_en\" timestamptz,\n  \"pagado_por\" character varying(255),\n  \"total\" numeric DEFAULT '0'::numeric NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"caja_rendicion_estado_check_53248a7b\" CHECK (\"estado\" IN ('BORRADOR', 'EN_REVISION', 'OBSERVADA', 'APROBADA', 'PAGADA', 'ANULADA'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"caja_rendicion\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"caja_rendicion\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.caja_rendicion.caja_rendicion_numero_key",
+    "label": "Add unique constraint on \"caja_rendicion\" (numero)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "caja_rendicion_numero_key",
+        "table": "caja_rendicion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"caja_rendicion_numero_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "caja_rendicion_numero_key",
+          "public",
+          "\"public\".\"caja_rendicion\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"caja_rendicion_numero_key\"",
+        "sql": "ALTER TABLE \"public\".\"caja_rendicion\" ADD CONSTRAINT \"caja_rendicion_numero_key\" UNIQUE (\"numero\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"caja_rendicion_numero_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "caja_rendicion_numero_key",
+          "public",
+          "\"public\".\"caja_rendicion\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.caja_fondo.caja_fondo_id_trabajador_idx_efbff78d",
+    "label": "Create index \"caja_fondo_id_trabajador_idx_efbff78d\" on \"caja_fondo\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "caja_fondo_id_trabajador_idx_efbff78d",
+        "table": "caja_fondo"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"caja_fondo_id_trabajador_idx_efbff78d\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"caja_fondo_id_trabajador_idx_efbff78d\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"caja_fondo_id_trabajador_idx_efbff78d\"",
+        "sql": "CREATE INDEX \"caja_fondo_id_trabajador_idx_efbff78d\" ON \"public\".\"caja_fondo\" (\"id_trabajador\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"caja_fondo_id_trabajador_idx_efbff78d\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"caja_fondo_id_trabajador_idx_efbff78d\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.caja_fondo_ajuste.caja_fondo_ajuste_id_fondo_idx_3a2d94ed",
+    "label": "Create index \"caja_fondo_ajuste_id_fondo_idx_3a2d94ed\" on \"caja_fondo_ajuste\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "caja_fondo_ajuste_id_fondo_idx_3a2d94ed",
+        "table": "caja_fondo_ajuste"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"caja_fondo_ajuste_id_fondo_idx_3a2d94ed\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"caja_fondo_ajuste_id_fondo_idx_3a2d94ed\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"caja_fondo_ajuste_id_fondo_idx_3a2d94ed\"",
+        "sql": "CREATE INDEX \"caja_fondo_ajuste_id_fondo_idx_3a2d94ed\" ON \"public\".\"caja_fondo_ajuste\" (\"id_fondo\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"caja_fondo_ajuste_id_fondo_idx_3a2d94ed\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"caja_fondo_ajuste_id_fondo_idx_3a2d94ed\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.caja_gasto.caja_gasto_id_centro_costo_idx_8c84570b",
+    "label": "Create index \"caja_gasto_id_centro_costo_idx_8c84570b\" on \"caja_gasto\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "caja_gasto_id_centro_costo_idx_8c84570b",
+        "table": "caja_gasto"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"caja_gasto_id_centro_costo_idx_8c84570b\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"caja_gasto_id_centro_costo_idx_8c84570b\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"caja_gasto_id_centro_costo_idx_8c84570b\"",
+        "sql": "CREATE INDEX \"caja_gasto_id_centro_costo_idx_8c84570b\" ON \"public\".\"caja_gasto\" (\"id_centro_costo\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"caja_gasto_id_centro_costo_idx_8c84570b\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"caja_gasto_id_centro_costo_idx_8c84570b\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.caja_gasto.caja_gasto_id_fondo_idx_3a2d94ed",
+    "label": "Create index \"caja_gasto_id_fondo_idx_3a2d94ed\" on \"caja_gasto\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "caja_gasto_id_fondo_idx_3a2d94ed",
+        "table": "caja_gasto"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"caja_gasto_id_fondo_idx_3a2d94ed\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"caja_gasto_id_fondo_idx_3a2d94ed\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"caja_gasto_id_fondo_idx_3a2d94ed\"",
+        "sql": "CREATE INDEX \"caja_gasto_id_fondo_idx_3a2d94ed\" ON \"public\".\"caja_gasto\" (\"id_fondo\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"caja_gasto_id_fondo_idx_3a2d94ed\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"caja_gasto_id_fondo_idx_3a2d94ed\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.caja_gasto.caja_gasto_id_rendicion_idx_c4f14894",
+    "label": "Create index \"caja_gasto_id_rendicion_idx_c4f14894\" on \"caja_gasto\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "caja_gasto_id_rendicion_idx_c4f14894",
+        "table": "caja_gasto"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"caja_gasto_id_rendicion_idx_c4f14894\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"caja_gasto_id_rendicion_idx_c4f14894\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"caja_gasto_id_rendicion_idx_c4f14894\"",
+        "sql": "CREATE INDEX \"caja_gasto_id_rendicion_idx_c4f14894\" ON \"public\".\"caja_gasto\" (\"id_rendicion\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"caja_gasto_id_rendicion_idx_c4f14894\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"caja_gasto_id_rendicion_idx_c4f14894\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.caja_rendicion.caja_rendicion_id_fondo_idx_3a2d94ed",
+    "label": "Create index \"caja_rendicion_id_fondo_idx_3a2d94ed\" on \"caja_rendicion\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "caja_rendicion_id_fondo_idx_3a2d94ed",
+        "table": "caja_rendicion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"caja_rendicion_id_fondo_idx_3a2d94ed\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"caja_rendicion_id_fondo_idx_3a2d94ed\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"caja_rendicion_id_fondo_idx_3a2d94ed\"",
+        "sql": "CREATE INDEX \"caja_rendicion_id_fondo_idx_3a2d94ed\" ON \"public\".\"caja_rendicion\" (\"id_fondo\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"caja_rendicion_id_fondo_idx_3a2d94ed\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"caja_rendicion_id_fondo_idx_3a2d94ed\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.caja_fondo_ajuste.caja_fondo_ajuste_id_fondo_fkey",
+    "label": "Add foreign key \"caja_fondo_ajuste_id_fondo_fkey\" on \"caja_fondo_ajuste\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "caja_fondo_ajuste_id_fondo_fkey",
+        "table": "caja_fondo_ajuste"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"caja_fondo_ajuste_id_fondo_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "caja_fondo_ajuste_id_fondo_fkey",
+          "public",
+          "\"public\".\"caja_fondo_ajuste\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"caja_fondo_ajuste_id_fondo_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"caja_fondo_ajuste\"\nADD CONSTRAINT \"caja_fondo_ajuste_id_fondo_fkey\"\nFOREIGN KEY (\"id_fondo\")\nREFERENCES \"public\".\"caja_fondo\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"caja_fondo_ajuste_id_fondo_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "caja_fondo_ajuste_id_fondo_fkey",
+          "public",
+          "\"public\".\"caja_fondo_ajuste\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.caja_gasto.caja_gasto_id_fondo_fkey",
+    "label": "Add foreign key \"caja_gasto_id_fondo_fkey\" on \"caja_gasto\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "caja_gasto_id_fondo_fkey",
+        "table": "caja_gasto"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"caja_gasto_id_fondo_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "caja_gasto_id_fondo_fkey",
+          "public",
+          "\"public\".\"caja_gasto\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"caja_gasto_id_fondo_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"caja_gasto\"\nADD CONSTRAINT \"caja_gasto_id_fondo_fkey\"\nFOREIGN KEY (\"id_fondo\")\nREFERENCES \"public\".\"caja_fondo\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"caja_gasto_id_fondo_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "caja_gasto_id_fondo_fkey",
+          "public",
+          "\"public\".\"caja_gasto\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.caja_gasto.caja_gasto_id_rendicion_fkey",
+    "label": "Add foreign key \"caja_gasto_id_rendicion_fkey\" on \"caja_gasto\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "caja_gasto_id_rendicion_fkey",
+        "table": "caja_gasto"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"caja_gasto_id_rendicion_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "caja_gasto_id_rendicion_fkey",
+          "public",
+          "\"public\".\"caja_gasto\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"caja_gasto_id_rendicion_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"caja_gasto\"\nADD CONSTRAINT \"caja_gasto_id_rendicion_fkey\"\nFOREIGN KEY (\"id_rendicion\")\nREFERENCES \"public\".\"caja_rendicion\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"caja_gasto_id_rendicion_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "caja_gasto_id_rendicion_fkey",
+          "public",
+          "\"public\".\"caja_gasto\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.caja_rendicion.caja_rendicion_id_fondo_fkey",
+    "label": "Add foreign key \"caja_rendicion_id_fondo_fkey\" on \"caja_rendicion\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "caja_rendicion_id_fondo_fkey",
+        "table": "caja_rendicion"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"caja_rendicion_id_fondo_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "caja_rendicion_id_fondo_fkey",
+          "public",
+          "\"public\".\"caja_rendicion\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"caja_rendicion_id_fondo_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"caja_rendicion\"\nADD CONSTRAINT \"caja_rendicion_id_fondo_fkey\"\nFOREIGN KEY (\"id_fondo\")\nREFERENCES \"public\".\"caja_fondo\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"caja_rendicion_id_fondo_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "caja_rendicion_id_fondo_fkey",
+          "public",
+          "\"public\".\"caja_rendicion\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "data.modulo.caja_chica",
+    "label": "Módulo «Caja chica» (47.º): sin permisos por defecto, solo el Administrador",
+    "summary": "Inserta el módulo caja-chica en la tabla modulo",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "modulo"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "Módulo caja-chica",
+        "sql": "INSERT INTO \"public\".\"modulo\" (\"clave\", \"nombre\", \"grupo\", \"ruta\", \"orden\", \"admite_aprobar\", \"admite_anular\")\n                  VALUES ('caja-chica', 'Caja chica', 'Documentos', '/caja-chica', 46, true, true)\n                  ON CONFLICT (\"clave\") DO NOTHING",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "el módulo existe",
+        "sql": "SELECT EXISTS (SELECT 1 FROM \"public\".\"modulo\" WHERE \"clave\" = 'caja-chica') AS \"result\"",
+        "params": []
+      }
+    ]
+  }
+]

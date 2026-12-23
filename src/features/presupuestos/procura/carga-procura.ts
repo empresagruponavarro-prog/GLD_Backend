@@ -56,6 +56,8 @@ export interface PaqueteProcura extends PaqueteEntrada {
   idArea: number | null;
   area: string | null;
   propuesta: (Firma & { comentario: string | null }) | null;
+  /** Plan 18 (RN-16): orden interna propuesta de un paquete de personal propio, pendiente del jefe de procura. */
+  ordenInterna: (Firma & { monto: number }) | null;
   observacionJefe: (Firma & { motivo: string | null }) | null;
   confirmacion: Firma | null;
 }
@@ -119,6 +121,9 @@ interface PaqueteRow {
   confirmado_por: string | null;
   confirmado_en: string | null;
   pago_simple: boolean;
+  orden_interna_monto: string | null;
+  orden_interna_por: string | null;
+  orden_interna_en: string | null;
 }
 
 export async function cargarProcura(
@@ -230,6 +235,7 @@ export async function cargarProcura(
       id: I, id_ppto: I, codigo: T, nombre: T, orden: I, modalidad: T, observacion: TN, id_categoria: IN, id_area: IN, area: TN,
       id_propuesta: IN, propuesto_por: TN, propuesto_en: TN, comentario_propuesta: TN, observado_por: TN, observado_en: TN,
       motivo_observacion: TN, confirmado_por: TN, confirmado_en: TN, categoria: TN, pago_simple: B,
+      orden_interna_monto: TN, orden_interna_por: TN, orden_interna_en: TN,
     },
     tx,
   )`
@@ -238,7 +244,8 @@ export async function cargarProcura(
            pq.observacion, pq.id_categoria, pq.id_area, ar.nombre::text AS area, pq.id_cotizacion_propuesta AS id_propuesta,
            pq.propuesto_por::text AS propuesto_por, pq.propuesto_en::text AS propuesto_en, pq.comentario_propuesta,
            pq.observado_por::text AS observado_por, pq.observado_en::text AS observado_en, pq.motivo_observacion,
-           pq.confirmado_por::text AS confirmado_por, pq.confirmado_en::text AS confirmado_en, pq.pago_simple
+           pq.confirmado_por::text AS confirmado_por, pq.confirmado_en::text AS confirmado_en, pq.pago_simple,
+           pq.orden_interna_monto::text AS orden_interna_monto, pq.orden_interna_por::text AS orden_interna_por, pq.orden_interna_en::text AS orden_interna_en
       FROM ppto_paquete pq LEFT JOIN area ar ON ar.id = pq.id_area
      WHERE pq.id_presupuesto = ANY(string_to_array(${ids}::text, ',')::int[])
      ORDER BY pq.id_presupuesto, pq.orden, pq.codigo`;
@@ -286,6 +293,8 @@ export async function cargarProcura(
       categoria: p.categoria,
       pagoSimple: p.pago_simple,
       idPropuesta: p.id_propuesta,
+      ordenInternaPendiente: p.orden_interna_monto !== null,
+      ordenInterna: p.orden_interna_monto === null ? null : { monto: Number(p.orden_interna_monto), por: p.orden_interna_por ?? '', en: p.orden_interna_en },
       cotizaciones: cotizaciones
         .filter((c) => c.id_paquete === p.id)
         .map((c) => {
