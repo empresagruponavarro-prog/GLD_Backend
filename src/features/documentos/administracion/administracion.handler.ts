@@ -24,6 +24,7 @@ import {
 import { exigirPaqueteDelCc } from '../../presupuestos/procura/shared/paquete-de-cc.js';
 import { insertarDocumentoOrigen, totalEnSoles } from '../shared/documento-origen-insert.js';
 import { agruparDocumentos, type GrupoDocumentos } from './agrupar-documentos.js';
+import { toLimaDate } from '../../../platform/db/temporal.js';
 import {
   AnularDocumentoDto,
   CreateDocumentoDirectoDto,
@@ -409,7 +410,7 @@ export class AdministracionHandler {
       const [prov] = doc.id_anexo
         ? await q.rows<{ ex: boolean }>({ ex: B }, tx)`SELECT COALESCE(exceptuado_retencion, false) AS ex FROM anexos WHERE id = ${doc.id_anexo}::int`
         : [];
-      const totalSoles = await totalEnSoles(this.sql, tx, total, doc.moneda_id, doc.simbolo, doc.emision ?? new Date().toISOString().slice(0, 10));
+      const totalSoles = await totalEnSoles(this.sql, tx, total, doc.moneda_id, doc.simbolo, doc.emision ?? toLimaDate(new Date())!);
       let retencionManual: number | undefined;
       if (dto.retencion_monto === null) retencionManual = undefined;
       else if (dto.retencion_monto !== undefined) retencionManual = dto.retencion_monto;

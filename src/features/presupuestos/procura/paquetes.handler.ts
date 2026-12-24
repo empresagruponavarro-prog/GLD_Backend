@@ -38,6 +38,7 @@ const itemDto = (i: ItemProcura): ItemProcuraDto => ({
   codigo: i.codigo,
   descripcion: i.descripcion,
   unidad: i.unidad,
+  tiene_metrado: i.tieneMetrado,
   id_categoria: i.idCategoria,
   categoria: i.categoria,
   cantidad: i.cantidad,

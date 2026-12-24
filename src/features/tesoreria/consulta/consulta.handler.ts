@@ -4,6 +4,7 @@ import { ConversorSoles } from '../shared/conversor-soles.js';
 import { consultarDocumentos } from '../shared/documentos-consulta.js';
 import { esSoles, redondear, sumarDias } from '../shared/tributos.js';
 import { ConsultaResumenQueryDto } from '../tesoreria.dto.js';
+import { toLimaDate } from '../../../platform/db/temporal.js';
 
 const EPS = 0.005;
 const f2 = (n: number) => redondear(n).toFixed(2);
@@ -34,7 +35,7 @@ export class ConsultaHandler {
 
   /** Datos del tablero gerencial, todo expresado en soles (plan 06 §6.3). */
   async resumen(query: ConsultaResumenQueryDto) {
-    const hoy = new Date().toISOString().slice(0, 10);
+    const hoy = toLimaDate(new Date())!;
     const conv = new ConversorSoles(this.sql);
     const docs = await consultarDocumentos(
       this.sql,
