@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
-import { APP_INTERCEPTOR } from '@nestjs/core';
+import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
 import { MayusculasInterceptor } from './platform/http/mayusculas.interceptor.js';
+import { PgExceptionFilter } from './platform/http/pg-exception.filter.js';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { AdministrationModule } from './features/administration/administration.module.js';
@@ -42,6 +43,10 @@ import { RrhhModule } from './features/rrhh/rrhh.module.js';
     GerenciaModule,
   ],
   controllers: [AppController],
-  providers: [AppService, { provide: APP_INTERCEPTOR, useClass: MayusculasInterceptor }],
+  providers: [
+    AppService,
+    { provide: APP_FILTER, useClass: PgExceptionFilter },
+    { provide: APP_INTERCEPTOR, useClass: MayusculasInterceptor },
+  ],
 })
 export class AppModule {}
