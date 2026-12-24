@@ -312,6 +312,7 @@ export class ItemProcuraDto {
   @ApiProperty() codigo: string;
   @ApiProperty() descripcion: string;
   @ApiProperty() unidad: string;
+  @ApiProperty({ description: 'Tiene hoja de metrados (plan 21): se consulta en `presupuestos/categorias-asignadas/:idSubfase/items/:id/metrado`' }) tiene_metrado: boolean;
   @ApiProperty() id_categoria: number;
   @ApiProperty() categoria: string;
   @ApiProperty() cantidad: number;

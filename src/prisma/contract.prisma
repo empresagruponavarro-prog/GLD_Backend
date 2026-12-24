@@ -2194,6 +2194,7 @@ model ppto_DetalleItems {
   cotizacionLineas       ppto_cotizacion_detalle[] @relation("CotizacionDetalleItem")
   requerimientoLineas    requerimiento_detalle[] @relation("RequerimientoDetalleItem")
   paquete                ppto_paquete?         @relation(fields: [id_paquete], references: [id], onDelete: SetNull)
+  metrado                ppto_item_metrado?
   producto               producto              @relation(fields: [id_producto], references: [id])
   unidad_medida          unidad_medida         @relation(fields: [id_unidad_medida], references: [id])
   @@index([id_detalle_categoria])
@@ -2202,6 +2203,53 @@ model ppto_DetalleItems {
   @@index([id_item_origen])
   @@index([id_paquete])
   @@map("ppto_DetalleItems")
+}
+
+// Plan 21: hoja de metrados de un ítem (opcional). Su total es la Cantidad del ítem; los parciales se calculan al leer
+// (presupuestos/shared/metrado.ts) y no se guardan.
+enum tipo_calculo_metrado {
+  LONGITUD
+  AREA
+  VOLUMEN
+  CONTEO
+}
+
+enum clase_linea_metrado {
+  GRUPO
+  MEDIDA
+  DIRECTO
+}
+
+model ppto_item_metrado {
+  id                Int                       @id @default(autoincrement())
+  id_item           Int                       @unique
+  tipo_calculo      tipo_calculo_metrado
+  factor_nombre     VarChar(80)?
+  // En porcentaje: 110 = x 1.10. 100 no altera el cálculo.
+  factor_porcentaje Decimal                   @default("100")
+  usuario           VarChar(255)
+  updated_at        DateTime                  @default(now())
+  item              ppto_DetalleItems         @relation(fields: [id_item], references: [id], onDelete: Cascade)
+  lineas            ppto_item_metrado_linea[]
+  @@map("ppto_item_metrado")
+}
+
+// GRUPO: título con el subtotal de las líneas que le siguen. MEDIDA: se multiplica. DIRECTO: parcial escrito a mano.
+model ppto_item_metrado_linea {
+  id              Int                 @id @default(autoincrement())
+  id_metrado      Int
+  orden           Int
+  clase           clase_linea_metrado
+  descripcion     VarChar(255)        @default("")
+  veces           Decimal?
+  largo           Decimal?
+  ancho           Decimal?
+  alto            Decimal?
+  parcial_directo Decimal?
+  es_descuento    Boolean             @default(false)
+  metrado         ppto_item_metrado   @relation(fields: [id_metrado], references: [id], onDelete: Cascade)
+  @@index([id_metrado])
+  @@map("ppto_item_metrado_linea")
 }
 
 // ============================================================

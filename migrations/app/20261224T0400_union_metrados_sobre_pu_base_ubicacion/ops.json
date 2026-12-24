@@ -1,0 +1,86 @@
+[
+  {
+    "id": "column.public.CentroCostos.ubicacion",
+    "label": "Add column \"ubicacion\" to \"CentroCostos\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "ubicacion",
+        "table": "CentroCostos"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"ubicacion\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "CentroCostos",
+          "ubicacion"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"ubicacion\"",
+        "sql": "ALTER TABLE \"public\".\"CentroCostos\" ADD COLUMN \"ubicacion\" character varying(20)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"ubicacion\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "CentroCostos",
+          "ubicacion"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.ppto_DetalleItems.CostoUnitarioBaseMod",
+    "label": "Add column \"CostoUnitarioBaseMod\" to \"ppto_DetalleItems\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "CostoUnitarioBaseMod",
+        "table": "ppto_DetalleItems"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"CostoUnitarioBaseMod\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ppto_DetalleItems",
+          "CostoUnitarioBaseMod"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"CostoUnitarioBaseMod\"",
+        "sql": "ALTER TABLE \"public\".\"ppto_DetalleItems\" ADD COLUMN \"CostoUnitarioBaseMod\" numeric"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"CostoUnitarioBaseMod\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ppto_DetalleItems",
+          "CostoUnitarioBaseMod"
+        ]
+      }
+    ]
+  }
+]

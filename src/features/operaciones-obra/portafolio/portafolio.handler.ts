@@ -1,5 +1,5 @@
 import { BadRequestException, Inject, Injectable, Logger } from '@nestjs/common';
-import { toInstantString } from '../../../platform/db/temporal.js';
+import { toInstantString, toLimaDate } from '../../../platform/db/temporal.js';
 import { rendicionSemanalPendiente } from '../../caja-chica/caja-chica.reglas.js';
 import { DB, type Database } from '../../../prisma/prisma.module.js';
 import { ubicacionesDe } from '../../maestros/ubigeo/ubigeo.js';
@@ -88,7 +88,7 @@ export class PortafolioHandler {
     if (tipos) consulta = orm.obra_evento.where((e) => e.tipo.in(tipos)).orderBy((e) => e.id.desc());
     // `desde` se compara con la fecha de creación; se pide de más porque el filtro por fecha es posterior.
     const filas = await consulta.limit(q.desde ? 1000 : limite).all();
-    const visibles = (q.desde ? filas.filter((f) => toInstantString(f.created_at).slice(0, 10) >= q.desde!) : filas).slice(0, limite);
+    const visibles = (q.desde ? filas.filter((f) => (toLimaDate(f.created_at) ?? '') >= q.desde!) : filas).slice(0, limite);
 
     const ids = [...new Set(visibles.map((f) => f.id_centro_costo))];
     const [ccs, gens] = await Promise.all([

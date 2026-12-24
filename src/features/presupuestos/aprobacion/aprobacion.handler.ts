@@ -28,6 +28,7 @@ import { conflictosPorOrigen } from '../compromisos/cobertura-origen.js';
 import { ConciliarCompromisosService } from '../compromisos/conciliar-compromisos.service.js';
 import { bloquearPresupuesto } from '../cotizaciones-ppto/contexto-ppto.js';
 import { copiarPaquetes, copiarPropuestas, generarPaquetes } from '../procura/generar-paquetes.js';
+import { copiarMetrados } from '../detalle-items/metrado-item.js';
 import { recalcularLiquidacion } from '../shared/recalcular-liquidacion.js';
 import { recalcularMeta } from '../shared/recalcular-meta.js';
 import { ESTADOS_EDITABLES, esAdicional, esAprobado, textoLegado, type EstadoPpto } from './estados.js';
@@ -521,6 +522,9 @@ export class AprobacionPresupuestoHandler {
           });
           itemNuevoPorId.set(it.id, itemCreado.id);
         }
+
+        // Plan 21 (RN-13): cada ítem copiado lleva su hoja de metrados.
+        await copiarMetrados(this.sql, tx, codigo);
 
         // Las cotizaciones y los proveedores ganadores viajan a la versión nueva (con las líneas mapeadas a los ítems nuevos).
         const copiado = await this.copiarCotizaciones(tx, origen.id, String(previo.IdPresupuesto), nuevo.id, faseNuevaPorId, nuevaCat, itemNuevoPorId, paqueteNuevo, usuario ?? 'SISTEMA');

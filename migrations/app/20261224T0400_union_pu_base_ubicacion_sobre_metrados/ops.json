@@ -1,0 +1,245 @@
+[
+  {
+    "id": "table.ppto_item_metrado",
+    "label": "Create table \"ppto_item_metrado\"",
+    "summary": "Creates table \"ppto_item_metrado\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "ppto_item_metrado"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"ppto_item_metrado\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ppto_item_metrado\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"ppto_item_metrado\"",
+        "sql": "CREATE TABLE \"public\".\"ppto_item_metrado\" (\n  \"factor_nombre\" character varying(80),\n  \"factor_porcentaje\" numeric DEFAULT '100'::numeric NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"id_item\" int4 NOT NULL,\n  \"tipo_calculo\" text NOT NULL,\n  \"updated_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"usuario\" character varying(255) NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"ppto_item_metrado_tipo_calculo_check_4dd88b8d\" CHECK (\"tipo_calculo\" IN ('LONGITUD', 'AREA', 'VOLUMEN', 'CONTEO'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"ppto_item_metrado\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ppto_item_metrado\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.ppto_item_metrado_linea",
+    "label": "Create table \"ppto_item_metrado_linea\"",
+    "summary": "Creates table \"ppto_item_metrado_linea\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "ppto_item_metrado_linea"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"ppto_item_metrado_linea\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ppto_item_metrado_linea\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"ppto_item_metrado_linea\"",
+        "sql": "CREATE TABLE \"public\".\"ppto_item_metrado_linea\" (\n  \"alto\" numeric,\n  \"ancho\" numeric,\n  \"clase\" text NOT NULL,\n  \"descripcion\" character varying(255) DEFAULT '' NOT NULL,\n  \"es_descuento\" bool DEFAULT false NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"id_metrado\" int4 NOT NULL,\n  \"largo\" numeric,\n  \"orden\" int4 NOT NULL,\n  \"parcial_directo\" numeric,\n  \"veces\" numeric,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"ppto_item_metrado_linea_clase_check_395a831d\" CHECK (\"clase\" IN ('GRUPO', 'MEDIDA', 'DIRECTO'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"ppto_item_metrado_linea\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ppto_item_metrado_linea\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.ppto_item_metrado.ppto_item_metrado_id_item_key",
+    "label": "Add unique constraint on \"ppto_item_metrado\" (id_item)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "ppto_item_metrado_id_item_key",
+        "table": "ppto_item_metrado"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"ppto_item_metrado_id_item_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ppto_item_metrado_id_item_key",
+          "public",
+          "\"public\".\"ppto_item_metrado\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"ppto_item_metrado_id_item_key\"",
+        "sql": "ALTER TABLE \"public\".\"ppto_item_metrado\" ADD CONSTRAINT \"ppto_item_metrado_id_item_key\" UNIQUE (\"id_item\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"ppto_item_metrado_id_item_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ppto_item_metrado_id_item_key",
+          "public",
+          "\"public\".\"ppto_item_metrado\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.ppto_item_metrado_linea.ppto_item_metrado_linea_id_metrado_idx_872697f9",
+    "label": "Create index \"ppto_item_metrado_linea_id_metrado_idx_872697f9\" on \"ppto_item_metrado_linea\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ppto_item_metrado_linea_id_metrado_idx_872697f9",
+        "table": "ppto_item_metrado_linea"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ppto_item_metrado_linea_id_metrado_idx_872697f9\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ppto_item_metrado_linea_id_metrado_idx_872697f9\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ppto_item_metrado_linea_id_metrado_idx_872697f9\"",
+        "sql": "CREATE INDEX \"ppto_item_metrado_linea_id_metrado_idx_872697f9\" ON \"public\".\"ppto_item_metrado_linea\" (\"id_metrado\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ppto_item_metrado_linea_id_metrado_idx_872697f9\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ppto_item_metrado_linea_id_metrado_idx_872697f9\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.ppto_item_metrado.ppto_item_metrado_id_item_fkey",
+    "label": "Add foreign key \"ppto_item_metrado_id_item_fkey\" on \"ppto_item_metrado\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "ppto_item_metrado_id_item_fkey",
+        "table": "ppto_item_metrado"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"ppto_item_metrado_id_item_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ppto_item_metrado_id_item_fkey",
+          "public",
+          "\"public\".\"ppto_item_metrado\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"ppto_item_metrado_id_item_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"ppto_item_metrado\"\nADD CONSTRAINT \"ppto_item_metrado_id_item_fkey\"\nFOREIGN KEY (\"id_item\")\nREFERENCES \"public\".\"ppto_DetalleItems\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"ppto_item_metrado_id_item_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ppto_item_metrado_id_item_fkey",
+          "public",
+          "\"public\".\"ppto_item_metrado\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.ppto_item_metrado_linea.ppto_item_metrado_linea_id_metrado_fkey",
+    "label": "Add foreign key \"ppto_item_metrado_linea_id_metrado_fkey\" on \"ppto_item_metrado_linea\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "ppto_item_metrado_linea_id_metrado_fkey",
+        "table": "ppto_item_metrado_linea"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"ppto_item_metrado_linea_id_metrado_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ppto_item_metrado_linea_id_metrado_fkey",
+          "public",
+          "\"public\".\"ppto_item_metrado_linea\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"ppto_item_metrado_linea_id_metrado_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"ppto_item_metrado_linea\"\nADD CONSTRAINT \"ppto_item_metrado_linea_id_metrado_fkey\"\nFOREIGN KEY (\"id_metrado\")\nREFERENCES \"public\".\"ppto_item_metrado\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"ppto_item_metrado_linea_id_metrado_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ppto_item_metrado_linea_id_metrado_fkey",
+          "public",
+          "\"public\".\"ppto_item_metrado_linea\""
+        ]
+      }
+    ]
+  }
+]

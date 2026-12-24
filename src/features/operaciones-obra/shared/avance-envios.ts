@@ -1,6 +1,6 @@
-import { toInstantString } from '../../../platform/db/temporal.js';
+import { toInstantString, toLimaDate } from '../../../platform/db/temporal.js';
 import { ENVIOS_POR_DEFECTO } from '../envios/shared/estado-envio.js';
-import { aDia, deDia, lunesDe, semanaDeFecha } from './control-avance/calendario.js';
+import { aDia, lunesDe, semanaDeFecha } from './control-avance/calendario.js';
 import type { OrmObra } from './control-avance/orm.js';
 import { SEMANAS_AVANCE } from './control-avance/control-avance.types.js';
 
@@ -62,11 +62,6 @@ const dia = (v: unknown): string | null => {
   if (v == null) return null;
   const s = typeof v === 'string' ? v : v instanceof Date ? toInstantString(v) : String(v);
   return /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : null;
-};
-/** Día (en Lima, UTC−5) de un instante guardado. */
-const diaLima = (v: unknown): string | null => {
-  if (!(v instanceof Date)) return dia(v);
-  return deDia(Math.floor((v.getTime() - 5 * 3_600_000) / 86_400_000));
 };
 const mayor = (a: string | null, b: string | null): string | null => (a === null ? b : b === null ? a : a > b ? a : b);
 
@@ -141,7 +136,7 @@ export async function cargarEnviosParaAvance(orm: OrmObra, idsCc: readonly numbe
     const cerrado = e.cerrado_en != null;
     const anulado = e.anulado_en != null;
     const atendido = !anulado && (cerrado || (e.aprobado_en != null && completo));
-    const atendidoEn = atendido ? mayor(cerrado ? diaLima(e.cerrado_en) : null, ultimaSalida.get(e.id) ?? null) : null;
+    const atendidoEn = atendido ? mayor(cerrado ? toLimaDate(e.cerrado_en) : null, ultimaSalida.get(e.id) ?? null) : null;
     const lista = salida.get(e.id_centro_costo) ?? [];
     const sinPrecio =
       !anulado &&
