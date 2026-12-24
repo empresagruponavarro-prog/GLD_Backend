@@ -27,6 +27,8 @@ export interface ItemProcura extends ItemEntrada {
   codigo: string;
   descripcion: string;
   unidad: string;
+  /** Su cantidad sale de una hoja de metrados (plan 21). */
+  tieneMetrado: boolean;
   idCategoria: number;
   categoria: string;
   /** Precio unitario Meta efectivo, sin IGV. */
@@ -87,6 +89,7 @@ interface ItemRow {
   pu_meta: string;
   total_meta: string;
   id_paquete: number | null;
+  tiene_metrado: boolean;
   con_origen: boolean;
   proveedor: string | null;
   precio: string | null;
@@ -144,7 +147,7 @@ export async function cargarProcura(
   const filas = await q.rows<ItemRow>(
     {
       id_ppto: I, id: I, numero: TN, id_fase: IN, fase: TN, id_subfase: I, subfase: T, id_producto: I, codigo: T, descripcion: T, unidad: TN,
-      id_categoria: I, categoria: TN, cantidad: T, pu_meta: T, total_meta: T, id_paquete: IN, con_origen: B, proveedor: TN, precio: TN,
+      id_categoria: I, categoria: TN, cantidad: T, pu_meta: T, total_meta: T, id_paquete: IN, con_origen: B, tiene_metrado: B, proveedor: TN, precio: TN,
       moneda_id: TN, simbolo: TN, incluye_igv: BN, afecto_igv: BN, fecha: TN,
     },
     tx,
@@ -156,6 +159,7 @@ export async function cargarProcura(
            i.id_producto, pr.codigo::text AS codigo, pr.descripcion::text AS descripcion, COALESCE(u.simbolo, u.codigo)::text AS unidad,
            pr.id_categoria, cat.descripcion::text AS categoria, COALESCE(i."Cantidad", 0)::text AS cantidad,
            COALESCE(i."CostoUnitarioMeta", i."CostoUnitario", 0)::text AS pu_meta, i."CostoTotalMeta"::text AS total_meta, i.id_paquete,
+           EXISTS (SELECT 1 FROM ppto_item_metrado im WHERE im.id_item = i.id) AS tiene_metrado,
            (i.id_item_origen IS NOT NULL) AS con_origen, COALESCE(a."NombreComercial", a."Anexo")::text AS proveedor,
            g.precio_unitario::text AS precio, co.moneda_id::text AS moneda_id, co.moneda_simbolo::text AS simbolo, co.incluye_igv, co.afecto_igv,
            co.fecha::text AS fecha
@@ -223,6 +227,7 @@ export async function cargarProcura(
       codigo: f.codigo,
       descripcion: f.descripcion,
       unidad: f.unidad ?? '',
+      tieneMetrado: f.tiene_metrado,
       idCategoria: f.id_categoria,
       categoria: f.categoria ?? '',
       puMeta: Number(f.pu_meta),

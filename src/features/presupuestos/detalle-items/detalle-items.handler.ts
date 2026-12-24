@@ -17,7 +17,10 @@ import {
   sumarTotales,
   validarReferenciasCatalogo,
 } from '../plantillas-items/plantillas-items.handler.js';
-import type { PartidaItemsResponseDto, SyncPartidaItemsDto } from '../plantillas-items/plantillas-items.dto.js';
+import type { PartidaItemsResponseDto } from '../plantillas-items/plantillas-items.dto.js';
+import { tipoSugerido } from '../shared/metrado.js';
+import { cantidadDeMetrado, guardarMetrado, itemsConMetrado, leerMetrado, quitarMetrado } from './metrado-item.js';
+import type { MetradoItemResponseDto, SyncPptoItemsDto } from './metrado.dto.js';
 
 /**
  * \u00cdtems (productos/servicios del cat\u00e1logo) de una partida del presupuesto real
@@ -44,7 +47,14 @@ export class PptoDetalleItemsHandler {
       .all();
 
     const resultado = await mapearItemsConCatalogo(this.db, items, 'id_detalle_categoria');
-    await this.agregarCotizaciones(resultado);
+    const [conMetrado] = await Promise.all([
+      itemsConMetrado(
+        this.sql,
+        resultado.map((i) => i.id),
+      ),
+      this.agregarCotizaciones(resultado),
+    ]);
+    for (const item of resultado) item.tiene_metrado = conMetrado.has(item.id);
     return {
       id_plantilla_categoria: idPartida,
       items: resultado,
@@ -62,8 +72,11 @@ export class PptoDetalleItemsHandler {
    * Plan 09 (D-12): un presupuesto aprobado, entregado, liquidado o anulado no admite cambios de ítems (409): se hacen con una
    * nueva versión o un adicional. Los ítems que conservan su `id` conservan sus cotizaciones y su ganador (D-14); si cambia el
    * producto, la cotización era por otro y el ítem pierde su ganador.
+   *
+   * Plan 21 (RN-10): la cantidad de un ítem con hoja de metrados es siempre el total de su hoja; la que mande el cliente se ignora.
+   * `metrado` ausente no toca la hoja, `null` la quita (y vale la cantidad enviada) y una hoja la reemplaza completa.
    */
-  async sync(idPartida: number, dto: SyncPartidaItemsDto): Promise<PartidaItemsResponseDto> {
+  async sync(idPartida: number, dto: SyncPptoItemsDto, usuario = 'SISTEMA'): Promise<PartidaItemsResponseDto> {
     const partida = await this.db.orm.public.ppto_DetalleFasesCate.first({ id: idPartida });
     if (!partida) throw new NotFoundException(`Partida ${idPartida} del presupuesto no encontrada`);
 
@@ -87,19 +100,25 @@ export class PptoDetalleItemsHandler {
       // Plan 11: precio Base y precio Meta propio de cada ítem antes de guardar, para saber si se movió algún precio Meta efectivo.
       const preciosPrevios = new Map(actuales.map((i: any) => [i.id as number, { base: Number(i.CostoUnitario) || 0, metaPropio: i.CostoUnitarioMeta != null }]));
       const idsActuales = new Set(actuales.map((i: any) => i.id as number));
+      const cantidadPrevia = new Map(actuales.map((i: any) => [i.id as number, Number(i.Cantidad) || 0]));
+      const conHoja = await itemsConMetrado(this.sql, [...idsActuales], tx);
       const conservados = new Set<number>();
       let costo = 0;
       let cambioPrecioMeta = false;
       const nuevos: number[] = [];
 
       for (const [orden, it] of entrada.entries()) {
-        const { CostoTotal, VentaTotal } = calcularTotalesItem(it.Cantidad, it.CostoUnitario, it.PrecioVenta);
+        const existente = it.id !== undefined && idsActuales.has(it.id) && !conservados.has(it.id) ? it.id : undefined;
+        let cantidad = it.Cantidad;
+        if (it.metrado) cantidad = cantidadDeMetrado(it.metrado);
+        else if (it.metrado === undefined && existente !== undefined && conHoja.has(existente)) cantidad = cantidadPrevia.get(existente) ?? 0;
+        const { CostoTotal, VentaTotal } = calcularTotalesItem(cantidad, it.CostoUnitario, it.PrecioVenta);
         costo += CostoTotal;
         const datos = {
           id_producto: it.id_producto,
           id_unidad_medida: it.id_unidad_medida,
           Item: it.Item?.trim() ? toVarchar<20>(it.Item.trim()) : null,
-          Cantidad: toDecimalString(redondear2(it.Cantidad)),
+          Cantidad: toDecimalString(redondear2(cantidad)),
           CostoUnitario: toDecimalString(redondear2(it.CostoUnitario)),
           PrecioVenta: toDecimalString(redondear2(it.PrecioVenta)),
           CostoTotal: toDecimalString(CostoTotal),
@@ -111,21 +130,26 @@ export class PptoDetalleItemsHandler {
           await orm.producto.where({ id: it.id_producto }).update({ id_categoria: it.id_categoria } as any);
         }
 
-        if (it.id && idsActuales.has(it.id) && !conservados.has(it.id)) {
-          const cambiaProducto = productoPrevio.get(it.id) !== it.id_producto;
-          const previo = preciosPrevios.get(it.id);
+        let idItem: number;
+        if (existente !== undefined) {
+          idItem = existente;
+          const cambiaProducto = productoPrevio.get(existente) !== it.id_producto;
+          const previo = preciosPrevios.get(existente);
           // Un ítem sin precio Meta propio vale su Base: si el Base cambió, su precio Meta efectivo se movió.
           if (previo && !previo.metaPropio && previo.base !== redondear2(it.CostoUnitario)) cambioPrecioMeta = true;
-          await orm.ppto_DetalleItems.where({ id: it.id }).update((cambiaProducto ? { ...datos, ...SIN_GANADOR } : datos) as any);
-          conservados.add(it.id);
+          await orm.ppto_DetalleItems.where({ id: existente }).update((cambiaProducto ? { ...datos, ...SIN_GANADOR } : datos) as any);
+          conservados.add(existente);
         } else {
           const creado = await orm.ppto_DetalleItems.create({
             id_detalle_categoria: idPartida,
             IdPresupuesto: partida.IdPresupuesto,
             ...datos,
           } as any);
-          nuevos.push(creado.id as number);
+          idItem = creado.id as number;
+          nuevos.push(idItem);
         }
+        if (it.metrado) await guardarMetrado(this.sql, tx, idItem, it.metrado, usuario);
+        else if (it.metrado === null && conHoja.has(idItem)) await quitarMetrado(this.sql, tx, idItem);
       }
 
       // Plan 13 (D-16): en una versión con paquetes, el ítem nuevo entra al de su categoría.
@@ -166,6 +190,18 @@ export class PptoDetalleItemsHandler {
 
     const respuesta = await this.list(idPartida);
     return { ...respuesta, ...(reprorrateo ? { reprorrateo } : {}) };
+  }
+
+  /** Hoja de metrados de un ítem de la partida (plan 21). `metrado: null` si se escribe la cantidad a mano. */
+  async metrado(idPartida: number, idItem: number): Promise<MetradoItemResponseDto> {
+    const item = await this.db.orm.public.ppto_DetalleItems.first({ id: idItem });
+    if (!item || item.id_detalle_categoria !== idPartida) throw new NotFoundException(`Ítem ${idItem} no encontrado en la partida ${idPartida}`);
+    const unidad = await this.db.orm.public.unidad_medida.first({ id: item.id_unidad_medida });
+    return {
+      id_item: idItem,
+      tipo_sugerido: tipoSugerido(unidad?.simbolo, unidad?.codigo, unidad?.descripcion),
+      metrado: await leerMetrado(this.sql, idItem),
+    };
   }
 
   /** Agrega a cada ítem sus cotizaciones, el proveedor ganador y el FUR/orden que ya nació de él. */

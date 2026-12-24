@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { AlmacenSql, I, T, sqlTag } from '../../almacen/shared/almacen-sql.js';
 import { tcVigente, type TipoCambioVigente } from '../shared/tipo-cambio.js';
 import { ListTipoCambioQueryDto, TipoCambioResponseDto, UpsertTipoCambioDto } from '../tesoreria.dto.js';
+import { toLimaDate } from '../../../platform/db/temporal.js';
 
 const SPEC = { id: I, fecha: T, moneda_id: T, compra: T, venta: T } as const;
 
@@ -23,7 +24,7 @@ export class TipoCambioHandler {
 
   /** Tipo de cambio de la fecha (o el ultimo anterior); 404 si nunca se registro uno. */
   async vigente(moneda: string, fecha?: string): Promise<TipoCambioVigente> {
-    const dia = fecha ?? new Date().toISOString().slice(0, 10);
+    const dia = fecha ?? toLimaDate(new Date())!;
     const tc = await tcVigente(this.sql, moneda.toUpperCase(), dia);
     if (!tc) throw new NotFoundException(`No hay tipo de cambio registrado para ${moneda.toUpperCase()} hasta el ${dia}`);
     return tc;
