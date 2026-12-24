@@ -160,3 +160,31 @@ export class MetradoItemResponseDto {
   @ApiProperty({ enum: TIPOS_CALCULO_METRADO, description: 'El que se propone por la unidad del ítem' }) tipo_sugerido: TipoCalculoMetrado;
   @ApiProperty({ nullable: true, type: () => MetradoResponseDto, description: 'null = el ítem no tiene metrado' }) metrado: MetradoResponseDto | null;
 }
+
+/** Ítem con su hoja, tal como se entrega: sin precios (RN-14). */
+export class ItemMetradoDto {
+  @ApiProperty({ description: '`ppto_DetalleItems.id`' }) id: number;
+  @ApiProperty({ nullable: true, type: String }) numero: string | null;
+  @ApiProperty() codigo: string;
+  @ApiProperty() descripcion: string;
+  @ApiProperty() unidad: string;
+  @ApiProperty({ nullable: true, type: Number }) id_fase: number | null;
+  @ApiProperty() fase: string;
+  @ApiProperty() id_subfase: number;
+  @ApiProperty() subfase: string;
+  @ApiProperty({ nullable: true, type: Number }) id_paquete: number | null;
+  @ApiProperty({ nullable: true, type: String }) paquete: string | null;
+  @ApiProperty({ type: () => MetradoResponseDto }) metrado: MetradoResponseDto;
+}
+
+export class MetradosPresupuestoResponseDto {
+  @ApiProperty() id: number;
+  @ApiProperty({ nullable: true, type: String }) id_presupuesto: string | null;
+  @ApiProperty() estado_ppto: string;
+  @ApiProperty() numero_version: number;
+  @ApiProperty({ nullable: true, type: String }) proyecto: string | null;
+  @ApiProperty({ nullable: true, type: String }) centro_costo: string | null;
+  @ApiProperty({ nullable: true, type: String }) cliente: string | null;
+  @ApiProperty({ description: 'Ítems del presupuesto que no tienen hoja: su cantidad se escribió a mano' }) items_sin_metrado: number;
+  @ApiProperty({ type: () => [ItemMetradoDto] }) items: ItemMetradoDto[];
+}

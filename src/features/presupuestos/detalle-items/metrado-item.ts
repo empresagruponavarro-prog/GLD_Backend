@@ -85,6 +85,7 @@ export async function copiarMetrados(sql: AlmacenSql, tx: Tx, codigoNuevo: strin
 
 interface FilaHoja {
   id: number;
+  id_item: number;
   tipo_calculo: TipoCalculoMetrado;
   factor_nombre: string | null;
   factor: string;
@@ -92,6 +93,7 @@ interface FilaHoja {
   updated_at: string;
 }
 interface FilaLinea {
+  id_metrado: number;
   clase: ClaseLineaMetrado;
   descripcion: string;
   veces: string | null;
@@ -104,16 +106,29 @@ interface FilaLinea {
 
 /** Hoja de un ítem con sus parciales calculados; `null` si no tiene. */
 export async function leerMetrado(sql: AlmacenSql, idItem: number): Promise<MetradoResponseDto | null> {
+  return (await leerMetrados(sql, [idItem])).get(idItem) ?? null;
+}
+
+/** Hojas de varios ítems, por `id_item`; los que no tienen hoja no aparecen. */
+export async function leerMetrados(sql: AlmacenSql, idsItem: readonly number[]): Promise<Map<number, MetradoResponseDto>> {
+  if (idsItem.length === 0) return new Map();
   const q = sqlTag(sql);
-  const [hoja] = await q.rows<FilaHoja>({ id: I, tipo_calculo: T, factor_nombre: TN, factor: T, usuario: T, updated_at: T })`
-    SELECT id, tipo_calculo, factor_nombre::text AS factor_nombre, factor_porcentaje::text AS factor, usuario::text AS usuario,
+  const hojas = await q.rows<FilaHoja>({ id: I, id_item: I, tipo_calculo: T, factor_nombre: TN, factor: T, usuario: T, updated_at: T })`
+    SELECT id, id_item, tipo_calculo, factor_nombre::text AS factor_nombre, factor_porcentaje::text AS factor, usuario::text AS usuario,
            to_char(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS updated_at
-      FROM ppto_item_metrado WHERE id_item = ${idItem}::int`;
-  if (!hoja) return null;
-  const lineas = await q.rows<FilaLinea>({ clase: T, descripcion: T, veces: TN, largo: TN, ancho: TN, alto: TN, parcial_directo: TN, es_descuento: B })`
-    SELECT clase, descripcion::text AS descripcion, veces::text AS veces, largo::text AS largo, ancho::text AS ancho, alto::text AS alto,
+      FROM ppto_item_metrado WHERE id_item = ANY(string_to_array(${idsItem.join(',')}::text, ',')::int[])`;
+  if (hojas.length === 0) return new Map();
+  const filas = await q.rows<FilaLinea>({ id_metrado: I, clase: T, descripcion: T, veces: TN, largo: TN, ancho: TN, alto: TN, parcial_directo: TN, es_descuento: B })`
+    SELECT id_metrado, clase, descripcion::text AS descripcion, veces::text AS veces, largo::text AS largo, ancho::text AS ancho, alto::text AS alto,
            parcial_directo::text AS parcial_directo, es_descuento
-      FROM ppto_item_metrado_linea WHERE id_metrado = ${hoja.id}::int ORDER BY orden, id`;
+      FROM ppto_item_metrado_linea WHERE id_metrado = ANY(string_to_array(${hojas.map((h) => h.id).join(',')}::text, ',')::int[])
+     ORDER BY id_metrado, orden, id`;
+  const lineasDe = new Map<number, FilaLinea[]>(hojas.map((h) => [h.id, []]));
+  for (const f of filas) lineasDe.get(f.id_metrado)?.push(f);
+  return new Map(hojas.map((h) => [h.id_item, armarHoja(h, lineasDe.get(h.id) ?? [])]));
+}
+
+function armarHoja(hoja: FilaHoja, lineas: readonly FilaLinea[]): MetradoResponseDto {
   const r = calcularMetrado({ tipo_calculo: hoja.tipo_calculo, factor_porcentaje: hoja.factor, lineas });
   const numero = (v: string | null) => (v === null ? null : Number(v));
   return {

@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Param, ParseIntPipe, Put } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { Modulo } from '../../../platform/auth/decorators/permisos.decorator.js';
+import { Modulo, TambienDesde } from '../../../platform/auth/decorators/permisos.decorator.js';
 import { CurrentUser } from '../../../platform/auth/decorators/current-user.decorator.js';
 import type { AuthUser } from '../../../platform/auth/jwt/auth-user.js';
 import { PartidaItemsResponseDto } from '../plantillas-items/plantillas-items.dto.js';
@@ -32,6 +32,7 @@ export class PptoDetalleItemsController {
   }
 
   @Get(':idCat/items/:idItem/metrado')
+  @TambienDesde('procura') // solo consulta en pantalla (RN-15)
   @ApiOperation({ summary: 'Hoja de metrados de un \u00edtem, con sus parciales y su total (plan 21)' })
   @ApiOkResponse({ type: MetradoItemResponseDto })
   metrado(@Param('idCat', ParseIntPipe) idCat: number, @Param('idItem', ParseIntPipe) idItem: number): Promise<MetradoItemResponseDto> {

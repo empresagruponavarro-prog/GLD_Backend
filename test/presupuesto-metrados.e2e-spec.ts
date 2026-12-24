@@ -1,13 +1,15 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
 import 'dotenv/config';
 import pg from 'pg';
+import request from 'supertest';
 import { App } from 'supertest/types';
 import { apiConSesion, borrarUsuarioE2E, crearUsuarioE2E } from './helpers/sesion.js';
 import { AppModule } from './../src/app.module.js';
 
 /**
- * Plan 21 · F1 (metrados por ítem), contra la BD de DATABASE_URL: la hoja se guarda junto con el ítem, su total es la cantidad del
+ * Plan 21 · F1 y F3 (metrados por ítem, hoja para entregar y consulta desde Procura), contra la BD de DATABASE_URL: la hoja se guarda junto con el ítem, su total es la cantidad del
  * Base y del Meta, y viaja a la versión nueva. Crea sus datos (`E2E-MT-*`) y los elimina al final.
  */
 describe('Metrados por ítem del presupuesto (e2e)', () => {
@@ -18,8 +20,14 @@ describe('Metrados por ítem del presupuesto (e2e)', () => {
   let cc = 0;
   let sub = 0;
   const P1 = 'E2E-MT-P1';
+  const modoAnterior = process.env['PERMISOS_MODO'];
 
   const api = () => apiConSesion(app);
+  /** Usuario con solo «ver» en Procura. */
+  const deProcura = (url: string) =>
+    request(app.getHttpServer())
+      .get(url)
+      .set('Authorization', `Bearer ${app.get(JwtService, { strict: false }).sign({ sub: 'E2E-MT', usuario: 'e2e-mt', rol: 'E2E-MT-ROL' })}`);
   const ruta = () => `/presupuestos/categorias-asignadas/${sub}/items`;
   const item = (extra: Record<string, unknown> = {}) => ({
     id_producto: producto,
@@ -59,13 +67,23 @@ describe('Metrados por ítem del presupuesto (e2e)', () => {
     await borrarUsuarioE2E(db);
     await db.query(`delete from anexos where "Anexo" like 'E2E-MT %'`);
     await db.query(`delete from producto where codigo like 'ZZ-MT-%'`);
+    await db.query(`delete from usuarios where "IdUsuario" = 'E2E-MT'`);
+    await db.query(`delete from rol where nombre = 'E2E-MT-ROL'`);
   };
 
   beforeAll(async () => {
+    process.env['PERMISOS_MODO'] = 'estricto';
     db = new pg.Client({ connectionString: process.env['DATABASE_URL'] });
     await db.connect();
     await limpiar();
     await crearUsuarioE2E(db);
+    const rol = (await db.query(`insert into rol (nombre, descripcion, es_sistema) values ('E2E-MT-ROL', 'rol de prueba e2e', false) returning id`)).rows[0].id;
+    await db.query(
+      `insert into rol_permiso (rol_id, modulo_id, ver, crear, editar, eliminar, aprobar, anular)
+       select $1, id, true, false, false, false, false, false from modulo where clave = 'procura'`,
+      [rol],
+    );
+    await db.query(`insert into usuarios ("IdUsuario", "Nombres", "Usuario", "Clave", "Rol", activo) values ('E2E-MT', 'Usuario e2e metrados', 'e2e-mt', null, 'E2E-MT-ROL', true)`);
     unidad = (await db.query(`select id from unidad_medida order by id limit 1`)).rows[0].id;
     const categoria = (await db.query(`select id from categoria order by id limit 1`)).rows[0].id;
     producto = (
@@ -115,6 +133,8 @@ describe('Metrados por ítem del presupuesto (e2e)', () => {
       await db.end();
     }
     await app?.close();
+    if (modoAnterior === undefined) delete process.env['PERMISOS_MODO'];
+    else process.env['PERMISOS_MODO'] = modoAnterior;
   });
 
   let conHoja = 0;
@@ -175,6 +195,30 @@ describe('Metrados por ítem del presupuesto (e2e)', () => {
     await con([{ clase: 'OTRA' }]).expect(400);
     const { body } = await api().get(ruta()).expect(200);
     expect(body.items.map((i: any) => i.Cantidad)).toEqual([28.11, 6]);
+  });
+
+  it('la hoja para entregar trae las del presupuesto en orden y sin ningún precio (RN-14)', async () => {
+    const vacia = await guardar([item({ id: conHoja, metrado: ZAPATAS }), item({ id: aMano, Cantidad: 6 })]).expect(200);
+    expect(vacia.body.items).toHaveLength(2);
+    const { body } = await api().get(`/presupuestos/${P1}/metrados`).expect(200);
+    expect(body).toMatchObject({ id_presupuesto: P1, proyecto: 'E2E MT', centro_costo: 'E2E-MT-OBRA', cliente: 'E2E-MT Cliente', numero_version: 1, items_sin_metrado: 1 });
+    expect(body.items).toHaveLength(1);
+    expect(body.items[0]).toMatchObject({ id: conHoja, codigo: 'ZZ-MT-1', fase: 'E2E MT FASE 1', subfase: 'E2E MT SUBFASE 1', paquete: null });
+    expect(body.items[0].metrado).toEqual((await leerHoja(conHoja)).metrado);
+    expect(JSON.stringify(body)).not.toMatch(/costo(?!":"E2E-MT-OBRA)|precio|"pu_|monto/i);
+    expect((await api().get(`/presupuestos/${body.id}/metrados`).expect(200)).body).toEqual(body);
+    await api().get('/presupuestos/E2E-MT-NO-EXISTE/metrados').expect(404);
+  });
+
+  it('Procura consulta la hoja de un ítem, pero no obtiene la que se entrega (RN-15)', async () => {
+    expect((await deProcura(`${ruta()}/${conHoja}/metrado`).expect(200)).body.metrado.total).toBe(39);
+    await deProcura(`/presupuestos/${P1}/metrados`).expect(403);
+    const idPpto = (await db.query(`select id from "ppto_Principal" where "IdPresupuesto" = $1`, [P1])).rows[0].id;
+    const { body } = await deProcura(`/presupuestos/${idPpto}/paquetes/items`).expect(200);
+    expect(body.map((i: any) => [i.id, i.tiene_metrado])).toEqual([
+      [conHoja, true],
+      [aMano, false],
+    ]);
   });
 
   it('la versión nueva copia las hojas y cambiarlas no toca la original (RN-13)', async () => {

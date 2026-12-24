@@ -173,6 +173,7 @@ export class PptoCuadroLineaDto {
   @ApiPropertyOptional() comentario_adjudicacion: string | null;
   @ApiProperty({ description: 'La cantidad de la oferta ganadora ya no coincide con la del ítem' }) cantidad_distinta: boolean;
   @ApiProperty({ description: 'El ítem ya tiene una orden registrada: no cambia de proveedor' }) cubierto: boolean;
+  @ApiProperty({ description: 'Su cantidad sale de una hoja de metrados (plan 21)' }) tiene_metrado: boolean;
   @ApiPropertyOptional({ type: CompromisoItemDto }) compromiso: CompromisoItemDto | null;
   @ApiProperty({ type: [PptoCuadroOfertaDto] }) ofertas: PptoCuadroOfertaDto[];
 }

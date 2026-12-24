@@ -32,6 +32,8 @@ import { PlantillasItemsController } from './plantillas-items/plantillas-items.c
 import { PlantillasItemsHandler } from './plantillas-items/plantillas-items.handler.js';
 import { PptoDetalleItemsController } from './detalle-items/detalle-items.controller.js';
 import { PptoDetalleItemsHandler } from './detalle-items/detalle-items.handler.js';
+import { MetradosPresupuestoController } from './detalle-items/metrados-presupuesto.controller.js';
+import { MetradosPresupuestoHandler } from './detalle-items/metrados-presupuesto.handler.js';
 import { ReprorrateoService } from './cotizaciones-ppto/reprorrateo.service.js';
 import { PresupuestoMetaController } from './presupuesto-meta/presupuesto-meta.controller.js';
 import { PresupuestoMetaHandler } from './presupuesto-meta/presupuesto-meta.handler.js';
@@ -62,6 +64,7 @@ import { ReversionHandler } from './procura/reversion.handler.js';
     AplicarPlantillaController,
     PlantillasItemsController,
     PptoDetalleItemsController,
+    MetradosPresupuestoController,
     CotizacionPptoController,
     CompromisosPresupuestoController,
     PresupuestoMetaController,
@@ -84,6 +87,7 @@ import { ReversionHandler } from './procura/reversion.handler.js';
     PlantillasHandler,
     PlantillasItemsHandler,
     PptoDetalleItemsHandler,
+    MetradosPresupuestoHandler,
     CotizacionPptoHandler,
     ConciliarCompromisosService,
     CompromisosHandler,

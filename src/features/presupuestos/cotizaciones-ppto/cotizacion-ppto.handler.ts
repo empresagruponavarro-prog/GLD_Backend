@@ -6,6 +6,7 @@ import { InventarioLedger } from '../../almacen/shared/inventario-ledger.js';
 import { preciosOferta, totalesCotizacion } from '../../requerimientos/shared/precios-oferta.js';
 import { claveMoneda, tcVigente } from '../../tesoreria/shared/tipo-cambio.js';
 import { esSoles, IGV_PCT, redondear } from '../../tesoreria/shared/tributos.js';
+import { itemsConMetrado } from '../detalle-items/metrado-item.js';
 import { exigirPresupuestoAprobado } from '../procura/shared/estado-paquete.js';
 import {
   CreatePptoCotizacionDto,
@@ -215,6 +216,10 @@ export class CotizacionPptoHandler {
       items.map((i) => i.id),
     );
     const cubiertos = await itemsCubiertos(this.sql, ppto.codigo, items);
+    const conMetrado = await itemsConMetrado(
+      this.sql,
+      items.map((i) => i.id),
+    );
 
     // Ganadores: `id_cot_detalle` -> cotización dueña de esa línea.
     const cotDeLinea = new Map<number, number>();
@@ -261,6 +266,7 @@ export class CotizacionPptoHandler {
         comentario_adjudicacion: i.comentario_adjudicacion,
         cantidad_distinta: ganadora !== undefined && !cantidadCompleta(Number(ganadora.cantidad), cant),
         cubierto: cubiertos.has(i.id),
+        tiene_metrado: conMetrado.has(i.id),
         compromiso: compromiso ? aCompromisoDto(compromiso) : null,
         ofertas,
       };
