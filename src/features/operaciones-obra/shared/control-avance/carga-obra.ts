@@ -1,5 +1,5 @@
 import { NotFoundException } from '@nestjs/common';
-import { toInstantString } from '../../../../platform/db/temporal.js';
+import { toLimaDate } from '../../../../platform/db/temporal.js';
 import { readDateOnly } from '../obra-shared.js';
 import { CODIGO_ACTIVIDAD_ENVIOS, cargarAvanceAutomatico, combinarConAutomatico } from '../avance-envios.js';
 import { partidasDesdeActividades, type FilaActividadObra } from '../avances-actividad.js';
@@ -224,7 +224,7 @@ export function armarObra(filas: FilasObra): ObraCargada {
       avance.set(s.id_subpartida, a);
     }
     if (s.registrado_en) {
-      const dia = toInstantString(s.registrado_en).slice(0, 10);
+      const dia = toLimaDate(s.registrado_en)!;
       if (!ultimoRegistro || dia > ultimoRegistro) ultimoRegistro = dia;
     }
   }
@@ -271,7 +271,7 @@ export function armarObra(filas: FilasObra): ObraCargada {
     return { idCentroCosto, filas, estadoObra, entrada: null, partidas: partidasEntrada, faltantes, ids, inicio, fin, inicioCc, finCc };
   }
 
-  const fechaActualizacion = [ultimoRegistro, gen?.updated_at ? toInstantString(gen.updated_at).slice(0, 10) : null].filter((x): x is string => !!x).sort().at(-1) ?? null;
+  const fechaActualizacion = [ultimoRegistro, toLimaDate(gen?.updated_at)].filter((x): x is string => !!x).sort().at(-1) ?? null;
 
   const entrada: ObraEntrada = {
     estado: estadoObra,

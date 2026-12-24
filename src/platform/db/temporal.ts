@@ -65,3 +65,16 @@ export function toInstantString(value?: unknown): string {
   const v = value as { toJSON?(): string; toISOString?(): string; toString?(): string };
   return v.toJSON?.() ?? v.toISOString?.() ?? v.toString?.() ?? String(value);
 }
+
+/**
+ * Día calendario en Lima (UTC−5, sin horario de verano) de un instante guardado.
+ * Cortar el texto en UTC adelanta un día todo lo ocurrido desde las 7 p. m.
+ * Una fecha sin hora (YYYY-MM-DD) se devuelve igual.
+ */
+export function toLimaDate(value?: unknown): string | null {
+  if (!value) return null;
+  const texto = typeof value === 'string' ? value : toInstantString(value);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(texto)) return texto;
+  const ms = Date.parse(texto);
+  return Number.isNaN(ms) ? null : new Date(ms - 5 * 3_600_000).toISOString().slice(0, 10);
+}
