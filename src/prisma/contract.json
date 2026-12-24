@@ -528,6 +528,14 @@
       "model": "ppto_cotizacion_detalle",
       "namespace": "public"
     },
+    "ppto_item_metrado": {
+      "model": "ppto_item_metrado",
+      "namespace": "public"
+    },
+    "ppto_item_metrado_linea": {
+      "model": "ppto_item_metrado_linea",
+      "namespace": "public"
+    },
     "ppto_paquete": {
       "model": "ppto_paquete",
       "namespace": "public"
@@ -908,6 +916,23 @@
               {
                 "name": "ACTIVO_FIJO",
                 "value": "ACTIVO_FIJO"
+              }
+            ]
+          },
+          "clase_linea_metrado": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "GRUPO",
+                "value": "GRUPO"
+              },
+              {
+                "name": "MEDIDA",
+                "value": "MEDIDA"
+              },
+              {
+                "name": "DIRECTO",
+                "value": "DIRECTO"
               }
             ]
           },
@@ -1664,6 +1689,27 @@
               {
                 "name": "FICHA",
                 "value": "FICHA"
+              }
+            ]
+          },
+          "tipo_calculo_metrado": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "LONGITUD",
+                "value": "LONGITUD"
+              },
+              {
+                "name": "AREA",
+                "value": "AREA"
+              },
+              {
+                "name": "VOLUMEN",
+                "value": "VOLUMEN"
+              },
+              {
+                "name": "CONTEO",
+                "value": "CONTEO"
               }
             ]
           },
@@ -24855,6 +24901,21 @@
                   "namespace": "public"
                 }
               },
+              "metrado": {
+                "cardinality": "1:1",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_item"
+                  ]
+                },
+                "to": {
+                  "model": "ppto_item_metrado",
+                  "namespace": "public"
+                }
+              },
               "paquete": {
                 "cardinality": "N:1",
                 "on": {
@@ -27070,6 +27131,276 @@
               },
               "namespaceId": "public",
               "table": "ppto_cotizacion_detalle"
+            }
+          },
+          "ppto_item_metrado": {
+            "fields": {
+              "factor_nombre": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 80
+                  }
+                }
+              },
+              "factor_porcentaje": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_item": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "tipo_calculo": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "tipo_calculo_metrado",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "updated_at": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "kind": "scalar"
+                }
+              },
+              "usuario": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 255
+                  }
+                }
+              }
+            },
+            "relations": {
+              "item": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_item"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "ppto_DetalleItems",
+                  "namespace": "public"
+                }
+              },
+              "lineas": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_metrado"
+                  ]
+                },
+                "to": {
+                  "model": "ppto_item_metrado_linea",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "factor_nombre": {
+                  "column": "factor_nombre"
+                },
+                "factor_porcentaje": {
+                  "column": "factor_porcentaje"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "id_item": {
+                  "column": "id_item"
+                },
+                "tipo_calculo": {
+                  "column": "tipo_calculo"
+                },
+                "updated_at": {
+                  "column": "updated_at"
+                },
+                "usuario": {
+                  "column": "usuario"
+                }
+              },
+              "namespaceId": "public",
+              "table": "ppto_item_metrado"
+            }
+          },
+          "ppto_item_metrado_linea": {
+            "fields": {
+              "alto": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar"
+                }
+              },
+              "ancho": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar"
+                }
+              },
+              "clase": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "clase_linea_metrado",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "descripcion": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 255
+                  }
+                }
+              },
+              "es_descuento": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_metrado": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "largo": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar"
+                }
+              },
+              "orden": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "parcial_directo": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar"
+                }
+              },
+              "veces": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "metrado": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_metrado"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "ppto_item_metrado",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "alto": {
+                  "column": "alto"
+                },
+                "ancho": {
+                  "column": "ancho"
+                },
+                "clase": {
+                  "column": "clase"
+                },
+                "descripcion": {
+                  "column": "descripcion"
+                },
+                "es_descuento": {
+                  "column": "es_descuento"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "id_metrado": {
+                  "column": "id_metrado"
+                },
+                "largo": {
+                  "column": "largo"
+                },
+                "orden": {
+                  "column": "orden"
+                },
+                "parcial_directo": {
+                  "column": "parcial_directo"
+                },
+                "veces": {
+                  "column": "veces"
+                }
+              },
+              "namespaceId": "public",
+              "table": "ppto_item_metrado_linea"
             }
           },
           "ppto_paquete": {
@@ -50161,6 +50492,230 @@
                 }
               ]
             },
+            "ppto_item_metrado": {
+              "checks": [
+                {
+                  "expression": "\"tipo_calculo\" IN ('LONGITUD', 'AREA', 'VOLUMEN', 'CONTEO')",
+                  "name": "ppto_item_metrado_tipo_calculo_check_4dd88b8d",
+                  "prefix": "ppto_item_metrado_tipo_calculo_check"
+                }
+              ],
+              "columns": {
+                "factor_nombre": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 80
+                  }
+                },
+                "factor_porcentaje": {
+                  "codecId": "pg/numeric@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": "100"
+                  },
+                  "nativeType": "numeric",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "id_item": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "tipo_calculo": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "tipo_calculo_metrado",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "updated_at": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "usuario": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 255
+                  }
+                }
+              },
+              "foreignKeys": [
+                {
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "id_item"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ppto_item_metrado"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ppto_DetalleItems"
+                  }
+                }
+              ],
+              "indexes": [],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "id_item"
+                  ]
+                }
+              ]
+            },
+            "ppto_item_metrado_linea": {
+              "checks": [
+                {
+                  "expression": "\"clase\" IN ('GRUPO', 'MEDIDA', 'DIRECTO')",
+                  "name": "ppto_item_metrado_linea_clase_check_395a831d",
+                  "prefix": "ppto_item_metrado_linea_clase_check"
+                }
+              ],
+              "columns": {
+                "alto": {
+                  "codecId": "pg/numeric@1",
+                  "nativeType": "numeric",
+                  "nullable": true
+                },
+                "ancho": {
+                  "codecId": "pg/numeric@1",
+                  "nativeType": "numeric",
+                  "nullable": true
+                },
+                "clase": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "clase_linea_metrado",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "descripcion": {
+                  "codecId": "sql/varchar@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": ""
+                  },
+                  "nativeType": "character varying",
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 255
+                  }
+                },
+                "es_descuento": {
+                  "codecId": "pg/bool@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nativeType": "bool",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "id_metrado": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "largo": {
+                  "codecId": "pg/numeric@1",
+                  "nativeType": "numeric",
+                  "nullable": true
+                },
+                "orden": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "parcial_directo": {
+                  "codecId": "pg/numeric@1",
+                  "nativeType": "numeric",
+                  "nullable": true
+                },
+                "veces": {
+                  "codecId": "pg/numeric@1",
+                  "nativeType": "numeric",
+                  "nullable": true
+                }
+              },
+              "foreignKeys": [
+                {
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "id_metrado"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ppto_item_metrado_linea"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ppto_item_metrado"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "id_metrado"
+                  ],
+                  "name": "ppto_item_metrado_linea_id_metrado_idx_872697f9",
+                  "prefix": "ppto_item_metrado_linea_id_metrado_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
             "ppto_paquete": {
               "checks": [
                 {
@@ -54498,6 +55053,14 @@
                 "ACTIVO_FIJO"
               ]
             },
+            "clase_linea_metrado": {
+              "kind": "valueSet",
+              "values": [
+                "GRUPO",
+                "MEDIDA",
+                "DIRECTO"
+              ]
+            },
             "concepto_pago": {
               "kind": "valueSet",
               "values": [
@@ -54822,6 +55385,15 @@
                 "FICHA"
               ]
             },
+            "tipo_calculo_metrado": {
+              "kind": "valueSet",
+              "values": [
+                "LONGITUD",
+                "AREA",
+                "VOLUMEN",
+                "CONTEO"
+              ]
+            },
             "tipo_comprobante": {
               "kind": "valueSet",
               "values": [
@@ -54905,7 +55477,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "7f79188b95868d68db460ce57d17d2c368b24513800768e449ae53ba8b0641c7"
+    "storageHash": "ee5d1c2bb076fa5b9db1b06bed11fc930b0cbc20af40c08d86c9446dc0f99d0a"
   },
   "capabilities": {
     "postgres": {

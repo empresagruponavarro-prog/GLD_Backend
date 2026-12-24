@@ -33,7 +33,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'7f79188b95868d68db460ce57d17d2c368b24513800768e449ae53ba8b0641c7'>;
+  StorageHashBase<'ee5d1c2bb076fa5b9db1b06bed11fc930b0cbc20af40c08d86c9446dc0f99d0a'>;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
@@ -1930,6 +1930,28 @@ export type FieldOutputTypes = {
       readonly IdpptoFaseCategoria: Varchar<255> | null;
       readonly IdpptoFase: Varchar<255> | null;
       readonly Descripcion: Varchar<255> | null;
+    };
+    readonly ppto_item_metrado: {
+      readonly id: CodecTypes['pg/int4@1']['output'];
+      readonly id_item: CodecTypes['pg/int4@1']['output'];
+      readonly tipo_calculo: 'LONGITUD' | 'AREA' | 'VOLUMEN' | 'CONTEO';
+      readonly factor_nombre: Varchar<80> | null;
+      readonly factor_porcentaje: CodecTypes['pg/numeric@1']['output'];
+      readonly usuario: Varchar<255>;
+      readonly updated_at: CodecTypes['pg/timestamptz-temporal@1']['output'];
+    };
+    readonly ppto_item_metrado_linea: {
+      readonly id: CodecTypes['pg/int4@1']['output'];
+      readonly id_metrado: CodecTypes['pg/int4@1']['output'];
+      readonly orden: CodecTypes['pg/int4@1']['output'];
+      readonly clase: 'GRUPO' | 'MEDIDA' | 'DIRECTO';
+      readonly descripcion: Varchar<255>;
+      readonly veces: CodecTypes['pg/numeric@1']['output'] | null;
+      readonly largo: CodecTypes['pg/numeric@1']['output'] | null;
+      readonly ancho: CodecTypes['pg/numeric@1']['output'] | null;
+      readonly alto: CodecTypes['pg/numeric@1']['output'] | null;
+      readonly parcial_directo: CodecTypes['pg/numeric@1']['output'] | null;
+      readonly es_descuento: CodecTypes['pg/bool@1']['output'];
     };
     readonly ppto_paquete: {
       readonly id: CodecTypes['pg/int4@1']['output'];
@@ -4108,6 +4130,28 @@ export type FieldInputTypes = {
       readonly IdpptoFase: CodecTypes['sql/varchar@1']['input'] | null;
       readonly Descripcion: CodecTypes['sql/varchar@1']['input'] | null;
     };
+    readonly ppto_item_metrado: {
+      readonly id: CodecTypes['pg/int4@1']['input'];
+      readonly id_item: CodecTypes['pg/int4@1']['input'];
+      readonly tipo_calculo: 'LONGITUD' | 'AREA' | 'VOLUMEN' | 'CONTEO';
+      readonly factor_nombre: CodecTypes['sql/varchar@1']['input'] | null;
+      readonly factor_porcentaje: CodecTypes['pg/numeric@1']['input'];
+      readonly usuario: CodecTypes['sql/varchar@1']['input'];
+      readonly updated_at: CodecTypes['pg/timestamptz-temporal@1']['input'];
+    };
+    readonly ppto_item_metrado_linea: {
+      readonly id: CodecTypes['pg/int4@1']['input'];
+      readonly id_metrado: CodecTypes['pg/int4@1']['input'];
+      readonly orden: CodecTypes['pg/int4@1']['input'];
+      readonly clase: 'GRUPO' | 'MEDIDA' | 'DIRECTO';
+      readonly descripcion: CodecTypes['sql/varchar@1']['input'];
+      readonly veces: CodecTypes['pg/numeric@1']['input'] | null;
+      readonly largo: CodecTypes['pg/numeric@1']['input'] | null;
+      readonly ancho: CodecTypes['pg/numeric@1']['input'] | null;
+      readonly alto: CodecTypes['pg/numeric@1']['input'] | null;
+      readonly parcial_directo: CodecTypes['pg/numeric@1']['input'] | null;
+      readonly es_descuento: CodecTypes['pg/bool@1']['input'];
+    };
     readonly ppto_paquete: {
       readonly id: CodecTypes['pg/int4@1']['input'];
       readonly id_presupuesto: CodecTypes['pg/int4@1']['input'];
@@ -6278,6 +6322,28 @@ export type StorageColumnTypes = {
       readonly id: CodecTypes['pg/int4@1']['output'];
       readonly IdpptoFase: Varchar<255> | null;
       readonly IdpptoFaseCategoria: Varchar<255> | null;
+    };
+    readonly ppto_item_metrado: {
+      readonly factor_nombre: Varchar<80> | null;
+      readonly factor_porcentaje: CodecTypes['pg/numeric@1']['output'];
+      readonly id: CodecTypes['pg/int4@1']['output'];
+      readonly id_item: CodecTypes['pg/int4@1']['output'];
+      readonly tipo_calculo: 'LONGITUD' | 'AREA' | 'VOLUMEN' | 'CONTEO';
+      readonly updated_at: CodecTypes['pg/timestamptz-temporal@1']['output'];
+      readonly usuario: Varchar<255>;
+    };
+    readonly ppto_item_metrado_linea: {
+      readonly alto: CodecTypes['pg/numeric@1']['output'] | null;
+      readonly ancho: CodecTypes['pg/numeric@1']['output'] | null;
+      readonly clase: 'GRUPO' | 'MEDIDA' | 'DIRECTO';
+      readonly descripcion: Varchar<255>;
+      readonly es_descuento: CodecTypes['pg/bool@1']['output'];
+      readonly id: CodecTypes['pg/int4@1']['output'];
+      readonly id_metrado: CodecTypes['pg/int4@1']['output'];
+      readonly largo: CodecTypes['pg/numeric@1']['output'] | null;
+      readonly orden: CodecTypes['pg/int4@1']['output'];
+      readonly parcial_directo: CodecTypes['pg/numeric@1']['output'] | null;
+      readonly veces: CodecTypes['pg/numeric@1']['output'] | null;
     };
     readonly ppto_paquete: {
       readonly codigo: Varchar<10>;
@@ -8455,6 +8521,28 @@ export type StorageColumnInputTypes = {
       readonly id: CodecTypes['pg/int4@1']['input'];
       readonly IdpptoFase: CodecTypes['sql/varchar@1']['input'] | null;
       readonly IdpptoFaseCategoria: CodecTypes['sql/varchar@1']['input'] | null;
+    };
+    readonly ppto_item_metrado: {
+      readonly factor_nombre: CodecTypes['sql/varchar@1']['input'] | null;
+      readonly factor_porcentaje: CodecTypes['pg/numeric@1']['input'];
+      readonly id: CodecTypes['pg/int4@1']['input'];
+      readonly id_item: CodecTypes['pg/int4@1']['input'];
+      readonly tipo_calculo: 'LONGITUD' | 'AREA' | 'VOLUMEN' | 'CONTEO';
+      readonly updated_at: CodecTypes['pg/timestamptz-temporal@1']['input'];
+      readonly usuario: CodecTypes['sql/varchar@1']['input'];
+    };
+    readonly ppto_item_metrado_linea: {
+      readonly alto: CodecTypes['pg/numeric@1']['input'] | null;
+      readonly ancho: CodecTypes['pg/numeric@1']['input'] | null;
+      readonly clase: 'GRUPO' | 'MEDIDA' | 'DIRECTO';
+      readonly descripcion: CodecTypes['sql/varchar@1']['input'];
+      readonly es_descuento: CodecTypes['pg/bool@1']['input'];
+      readonly id: CodecTypes['pg/int4@1']['input'];
+      readonly id_metrado: CodecTypes['pg/int4@1']['input'];
+      readonly largo: CodecTypes['pg/numeric@1']['input'] | null;
+      readonly orden: CodecTypes['pg/int4@1']['input'];
+      readonly parcial_directo: CodecTypes['pg/numeric@1']['input'] | null;
+      readonly veces: CodecTypes['pg/numeric@1']['input'] | null;
     };
     readonly ppto_paquete: {
       readonly codigo: CodecTypes['sql/varchar@1']['input'];
@@ -22429,6 +22517,169 @@ type ContractBase = Omit<
                 },
               ];
             };
+            readonly ppto_item_metrado: {
+              columns: {
+                readonly id: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                };
+                readonly id_item: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                };
+                readonly tipo_calculo: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly factor_nombre: {
+                  readonly nativeType: 'character varying';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly length: 80 };
+                };
+                readonly factor_porcentaje: {
+                  readonly nativeType: 'numeric';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/numeric@1', '100'>;
+                  };
+                };
+                readonly usuario: {
+                  readonly nativeType: 'character varying';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly length: 255 };
+                };
+                readonly updated_at: {
+                  readonly nativeType: 'timestamptz';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['id_item'] }];
+              indexes: readonly [];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ppto_item_metrado';
+                    readonly columns: readonly ['id_item'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ppto_DetalleItems';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly ppto_item_metrado_linea: {
+              columns: {
+                readonly id: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                };
+                readonly id_metrado: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                };
+                readonly orden: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                };
+                readonly clase: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
+                readonly descripcion: {
+                  readonly nativeType: 'character varying';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'sql/varchar@1', ''>;
+                  };
+                  readonly typeParams: { readonly length: 255 };
+                };
+                readonly veces: {
+                  readonly nativeType: 'numeric';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly nullable: true;
+                };
+                readonly largo: {
+                  readonly nativeType: 'numeric';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly nullable: true;
+                };
+                readonly ancho: {
+                  readonly nativeType: 'numeric';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly nullable: true;
+                };
+                readonly alto: {
+                  readonly nativeType: 'numeric';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly nullable: true;
+                };
+                readonly parcial_directo: {
+                  readonly nativeType: 'numeric';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly nullable: true;
+                };
+                readonly es_descuento: {
+                  readonly nativeType: 'bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
+                  };
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'ppto_item_metrado_linea_id_metrado_idx_872697f9';
+                  readonly prefix: 'ppto_item_metrado_linea_id_metrado_idx';
+                  readonly columns: readonly ['id_metrado'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ppto_item_metrado_linea';
+                    readonly columns: readonly ['id_metrado'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ppto_item_metrado';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
             readonly ppto_paquete: {
               columns: {
                 readonly id: {
@@ -26463,6 +26714,10 @@ type ContractBase = Omit<
                 'ACTIVO_FIJO',
               ];
             };
+            readonly clase_linea_metrado: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['GRUPO', 'MEDIDA', 'DIRECTO'];
+            };
             readonly concepto_pago: {
               readonly kind: 'valueSet';
               readonly values: readonly ['PROVEEDOR', 'DETRACCION'];
@@ -26688,6 +26943,10 @@ type ContractBase = Omit<
             readonly tipo_archivo_cotizacion: {
               readonly kind: 'valueSet';
               readonly values: readonly ['FOTO', 'FICHA'];
+            };
+            readonly tipo_calculo_metrado: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['LONGITUD', 'AREA', 'VOLUMEN', 'CONTEO'];
             };
             readonly tipo_comprobante: {
               readonly kind: 'valueSet';
@@ -27091,6 +27350,14 @@ type ContractBase = Omit<
     readonly ppto_DetalleItems: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'ppto_DetalleItems';
+    };
+    readonly ppto_item_metrado: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'ppto_item_metrado';
+    };
+    readonly ppto_item_metrado_linea: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'ppto_item_metrado_linea';
     };
     readonly ppto_cotizacion: {
       readonly namespace: 'public' & NamespaceId;
@@ -42313,6 +42580,17 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['id_item_origen'];
                 };
               };
+              readonly metrado: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ppto_item_metrado';
+                };
+                readonly cardinality: '1:1';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['id_item'];
+                };
+              };
               readonly paquete: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -42563,6 +42841,168 @@ type ContractBase = Omit<
                 readonly IdpptoFaseCategoria: { readonly column: 'IdpptoFaseCategoria' };
                 readonly IdpptoFase: { readonly column: 'IdpptoFase' };
                 readonly Descripcion: { readonly column: 'Descripcion' };
+              };
+            };
+          };
+          readonly ppto_item_metrado: {
+            readonly fields: {
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly id_item: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly tipo_calculo: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly factor_nombre: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 80 };
+                };
+              };
+              readonly factor_porcentaje: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/numeric@1' };
+              };
+              readonly usuario: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 255 };
+                };
+              };
+              readonly updated_at: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-temporal@1';
+                };
+              };
+            };
+            readonly relations: {
+              readonly item: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ppto_DetalleItems';
+                };
+                readonly cardinality: 'N:1';
+                readonly on: {
+                  readonly localFields: readonly ['id_item'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly lineas: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ppto_item_metrado_linea';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['id_metrado'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'ppto_item_metrado';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly id: { readonly column: 'id' };
+                readonly id_item: { readonly column: 'id_item' };
+                readonly tipo_calculo: { readonly column: 'tipo_calculo' };
+                readonly factor_nombre: { readonly column: 'factor_nombre' };
+                readonly factor_porcentaje: { readonly column: 'factor_porcentaje' };
+                readonly usuario: { readonly column: 'usuario' };
+                readonly updated_at: { readonly column: 'updated_at' };
+              };
+            };
+          };
+          readonly ppto_item_metrado_linea: {
+            readonly fields: {
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly id_metrado: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly orden: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly clase: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly descripcion: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 255 };
+                };
+              };
+              readonly veces: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/numeric@1' };
+              };
+              readonly largo: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/numeric@1' };
+              };
+              readonly ancho: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/numeric@1' };
+              };
+              readonly alto: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/numeric@1' };
+              };
+              readonly parcial_directo: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/numeric@1' };
+              };
+              readonly es_descuento: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+            };
+            readonly relations: {
+              readonly metrado: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ppto_item_metrado';
+                };
+                readonly cardinality: 'N:1';
+                readonly on: {
+                  readonly localFields: readonly ['id_metrado'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'ppto_item_metrado_linea';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly id: { readonly column: 'id' };
+                readonly id_metrado: { readonly column: 'id_metrado' };
+                readonly orden: { readonly column: 'orden' };
+                readonly clase: { readonly column: 'clase' };
+                readonly descripcion: { readonly column: 'descripcion' };
+                readonly veces: { readonly column: 'veces' };
+                readonly largo: { readonly column: 'largo' };
+                readonly ancho: { readonly column: 'ancho' };
+                readonly alto: { readonly column: 'alto' };
+                readonly parcial_directo: { readonly column: 'parcial_directo' };
+                readonly es_descuento: { readonly column: 'es_descuento' };
               };
             };
           };
@@ -47002,6 +47442,23 @@ type ContractBase = Omit<
               { readonly name: 'Proveedor'; readonly value: 'Proveedor' },
               { readonly name: 'Cliente'; readonly value: 'Cliente' },
               { readonly name: 'Trabajador'; readonly value: 'Trabajador' },
+            ];
+          };
+          readonly tipo_calculo_metrado: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'LONGITUD'; readonly value: 'LONGITUD' },
+              { readonly name: 'AREA'; readonly value: 'AREA' },
+              { readonly name: 'VOLUMEN'; readonly value: 'VOLUMEN' },
+              { readonly name: 'CONTEO'; readonly value: 'CONTEO' },
+            ];
+          };
+          readonly clase_linea_metrado: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'GRUPO'; readonly value: 'GRUPO' },
+              { readonly name: 'MEDIDA'; readonly value: 'MEDIDA' },
+              { readonly name: 'DIRECTO'; readonly value: 'DIRECTO' },
             ];
           };
           readonly tipo_archivo_cotizacion: {

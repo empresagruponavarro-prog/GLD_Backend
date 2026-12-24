@@ -140,6 +140,8 @@ export class PartidaItemResponseDto {
   CostoUnitarioMetaEfectivo?: number;
   @ApiPropertyOptional({ description: 'Solo en un presupuesto (plan 11): cantidad × precio Meta efectivo' }) CostoTotalMeta?: number;
   @ApiPropertyOptional({ type: () => PartidaItemCotizacionDto }) cotizacion?: PartidaItemCotizacionDto;
+  @ApiPropertyOptional({ description: 'Solo en un presupuesto (plan 21): su cantidad es el total de su hoja de metrados y no se escribe a mano' })
+  tiene_metrado?: boolean;
 }
 
 export class PartidaItemsResponseDto {

@@ -1,8 +1,11 @@
 import { Body, Controller, Get, Param, ParseIntPipe, Put } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Modulo } from '../../../platform/auth/decorators/permisos.decorator.js';
-import { PartidaItemsResponseDto, SyncPartidaItemsDto } from '../plantillas-items/plantillas-items.dto.js';
+import { CurrentUser } from '../../../platform/auth/decorators/current-user.decorator.js';
+import type { AuthUser } from '../../../platform/auth/jwt/auth-user.js';
+import { PartidaItemsResponseDto } from '../plantillas-items/plantillas-items.dto.js';
 import { PptoDetalleItemsHandler } from './detalle-items.handler.js';
+import { MetradoItemResponseDto, SyncPptoItemsDto } from './metrado.dto.js';
 
 @ApiTags('presupuestos / items de partida')
 @Controller('presupuestos/categorias-asignadas')
@@ -22,8 +25,16 @@ export class PptoDetalleItemsController {
   @ApiOkResponse({ type: PartidaItemsResponseDto })
   sync(
     @Param('idCat', ParseIntPipe) idCat: number,
-    @Body() dto: SyncPartidaItemsDto,
+    @Body() dto: SyncPptoItemsDto,
+    @CurrentUser() user?: AuthUser,
   ): Promise<PartidaItemsResponseDto> {
-    return this.handler.sync(idCat, dto);
+    return this.handler.sync(idCat, dto, user?.usuario);
+  }
+
+  @Get(':idCat/items/:idItem/metrado')
+  @ApiOperation({ summary: 'Hoja de metrados de un \u00edtem, con sus parciales y su total (plan 21)' })
+  @ApiOkResponse({ type: MetradoItemResponseDto })
+  metrado(@Param('idCat', ParseIntPipe) idCat: number, @Param('idItem', ParseIntPipe) idItem: number): Promise<MetradoItemResponseDto> {
+    return this.handler.metrado(idCat, idItem);
   }
 }
