@@ -2,6 +2,7 @@ import { BadRequestException, Inject, Injectable, NotFoundException } from '@nes
 import { DB, type Database } from '../../../prisma/prisma.module.js';
 import { toDecimalString, toVarchar } from '../../../platform/db/varchar-helpers.js';
 import { puMetaEfectivo } from '../shared/costos-meta.js';
+import { textosDeItem } from '../shared/textos-item.js';
 import type { PartidaItemResponseDto, PartidaItemsResponseDto, SyncPartidaItemsDto } from './plantillas-items.dto.js';
 
 /** Redondeo comercial a 2 decimales (evita 1.005 → 1.00 por coma flotante). */
@@ -94,6 +95,8 @@ export async function mapearItemsConCatalogo(
       PrecioVenta: Number(i.PrecioVenta) || 0,
       CostoTotal: Number(i.CostoTotal) || 0,
       VentaTotal: Number(i.VentaTotal) || 0,
+      Acotacion: (i.Acotacion as string | null) ?? null,
+      Subtitulo: (i.Subtitulo as string | null) ?? null,
       ...(conMeta
         ? {
             CostoUnitarioMeta: puMeta,
@@ -181,6 +184,7 @@ export class PlantillasItemsHandler {
           CostoTotal: toDecimalString(CostoTotal),
           VentaTotal: toDecimalString(VentaTotal),
           Orden: orden,
+          ...textosDeItem(it),
         };
 
         if (it.id_categoria) {

@@ -2149,6 +2149,9 @@ model ppto_Plantillas_Items {
   CostoTotal             Decimal  @default("0")
   VentaTotal             Decimal  @default("0")
   Orden                  Int      @default(0)
+  // Plan 22: nota de la partida («solo retiro») y título que agrupa a los ítems seguidos que lo comparten. No van al contratista.
+  Acotacion              VarChar(500)?
+  Subtitulo              VarChar(120)?
 
   partida                ppto_Plantillas_Categorias @relation(fields: [id_plantilla_categoria], references: [id], onDelete: Cascade)
   producto               producto                   @relation(fields: [id_producto], references: [id])
@@ -2171,6 +2174,9 @@ model ppto_DetalleItems {
   CostoTotal             Decimal  @default("0")
   VentaTotal             Decimal  @default("0")
   Orden                  Int      @default(0)
+  // Plan 22: nota de la partida («solo retiro») y título que agrupa a los ítems seguidos que lo comparten. No van al contratista.
+  Acotacion              VarChar(500)?
+  Subtitulo              VarChar(120)?
   // Plan 11: CostoUnitario/CostoTotal son el precio BASE. El Meta se estima en el paso «Presupuesto Meta».
   // CostoUnitarioMeta: precio Meta escrito por el usuario; NULL = igual al Base.
   // CostoTotalMeta: cantidad × (CostoUnitarioMeta ?? CostoUnitario); siempre al día (presupuestos/shared/recalcular-meta.ts).

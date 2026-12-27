@@ -516,6 +516,8 @@ export class AprobacionPresupuestoHandler {
             CostoTotalMeta: it.CostoTotalMeta,
             VentaTotal: it.VentaTotal,
             Orden: it.Orden,
+            Acotacion: it.Acotacion,
+            Subtitulo: it.Subtitulo,
             // Plan 09 (§3.7): de qué ítem viene (para saber lo que las versiones anteriores ya pidieron).
             id_item_origen: it.id,
             id_paquete: it.id_paquete === null ? null : (paqueteNuevo.get(it.id_paquete) ?? null),

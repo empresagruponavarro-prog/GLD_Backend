@@ -37,6 +37,8 @@ import { MetradosPresupuestoHandler } from './detalle-items/metrados-presupuesto
 import { ReprorrateoService } from './cotizaciones-ppto/reprorrateo.service.js';
 import { PresupuestoMetaController } from './presupuesto-meta/presupuesto-meta.controller.js';
 import { PresupuestoMetaHandler } from './presupuesto-meta/presupuesto-meta.handler.js';
+import { HojaPresupuestoController } from './hoja/hoja.controller.js';
+import { HojaPresupuestoHandler } from './hoja/hoja.handler.js';
 import { AdjudicadoController } from './adjudicado/adjudicado.controller.js';
 import { AdjudicadoHandler } from './adjudicado/adjudicado.handler.js';
 import { OperacionesObraModule } from '../operaciones-obra/operaciones-obra.module.js';
@@ -68,6 +70,7 @@ import { ReversionHandler } from './procura/reversion.handler.js';
     CotizacionPptoController,
     CompromisosPresupuestoController,
     PresupuestoMetaController,
+    HojaPresupuestoController,
     AdjudicadoController,
     PaquetesController,
     BandejaProcuraController,
@@ -93,6 +96,7 @@ import { ReversionHandler } from './procura/reversion.handler.js';
     CompromisosHandler,
     ReprorrateoService,
     PresupuestoMetaHandler,
+    HojaPresupuestoHandler,
     AdjudicadoHandler,
     PaquetesHandler,
     ConfirmacionHandler,

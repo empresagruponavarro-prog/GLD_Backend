@@ -24703,6 +24703,16 @@
           },
           "ppto_DetalleItems": {
             "fields": {
+              "Acotacion": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 500
+                  }
+                }
+              },
               "Cantidad": {
                 "nullable": false,
                 "type": {
@@ -24777,6 +24787,16 @@
                 "type": {
                   "codecId": "pg/numeric@1",
                   "kind": "scalar"
+                }
+              },
+              "Subtitulo": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 120
+                  }
                 }
               },
               "VentaTotal": {
@@ -25014,6 +25034,9 @@
             },
             "storage": {
               "fields": {
+                "Acotacion": {
+                  "column": "Acotacion"
+                },
                 "Cantidad": {
                   "column": "Cantidad"
                 },
@@ -25043,6 +25066,9 @@
                 },
                 "PrecioVenta": {
                   "column": "PrecioVenta"
+                },
+                "Subtitulo": {
+                  "column": "Subtitulo"
                 },
                 "VentaTotal": {
                   "column": "VentaTotal"
@@ -25628,6 +25654,16 @@
           },
           "ppto_Plantillas_Items": {
             "fields": {
+              "Acotacion": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 500
+                  }
+                }
+              },
               "Cantidad": {
                 "nullable": false,
                 "type": {
@@ -25671,6 +25707,16 @@
                 "type": {
                   "codecId": "pg/numeric@1",
                   "kind": "scalar"
+                }
+              },
+              "Subtitulo": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 120
+                  }
                 }
               },
               "VentaTotal": {
@@ -25758,6 +25804,9 @@
             },
             "storage": {
               "fields": {
+                "Acotacion": {
+                  "column": "Acotacion"
+                },
                 "Cantidad": {
                   "column": "Cantidad"
                 },
@@ -25775,6 +25824,9 @@
                 },
                 "PrecioVenta": {
                   "column": "PrecioVenta"
+                },
+                "Subtitulo": {
+                  "column": "Subtitulo"
                 },
                 "VentaTotal": {
                   "column": "VentaTotal"
@@ -48626,6 +48678,14 @@
             },
             "ppto_DetalleItems": {
               "columns": {
+                "Acotacion": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 500
+                  }
+                },
                 "Cantidad": {
                   "codecId": "pg/numeric@1",
                   "default": {
@@ -48705,6 +48765,14 @@
                   },
                   "nativeType": "numeric",
                   "nullable": false
+                },
+                "Subtitulo": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 120
+                  }
                 },
                 "VentaTotal": {
                   "codecId": "pg/numeric@1",
@@ -49378,6 +49446,14 @@
             },
             "ppto_Plantillas_Items": {
               "columns": {
+                "Acotacion": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 500
+                  }
+                },
                 "Cantidad": {
                   "codecId": "pg/numeric@1",
                   "default": {
@@ -49430,6 +49506,14 @@
                   },
                   "nativeType": "numeric",
                   "nullable": false
+                },
+                "Subtitulo": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 120
+                  }
                 },
                 "VentaTotal": {
                   "codecId": "pg/numeric@1",
@@ -55513,7 +55597,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "096f05e9a8e71c780cf0bfc7f810866ff9fb41ed88b5a0013c83e900ccf2ecdb"
+    "storageHash": "3c3f38218a124dc0da47a04ea07a015733b3cd49097778f5868d4986c1bebfec"
   },
   "capabilities": {
     "postgres": {
