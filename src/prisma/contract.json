@@ -336,6 +336,10 @@
       "model": "Incidencia",
       "namespace": "public"
     },
+    "itemizado_equivalencia": {
+      "model": "itemizado_equivalencia",
+      "namespace": "public"
+    },
     "local": {
       "model": "local",
       "namespace": "public"
@@ -18664,6 +18668,102 @@
               "table": "hito_logistica"
             }
           },
+          "itemizado_equivalencia": {
+            "fields": {
+              "descripcion": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 500
+                  }
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_producto": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "unidad": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 40
+                  }
+                }
+              },
+              "updated_at": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "kind": "scalar"
+                }
+              },
+              "usuario": {
+                "nullable": false,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 255
+                  }
+                }
+              }
+            },
+            "relations": {
+              "producto": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_producto"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "producto",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "descripcion": {
+                  "column": "descripcion"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "id_producto": {
+                  "column": "id_producto"
+                },
+                "unidad": {
+                  "column": "unidad"
+                },
+                "updated_at": {
+                  "column": "updated_at"
+                },
+                "usuario": {
+                  "column": "usuario"
+                }
+              },
+              "namespaceId": "public",
+              "table": "itemizado_equivalencia"
+            }
+          },
           "local": {
             "fields": {
               "codigo": {
@@ -24703,6 +24803,16 @@
           },
           "ppto_DetalleItems": {
             "fields": {
+              "Acotacion": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 500
+                  }
+                }
+              },
               "Cantidad": {
                 "nullable": false,
                 "type": {
@@ -24777,6 +24887,16 @@
                 "type": {
                   "codecId": "pg/numeric@1",
                   "kind": "scalar"
+                }
+              },
+              "Subtitulo": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 120
+                  }
                 }
               },
               "VentaTotal": {
@@ -25014,6 +25134,9 @@
             },
             "storage": {
               "fields": {
+                "Acotacion": {
+                  "column": "Acotacion"
+                },
                 "Cantidad": {
                   "column": "Cantidad"
                 },
@@ -25043,6 +25166,9 @@
                 },
                 "PrecioVenta": {
                   "column": "PrecioVenta"
+                },
+                "Subtitulo": {
+                  "column": "Subtitulo"
                 },
                 "VentaTotal": {
                   "column": "VentaTotal"
@@ -25628,6 +25754,16 @@
           },
           "ppto_Plantillas_Items": {
             "fields": {
+              "Acotacion": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 500
+                  }
+                }
+              },
               "Cantidad": {
                 "nullable": false,
                 "type": {
@@ -25671,6 +25807,16 @@
                 "type": {
                   "codecId": "pg/numeric@1",
                   "kind": "scalar"
+                }
+              },
+              "Subtitulo": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 120
+                  }
                 }
               },
               "VentaTotal": {
@@ -25758,6 +25904,9 @@
             },
             "storage": {
               "fields": {
+                "Acotacion": {
+                  "column": "Acotacion"
+                },
                 "Cantidad": {
                   "column": "Cantidad"
                 },
@@ -25775,6 +25924,9 @@
                 },
                 "PrecioVenta": {
                   "column": "PrecioVenta"
+                },
+                "Subtitulo": {
+                  "column": "Subtitulo"
                 },
                 "VentaTotal": {
                   "column": "VentaTotal"
@@ -28356,6 +28508,21 @@
                 },
                 "to": {
                   "model": "obra_envio_detalle",
+                  "namespace": "public"
+                }
+              },
+              "equivalenciasItemizado": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_producto"
+                  ]
+                },
+                "to": {
+                  "model": "itemizado_equivalencia",
                   "namespace": "public"
                 }
               },
@@ -42851,6 +43018,99 @@
               },
               "uniques": []
             },
+            "itemizado_equivalencia": {
+              "columns": {
+                "descripcion": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 500
+                  }
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "id_producto": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": false
+                },
+                "unidad": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 40
+                  }
+                },
+                "updated_at": {
+                  "codecId": "pg/timestamptz-temporal@1",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nativeType": "timestamptz",
+                  "nullable": false
+                },
+                "usuario": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": false,
+                  "typeParams": {
+                    "length": 255
+                  }
+                }
+              },
+              "foreignKeys": [
+                {
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "id_producto"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "itemizado_equivalencia"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "producto"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "id_producto"
+                  ],
+                  "name": "itemizado_equivalencia_id_producto_idx_f4d96d2e",
+                  "prefix": "itemizado_equivalencia_id_producto_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "descripcion",
+                    "unidad"
+                  ]
+                }
+              ]
+            },
             "local": {
               "columns": {
                 "codigo": {
@@ -48626,6 +48886,14 @@
             },
             "ppto_DetalleItems": {
               "columns": {
+                "Acotacion": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 500
+                  }
+                },
                 "Cantidad": {
                   "codecId": "pg/numeric@1",
                   "default": {
@@ -48705,6 +48973,14 @@
                   },
                   "nativeType": "numeric",
                   "nullable": false
+                },
+                "Subtitulo": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 120
+                  }
                 },
                 "VentaTotal": {
                   "codecId": "pg/numeric@1",
@@ -49378,6 +49654,14 @@
             },
             "ppto_Plantillas_Items": {
               "columns": {
+                "Acotacion": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 500
+                  }
+                },
                 "Cantidad": {
                   "codecId": "pg/numeric@1",
                   "default": {
@@ -49430,6 +49714,14 @@
                   },
                   "nativeType": "numeric",
                   "nullable": false
+                },
+                "Subtitulo": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 120
+                  }
                 },
                 "VentaTotal": {
                   "codecId": "pg/numeric@1",
@@ -55513,7 +55805,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "096f05e9a8e71c780cf0bfc7f810866ff9fb41ed88b5a0013c83e900ccf2ecdb"
+    "storageHash": "40ebbf330dc28f49a24bfe06d44f6f43a8a43f3d2bd3b6d7fc8766d732a2ad7e"
   },
   "capabilities": {
     "postgres": {

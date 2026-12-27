@@ -1,0 +1,164 @@
+[
+  {
+    "id": "table.itemizado_equivalencia",
+    "label": "Create table \"itemizado_equivalencia\"",
+    "summary": "Creates table \"itemizado_equivalencia\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "itemizado_equivalencia"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"itemizado_equivalencia\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"itemizado_equivalencia\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"itemizado_equivalencia\"",
+        "sql": "CREATE TABLE \"public\".\"itemizado_equivalencia\" (\n  \"descripcion\" character varying(500) NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"id_producto\" int4 NOT NULL,\n  \"unidad\" character varying(40) NOT NULL,\n  \"updated_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"usuario\" character varying(255) NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"itemizado_equivalencia\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"itemizado_equivalencia\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.itemizado_equivalencia.itemizado_equivalencia_descripcion_unidad_key",
+    "label": "Add unique constraint on \"itemizado_equivalencia\" (descripcion, unidad)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "itemizado_equivalencia_descripcion_unidad_key",
+        "table": "itemizado_equivalencia"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"itemizado_equivalencia_descripcion_unidad_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "itemizado_equivalencia_descripcion_unidad_key",
+          "public",
+          "\"public\".\"itemizado_equivalencia\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"itemizado_equivalencia_descripcion_unidad_key\"",
+        "sql": "ALTER TABLE \"public\".\"itemizado_equivalencia\" ADD CONSTRAINT \"itemizado_equivalencia_descripcion_unidad_key\" UNIQUE (\"descripcion\", \"unidad\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"itemizado_equivalencia_descripcion_unidad_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "itemizado_equivalencia_descripcion_unidad_key",
+          "public",
+          "\"public\".\"itemizado_equivalencia\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.itemizado_equivalencia.itemizado_equivalencia_id_producto_idx_f4d96d2e",
+    "label": "Create index \"itemizado_equivalencia_id_producto_idx_f4d96d2e\" on \"itemizado_equivalencia\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "itemizado_equivalencia_id_producto_idx_f4d96d2e",
+        "table": "itemizado_equivalencia"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"itemizado_equivalencia_id_producto_idx_f4d96d2e\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"itemizado_equivalencia_id_producto_idx_f4d96d2e\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"itemizado_equivalencia_id_producto_idx_f4d96d2e\"",
+        "sql": "CREATE INDEX \"itemizado_equivalencia_id_producto_idx_f4d96d2e\" ON \"public\".\"itemizado_equivalencia\" (\"id_producto\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"itemizado_equivalencia_id_producto_idx_f4d96d2e\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"itemizado_equivalencia_id_producto_idx_f4d96d2e\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.itemizado_equivalencia.itemizado_equivalencia_id_producto_fkey",
+    "label": "Add foreign key \"itemizado_equivalencia_id_producto_fkey\" on \"itemizado_equivalencia\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "itemizado_equivalencia_id_producto_fkey",
+        "table": "itemizado_equivalencia"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"itemizado_equivalencia_id_producto_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "itemizado_equivalencia_id_producto_fkey",
+          "public",
+          "\"public\".\"itemizado_equivalencia\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"itemizado_equivalencia_id_producto_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"itemizado_equivalencia\"\nADD CONSTRAINT \"itemizado_equivalencia_id_producto_fkey\"\nFOREIGN KEY (\"id_producto\")\nREFERENCES \"public\".\"producto\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"itemizado_equivalencia_id_producto_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "itemizado_equivalencia_id_producto_fkey",
+          "public",
+          "\"public\".\"itemizado_equivalencia\""
+        ]
+      }
+    ]
+  }
+]

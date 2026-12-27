@@ -243,6 +243,8 @@ export class PlantillasHandler {
                 CostoTotal: it.CostoTotal,
                 VentaTotal: it.VentaTotal,
                 Orden: it.Orden,
+                Acotacion: it.Acotacion,
+                Subtitulo: it.Subtitulo,
               });
               itemsNuevos.push(creado.id);
             }
@@ -482,6 +484,8 @@ export class PlantillasHandler {
               CostoTotal: it.CostoTotal,
               VentaTotal: it.VentaTotal,
               Orden: it.Orden,
+              Acotacion: it.Acotacion,
+              Subtitulo: it.Subtitulo,
             } as any);
           }
         }

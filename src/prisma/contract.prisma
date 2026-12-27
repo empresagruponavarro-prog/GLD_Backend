@@ -367,6 +367,7 @@ model producto {
   ordenCompraLineas  OrdenCompraDetalle[]
   plantillaLineas        plantilla_fur_detalle[] @relation("PlantillaProducto")
   envioLineas            obra_envio_detalle[]    @relation("EnvioProducto")
+  equivalenciasItemizado itemizado_equivalencia[]
   @@map("producto")
 }
 
@@ -2149,6 +2150,9 @@ model ppto_Plantillas_Items {
   CostoTotal             Decimal  @default("0")
   VentaTotal             Decimal  @default("0")
   Orden                  Int      @default(0)
+  // Plan 22: nota de la partida («solo retiro») y título que agrupa a los ítems seguidos que lo comparten. No van al contratista.
+  Acotacion              VarChar(500)?
+  Subtitulo              VarChar(120)?
 
   partida                ppto_Plantillas_Categorias @relation(fields: [id_plantilla_categoria], references: [id], onDelete: Cascade)
   producto               producto                   @relation(fields: [id_producto], references: [id])
@@ -2171,6 +2175,9 @@ model ppto_DetalleItems {
   CostoTotal             Decimal  @default("0")
   VentaTotal             Decimal  @default("0")
   Orden                  Int      @default(0)
+  // Plan 22: nota de la partida («solo retiro») y título que agrupa a los ítems seguidos que lo comparten. No van al contratista.
+  Acotacion              VarChar(500)?
+  Subtitulo              VarChar(120)?
   // Plan 11: CostoUnitario/CostoTotal son el precio BASE. El Meta se estima en el paso «Presupuesto Meta».
   // CostoUnitarioMeta: precio Meta escrito por el usuario; NULL = igual al Base.
   // CostoTotalMeta: cantidad × (CostoUnitarioMeta ?? CostoUnitario); siempre al día (presupuestos/shared/recalcular-meta.ts).
@@ -2203,6 +2210,21 @@ model ppto_DetalleItems {
   @@index([id_item_origen])
   @@index([id_paquete])
   @@map("ppto_DetalleItems")
+}
+
+// Plan 22 (F3): a qué producto corresponde cada descripción de un itemizado en Excel. Se recuerda al relacionarla, para el siguiente archivo.
+model itemizado_equivalencia {
+  id          Int          @id @default(autoincrement())
+  // Sin tildes, en mayúsculas y con espacios simples (importar-itemizado/relacionar.ts).
+  descripcion VarChar(500)
+  unidad      VarChar(40)
+  id_producto Int
+  usuario     VarChar(255)
+  updated_at  DateTime     @default(now())
+  producto    producto     @relation(fields: [id_producto], references: [id], onDelete: Cascade)
+  @@unique([descripcion, unidad])
+  @@index([id_producto])
+  @@map("itemizado_equivalencia")
 }
 
 // Plan 21: hoja de metrados de un ítem (opcional). Su total es la Cantidad del ítem; los parciales se calculan al leer
