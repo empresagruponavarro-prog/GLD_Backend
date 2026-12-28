@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsIn, IsInt, IsObject, IsOptional, IsString, Matches, MaxLength, Min } from 'class-validator';
+import { IsIn, IsInt, IsObject, IsOptional, IsString, Matches, MaxLength, Min, ValidateIf } from 'class-validator';
+import { SinMayusculasCampo } from '../../../platform/http/sin-mayusculas.decorator.js';
 
 export type EstadoEquipo = 'Operativo' | 'No operativo' | 'En reparación';
 
@@ -16,6 +17,7 @@ export class CambiarEstadoDto {
 
 export class NuevaAsignacionDto {
   @ApiProperty({ example: 'Laptop01', description: 'Código del bien (catálogo, clase Activo Fijo)' })
+  @SinMayusculasCampo()
   @IsString()
   @MaxLength(50)
   codigoBien!: string;
@@ -83,6 +85,7 @@ export class NuevaAsignacionDto {
 /** Registro de un activo en el inventario; el trabajador es opcional (queda disponible si se omite). */
 export class RegistrarActivoDto {
   @ApiProperty({ example: 'Laptop01', description: 'Código del bien (catálogo, clase Activo Fijo)' })
+  @SinMayusculasCampo()
   @IsString()
   @MaxLength(50)
   codigoBien!: string;
@@ -151,6 +154,61 @@ export class RegistrarActivoDto {
   anexoId?: number;
 
   @ApiPropertyOptional({ example: '2026-10-27', description: 'Obligatoria si se indica el trabajador' })
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  fechaAsignacion?: string;
+}
+
+/** Edita los datos propios de un equipo registrado (catálogo, marca, modelo, serie, estado, responsable y características). */
+export class EditarActivoDto {
+  @ApiPropertyOptional({ example: 'laptop-12', description: 'Código del bien (catálogo, clase Activo Fijo)' })
+  @SinMayusculasCampo()
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  codigoBien?: string;
+
+  @ApiPropertyOptional({ example: 'LENOVO' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(150)
+  marca?: string | null;
+
+  @ApiPropertyOptional({ example: 'IDEAPAD SLIM 3' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(150)
+  modelo?: string | null;
+
+  @ApiPropertyOptional({ example: 'NEGRO' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(150)
+  color?: string | null;
+
+  @ApiPropertyOptional({ example: 'PF4ABC12' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  serie?: string | null;
+
+  @ApiPropertyOptional({ enum: ESTADOS_ACTIVO })
+  @IsOptional()
+  @IsIn(ESTADOS_ACTIVO)
+  estado?: EstadoActivo;
+
+  @ApiPropertyOptional({ description: 'Características técnicas de esta unidad' })
+  @IsOptional()
+  @IsObject()
+  caracteristicas?: Record<string, string>;
+
+  @ApiPropertyOptional({ nullable: true, description: 'ID del trabajador responsable, o null para dejarlo sin asignar' })
+  @ValidateIf((_, v) => v !== null && v !== undefined)
+  @IsInt()
+  @Min(1)
+  anexoId?: number | null;
+
+  @ApiPropertyOptional({ example: '2026-10-27', description: 'Fecha de entrega (obligatoria al asignar un trabajador)' })
   @IsOptional()
   @Matches(/^\d{4}-\d{2}-\d{2}$/)
   fechaAsignacion?: string;

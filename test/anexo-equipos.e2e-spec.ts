@@ -412,4 +412,57 @@ describe('Equipos asignados a un trabajador (e2e)', () => {
       }
     }
   });
+
+  it('edita marca, modelo, serie, estado, responsable y características de un equipo registrado', async () => {
+    const serieInicial = `E2E-ED1-${Date.now()}`;
+    const serieOtra = `E2E-ED2-${Date.now()}`;
+    const { body: otro } = await api()
+      .post('/maestros/anexo/equipos')
+      .send({ codigoBien, serie: serieOtra, localId, nivelId, ambienteId, areaId })
+      .expect(201);
+    const { body: equipo } = await api()
+      .post('/maestros/anexo/equipos')
+      .send({ codigoBien, serie: serieInicial, localId, nivelId, ambienteId, areaId })
+      .expect(201);
+
+    // No permite repetir la serie de otra unidad del mismo bien.
+    await api().patch(`/maestros/anexo/equipos/${equipo.id}`).send({ serie: serieOtra }).expect(409);
+
+    // Edita marca, modelo, serie, estado, características y asigna responsable en una sola operación.
+    const { body: editado } = await api()
+      .patch(`/maestros/anexo/equipos/${equipo.id}`)
+      .send({
+        marca: 'Dell',
+        modelo: 'Latitude 5440',
+        serie: `${serieInicial}-MOD`,
+        estado: 'EN_REPARACION',
+        caracteristicas: { RAM: '64 GB' },
+        anexoId: trabajadorId,
+        fechaAsignacion: '2026-11-10',
+      })
+      .expect(200);
+
+    expect(editado).toMatchObject({
+      id: equipo.id,
+      marca: 'DELL',
+      modelo: 'LATITUDE 5440',
+      serie: `${serieInicial}-MOD`,
+      estado: 'En reparación',
+      responsableId: trabajadorId,
+      fechaAsignacion: '2026-11-10',
+      caracteristicas: { RAM: '64 GB' },
+    });
+
+    // Dejar sin responsable (null) registra la devolución en el historial.
+    const { body: devuelto } = await api()
+      .patch(`/maestros/anexo/equipos/${equipo.id}`)
+      .send({ anexoId: null, fechaAsignacion: '2026-11-12' })
+      .expect(200);
+    expect(devuelto.responsableId).toBeNull();
+    const { body: historial } = await api().get(`/maestros/anexo/equipos/${equipo.id}/historial`).expect(200);
+    expect(historial.map((h: { movimiento: string }) => h.movimiento)).toEqual(['Devolución', 'Asignación']);
+
+    await api().patch('/maestros/anexo/equipos/999999999').send({ serie: 'X' }).expect(404);
+    expect(otro.id).toBeGreaterThan(0);
+  });
 });

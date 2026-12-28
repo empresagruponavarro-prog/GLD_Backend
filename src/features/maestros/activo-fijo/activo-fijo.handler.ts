@@ -1,11 +1,13 @@
 import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import type { Varchar } from '@prisma/orm-postgres/target/codec-types';
 import { throwIfUniqueViolation } from '../../../platform/db/pg-errors.js';
+import { nowInstant, toLimaDate } from '../../../platform/db/temporal.js';
 import { toVarchar } from '../../../platform/db/varchar-helpers.js';
 import { DB, type Database } from '../../../prisma/prisma.module.js';
 import { generarEntregaDocx } from './entrega-equipos.docx.js';
 import {
   BienCatalogoDto,
+  EditarActivoDto,
   EquipoAsignadoDto,
   DevolverEquipoDto,
   AsignarActivoDto,
@@ -206,6 +208,142 @@ export class ActivoFijoHandler {
     const creado = await this.crearActivo(dto, responsable);
     const [equipo] = await this.conResponsable([creado]);
     if (!equipo) throw new NotFoundException('No se pudo leer el equipo registrado');
+    return equipo;
+  }
+
+  /** Edita los datos del equipo (bien del catálogo, marca, modelo, color, serie, estado, responsable y características). */
+  async editarActivo(equipoId: number, dto: EditarActivoDto): Promise<EquipoInventarioDto> {
+    const antes = await this.db.orm.public.activo_fijo.first({ id: equipoId });
+    if (!antes || antes.estado === 'DE_BAJA') throw new NotFoundException(`Equipo ${equipoId} no encontrado`);
+
+    let idProducto = antes.id_producto;
+    if (dto.codigoBien !== undefined) {
+      const bien = await this.db.orm.public.producto.first({ codigo: dto.codigoBien });
+      if (!bien || (!bien.estado && bien.id !== antes.id_producto)) {
+        throw new BadRequestException(`El bien "${dto.codigoBien}" no existe en el catálogo`);
+      }
+      if (bien.clase_inventario !== 'ACTIVO_FIJO') {
+        throw new BadRequestException(`El bien "${dto.codigoBien}" no es un activo fijo (equipo tecnológico)`);
+      }
+      idProducto = bien.id;
+    }
+
+    const serie = dto.serie !== undefined ? dto.serie?.trim() || null : antes.serie === null ? null : String(antes.serie);
+    if (serie) {
+      const repetida = await this.db.orm.public.activo_fijo.first({
+        id_producto: idProducto,
+        serie: toVarchar<100>(serie),
+      });
+      if (repetida && repetida.id !== equipoId) {
+        throw new ConflictException(`La serie "${serie}" ya está registrada para ese equipo`);
+      }
+    }
+
+    let idResponsable = antes.id_responsable;
+    let fechaAsignacion = antes.fecha_asignacion;
+    let movimientoHistorial: { tipo: Movimiento; fecha: string; anterior: number | null; nuevo: number | null } | null = null;
+
+    if (dto.anexoId === null) {
+      idResponsable = null;
+      fechaAsignacion = null;
+      if (antes.id_responsable !== null) {
+        const hoy = toLimaDate(nowInstant()) ?? new Date().toISOString().slice(0, 10);
+        movimientoHistorial = { tipo: 'DEVOLUCION', fecha: dto.fechaAsignacion ?? hoy, anterior: antes.id_responsable, nuevo: null };
+      }
+    } else if (dto.anexoId !== undefined) {
+      await this.asegurarTrabajador(dto.anexoId);
+      const fecha = dto.fechaAsignacion ?? antes.fecha_asignacion;
+      if (!fecha) throw new BadRequestException('La fecha de asignación es obligatoria cuando se indica el trabajador');
+      idResponsable = dto.anexoId;
+      fechaAsignacion = fecha;
+      if (antes.id_responsable === null) {
+        movimientoHistorial = { tipo: 'ASIGNACION', fecha, anterior: null, nuevo: dto.anexoId };
+      } else if (antes.id_responsable !== dto.anexoId) {
+        movimientoHistorial = { tipo: 'REASIGNACION', fecha, anterior: antes.id_responsable, nuevo: dto.anexoId };
+      }
+    } else if (dto.fechaAsignacion !== undefined && idResponsable !== null) {
+      fechaAsignacion = dto.fechaAsignacion;
+    }
+
+    const actualizado = await this.db.orm.public.activo_fijo.where({ id: equipoId }).update({
+      id_producto: idProducto,
+      serie: serie ? toVarchar<100>(serie) : null,
+      estado: dto.estado ?? antes.estado,
+      id_responsable: idResponsable,
+      fecha_asignacion: fechaAsignacion,
+    });
+
+    if (movimientoHistorial) {
+      const nombreDestino = await this.nombreDestino(antes.id_empresa, antes.id_centro_costo);
+      await this.registrar(
+        equipoId,
+        movimientoHistorial.tipo,
+        movimientoHistorial.fecha,
+        movimientoHistorial.anterior,
+        movimientoHistorial.nuevo,
+        antes.id_ubicacion,
+        antes.id_ubicacion,
+        antes.id_area,
+        antes.id_area,
+        nombreDestino,
+        nombreDestino,
+      );
+    }
+
+    const tocaCaracteristicas =
+      dto.caracteristicas !== undefined ||
+      dto.marca !== undefined ||
+      dto.modelo !== undefined ||
+      dto.color !== undefined ||
+      idProducto !== antes.id_producto;
+
+    if (tocaCaracteristicas) {
+      const delCatalogo = (await this.caracteristicasDeProductos([idProducto])).get(idProducto) ?? {};
+      const propiasFilas = await this.db.orm.public.activo_fijo_caracteristica
+        .where({ id_activo_fijo: equipoId })
+        .orderBy((c) => c.id.asc())
+        .all();
+      const propiasActuales: Record<string, string> = {};
+      for (const f of propiasFilas) propiasActuales[String(f.nombre)] = String(f.valor);
+
+      const base: Record<string, string> =
+        dto.caracteristicas !== undefined
+          ? {
+              ...(propiasActuales['Marca'] !== undefined ? { Marca: propiasActuales['Marca'] } : {}),
+              ...(propiasActuales['Modelo'] !== undefined ? { Modelo: propiasActuales['Modelo'] } : {}),
+              ...(propiasActuales['Color'] !== undefined ? { Color: propiasActuales['Color'] } : {}),
+              ...dto.caracteristicas,
+            }
+          : idProducto === antes.id_producto
+            ? { ...propiasActuales }
+            : {};
+
+      const aplicarCampo = (nombre: 'Marca' | 'Modelo' | 'Color', valor: string | null | undefined): void => {
+        if (valor === undefined) return;
+        const limpio = valor?.trim() ?? '';
+        if (limpio) base[nombre] = limpio;
+        else delete base[nombre];
+      };
+      aplicarCampo('Marca', dto.marca);
+      aplicarCampo('Modelo', dto.modelo);
+      aplicarCampo('Color', dto.color);
+
+      await this.db.orm.public.activo_fijo_caracteristica.where({ id_activo_fijo: equipoId }).delete();
+      for (const [nombre, valor] of Object.entries(base)) {
+        const n = nombre.trim();
+        const v = String(valor).trim();
+        if (!n || n === 'Tipo' || !v) continue;
+        if (delCatalogo[n] !== undefined && delCatalogo[n].trim().toUpperCase() === v.toUpperCase()) continue;
+        await this.db.orm.public.activo_fijo_caracteristica.create({
+          id_activo_fijo: equipoId,
+          nombre: toVarchar<60>(n),
+          valor: toVarchar<150>(v),
+        });
+      }
+    }
+
+    const [equipo] = actualizado ? await this.conResponsable([actualizado]) : [];
+    if (!equipo) throw new NotFoundException('No se pudo leer el equipo');
     return equipo;
   }
 
