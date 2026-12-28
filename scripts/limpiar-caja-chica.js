@@ -3,8 +3,9 @@
 //   node scripts/limpiar-caja-chica.js --fondos=1,3,4        → simula: dice qué borraría y si algo lo impide
 //   node scripts/limpiar-caja-chica.js --fondos=1,3,4 --aplicar [--respaldo=../Backups]
 //                                                             → guarda un respaldo (JSON) y borra
-// Un fondo con rendición APROBADA/PAGADA tiene documento CCH en Documentos de origen/Tesorería: este script NO lo borra y deja ese
-// fondo sin tocar (hay que anular el documento allá primero). Lo demás sí se limpia.
+// Un fondo con rendición APROBADA/PAGADA tiene documento CCH en Documentos de origen (y Tesorería lo paga): por defecto el script
+// NO lo borra y deja ese fondo sin tocar. Con --incluir-cch borra también esos documentos CCH, pero solo si no tienen pagos ni
+// programaciones de pago de Tesorería; si los tienen, ese fondo queda intacto y el script lo dice.
 import 'dotenv/config';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
@@ -13,6 +14,7 @@ import pg from 'pg';
 
 const arg = (n) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3);
 const aplicar = process.argv.includes('--aplicar');
+const incluirCch = process.argv.includes('--incluir-cch');
 const ids = (arg('fondos') ?? '').split(',').map((x) => Number(x.trim())).filter((x) => Number.isInteger(x) && x > 0);
 const carpetaRespaldo = resolve(arg('respaldo') ?? '../Backups');
 const UPLOADS_ROOT = resolve(process.env.UPLOADS_DIR ?? join(process.cwd(), 'uploads'));
@@ -47,10 +49,14 @@ if (faltan.length) console.log('No existen los fondos:', faltan.join(', '));
 console.log('\nFONDOS A LIMPIAR');
 console.table(fondos);
 
-const bloqueados = fondos.filter((f) => f.docs_cch > 0 || f.docs_cch_antiguos > 0);
+const tieneCch = (f) => f.docs_cch > 0 || f.docs_cch_antiguos > 0;
+const bloqueados = incluirCch ? [] : fondos.filter(tieneCch);
 const libres = fondos.filter((f) => !bloqueados.includes(f));
 for (const f of bloqueados) {
-  console.log(`✖ Fondo ${f.id} (${f.responsable}): tiene ${Math.max(f.docs_cch, f.docs_cch_antiguos)} documento(s) CCH de rendiciones aprobadas. No se toca: anule o borre esos documentos primero (Documentos de origen / Tesorería).`);
+  console.log(`✖ Fondo ${f.id} (${f.responsable}): tiene ${Math.max(f.docs_cch, f.docs_cch_antiguos)} documento(s) CCH de rendiciones aprobadas. No se toca (agregue --incluir-cch para borrarlos también si no tienen pagos en Tesorería).`);
+}
+if (incluirCch) {
+  for (const f of libres.filter(tieneCch)) console.log(`⚠ Fondo ${f.id} (${f.responsable}): se borrarían también ${Math.max(f.docs_cch, f.docs_cch_antiguos)} documento(s) CCH (solo si no tienen pagos).`);
 }
 if (libres.length === 0) {
   console.log('\nNada que borrar.');
@@ -67,7 +73,11 @@ if (!aplicar) {
 
 const idsLibres = libres.map((f) => f.id);
 // 1) Respaldo de todo lo que se va a borrar.
-const tomar = async (sql) => (await db.query(sql, [idsLibres])).rows;
+const tomar = async (sql, p = [idsLibres]) => (await db.query(sql, p)).rows;
+const docsCch = await tomar(
+  `select d.id_documento_origen id from caja_rendicion_documento d join caja_rendicion r on r.id = d.id_rendicion where r.id_fondo = any($1::int[])
+   union select r.id_documento_origen from caja_rendicion r where r.id_fondo = any($1::int[]) and r.id_documento_origen is not null`,
+);
 const respaldo = {
   fondos: await tomar('select * from caja_fondo where id = any($1::int[])'),
   ajustes: await tomar('select * from caja_fondo_ajuste where id_fondo = any($1::int[])'),
@@ -76,36 +86,51 @@ const respaldo = {
   rendicion_documentos: await tomar('select d.* from caja_rendicion_documento d join caja_rendicion r on r.id = d.id_rendicion where r.id_fondo = any($1::int[])'),
   gastos: await tomar('select * from caja_gasto where id_fondo = any($1::int[])'),
   archivos: await tomar('select x.* from caja_gasto_archivo x join caja_gasto g on g.id = x.id_gasto where g.id_fondo = any($1::int[])'),
+  documentos_origen_cch: incluirCch ? await tomar('select * from "documentosOrigen" where id = any($1::int[])', [docsCch.map((d) => d.id)]) : [],
 };
 mkdirSync(carpetaRespaldo, { recursive: true });
 const sello = new Date().toISOString().replace(/[:.]/g, '-');
 const archivoRespaldo = join(carpetaRespaldo, `caja-chica-limpieza-${sello}.json`);
 writeFileSync(archivoRespaldo, JSON.stringify(respaldo, null, 1));
-console.log('Respaldo guardado en', archivoRespaldo, '(las fotos y PDF de evidencia NO entran en el respaldo)');
+console.log('Respaldo guardado en', archivoRespaldo, '(las fotos y PDF de evidencia no entran en el respaldo)');
 
-// 2) Borrado en una sola transacción: primero lo que depende (gastos, rendiciones), al final el fondo.
-const idsGastos = respaldo.gastos.map((g) => g.id);
-try {
-  await db.query('begin');
-  await db.query('delete from caja_gasto where id_fondo = any($1::int[])', [idsLibres]); // sus evidencias caen en cascada
-  await db.query('delete from caja_rendicion where id_fondo = any($1::int[])', [idsLibres]);
-  const borrados = await db.query('delete from caja_fondo where id = any($1::int[]) returning id', [idsLibres]); // ajustes y devoluciones en cascada
-  await db.query('commit');
-  console.log(`Borrados ${borrados.rowCount} fondo(s).`);
-} catch (e) {
-  await db.query('rollback');
-  console.error('No se pudo borrar (no se cambió nada):', e.message);
-  await db.end();
-  process.exit(1);
+// 2) Un fondo a la vez, cada uno en su punto de control: si algo lo impide (p. ej. un documento CCH ya pagado), ese fondo queda intacto.
+const hechos = [];
+await db.query('begin');
+for (const f of libres) {
+  const gastosDelFondo = respaldo.gastos.filter((g) => g.id_fondo === f.id).map((g) => g.id);
+  await db.query('savepoint fondo');
+  try {
+    if (incluirCch) {
+      const { rows: docs } = await db.query(
+        `select d.id_documento_origen id from caja_rendicion_documento d join caja_rendicion r on r.id = d.id_rendicion where r.id_fondo = $1
+         union select r.id_documento_origen from caja_rendicion r where r.id_fondo = $1 and r.id_documento_origen is not null`,
+        [f.id],
+      );
+      if (docs.length) await db.query('delete from "documentosOrigen" where id = any($1::int[])', [docs.map((d) => d.id)]);
+    }
+    await db.query('delete from caja_gasto where id_fondo = $1', [f.id]); // sus evidencias caen en cascada
+    await db.query('delete from caja_rendicion where id_fondo = $1', [f.id]); // sus documentos CCH (filas puente) en cascada
+    await db.query('delete from caja_fondo where id = $1', [f.id]); // ajustes y devoluciones en cascada
+    await db.query('release savepoint fondo');
+    hechos.push({ f, gastosDelFondo });
+    console.log(`✔ Fondo ${f.id} (${f.responsable}) borrado.`);
+  } catch (e) {
+    await db.query('rollback to savepoint fondo');
+    console.log(`✖ Fondo ${f.id} (${f.responsable}) NO se borró y quedó intacto: ${e.message}`);
+  }
 }
+await db.query('commit');
 
-// 3) Fotos y PDF de los gastos borrados.
+// 3) Fotos y PDF de los gastos de los fondos borrados.
 let carpetas = 0;
-for (const id of idsGastos) {
-  const ruta = resolve(UPLOADS_ROOT, 'caja-chica', 'gastos', String(id));
-  if (!ruta.startsWith(UPLOADS_ROOT)) continue;
-  await rm(ruta, { recursive: true, force: true });
-  carpetas++;
+for (const { gastosDelFondo } of hechos) {
+  for (const id of gastosDelFondo) {
+    const ruta = resolve(UPLOADS_ROOT, 'caja-chica', 'gastos', String(id));
+    if (!ruta.startsWith(UPLOADS_ROOT)) continue;
+    await rm(ruta, { recursive: true, force: true });
+    carpetas++;
+  }
 }
-console.log(`Carpetas de evidencia revisadas: ${carpetas}.`);
+console.log(`Fondos borrados: ${hechos.length} de ${libres.length}. Carpetas de evidencia revisadas: ${carpetas}.`);
 await db.end();
