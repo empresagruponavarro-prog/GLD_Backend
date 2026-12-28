@@ -16,6 +16,8 @@ const arg = (n) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.le
 const aplicar = process.argv.includes('--aplicar');
 const incluirVal = process.argv.includes('--incluir-valorizaciones');
 const incluirAlm = process.argv.includes('--incluir-almacen');
+// Salidas de almacén de prueba (por número, p. ej. SAL-000003) que se borran junto con el FUR cuyos productos tocan.
+const numerosSalidas = (arg('incluir-salidas') ?? '').split(',').map((x) => x.trim()).filter(Boolean);
 const incluirDocs = process.argv.includes('--incluir-documentos') || incluirVal || incluirAlm;
 const nombres = (arg('conservar') ?? '').split(',').map((x) => x.trim()).filter(Boolean);
 const carpetaRespaldo = resolve(arg('respaldo') ?? '../Backups');
@@ -111,7 +113,24 @@ for (const f of furs) {
 }
 // Almacén (solo con --incluir-almacen): se borran los movimientos de la orden SOLO si cada producto que tocan no tiene ningún otro
 // movimiento y su stock coincide con su kardex; así dejar el producto en 0 es exacto. Si no, ese FUR no se toca.
-const docsAlmacenDe = async (ids) => (await db.query('select id from almacen_documento where id_orden_compra = any($1::int[])', [ids])).rows.map((x) => x.id);
+const idsSalidas = numerosSalidas.length
+  ? (await db.query('select id from almacen_documento where numero = any($1::text[])', [numerosSalidas])).rows.map((x) => x.id)
+  : [];
+if (numerosSalidas.length && idsSalidas.length !== numerosSalidas.length) {
+  console.log(`✖ No se encontraron todas las salidas indicadas (${numerosSalidas.join(', ')}). No se hizo nada.`);
+  await salir(1);
+}
+// Movimientos de la orden y, si se indicó, las salidas de prueba que tocan los mismos productos.
+const docsAlmacenDe = async (ids) => {
+  const base = (await db.query('select id from almacen_documento where id_orden_compra = any($1::int[])', [ids])).rows.map((x) => x.id);
+  if (base.length === 0 || idsSalidas.length === 0) return base;
+  const { rows } = await db.query(
+    `select distinct k.id_documento id from almacen_kardex k where k.id_documento = any($2::int[])
+        and k.id_producto in (select id_producto from almacen_kardex where id_documento = any($1::int[]))`,
+    [base, idsSalidas],
+  );
+  return [...new Set([...base, ...rows.map((x) => x.id)])];
+};
 if (incluirAlm) {
   const mapaAlm = new Map();
   for (const f of furs) {
@@ -163,6 +182,8 @@ const idsDocs = [];
 for (const id of idsFur) idsDocs.push(...(await docsDeFur(id)));
 const tomar = async (sql, p) => (await db.query(sql, [p])).rows;
 const idsCot = (await tomar('select id from cotizacion where id_requerimiento = any($1::int[])', idsFur)).map((x) => x.id);
+const idsAlm = [];
+if (incluirAlm) for (const id of idsDocs.length ? [idsDocs] : []) idsAlm.push(...(await docsAlmacenDe(id)));
 const respaldo = {
   requerimientos: await tomar('select * from requerimiento where id = any($1::int[])', idsFur),
   detalles: await tomar('select * from requerimiento_detalle where id_requerimiento = any($1::int[])', idsFur),
@@ -180,11 +201,11 @@ const respaldo = {
   valorizacion_lineas: await tomar('select l.* from valorizacion_linea l join valorizacion v on v.id = l.id_valorizacion join contrato_valorizacion c on c.id = v.id_contrato where c.id_documento_origen = any($1::int[])', idsDocs),
   valorizacion_deductivos: await tomar('select d.* from valorizacion_deductivo d join valorizacion v on v.id = d.id_valorizacion join contrato_valorizacion c on c.id = v.id_contrato where c.id_documento_origen = any($1::int[])', idsDocs),
   deductivos: await tomar('select * from deductivo_proveedor where id_documento_origen = any($1::int[])', idsDocs),
-  almacen_documentos: await tomar('select * from almacen_documento where id_orden_compra = any($1::int[])', idsDocs),
-  almacen_detalles: await tomar('select d.* from almacen_documento_detalle d join almacen_documento a on a.id = d.id_documento where a.id_orden_compra = any($1::int[])', idsDocs),
-  almacen_kardex: await tomar('select k.* from almacen_kardex k join almacen_documento a on a.id = k.id_documento where a.id_orden_compra = any($1::int[])', idsDocs),
-  productos_afectados: await tomar('select * from producto where id in (select k.id_producto from almacen_kardex k join almacen_documento a on a.id = k.id_documento where a.id_orden_compra = any($1::int[]))', idsDocs),
-  stock_almacen_afectado: await tomar('select * from stock_almacen where id_producto in (select k.id_producto from almacen_kardex k join almacen_documento a on a.id = k.id_documento where a.id_orden_compra = any($1::int[]))', idsDocs),
+  almacen_documentos: await tomar('select * from almacen_documento where id = any($1::int[])', idsAlm),
+  almacen_detalles: await tomar('select * from almacen_documento_detalle where id_documento = any($1::int[])', idsAlm),
+  almacen_kardex: await tomar('select * from almacen_kardex where id_documento = any($1::int[])', idsAlm),
+  productos_afectados: await tomar('select * from producto where id in (select id_producto from almacen_kardex where id_documento = any($1::int[]))', idsAlm),
+  stock_almacen_afectado: await tomar('select * from stock_almacen where id_producto in (select id_producto from almacen_kardex where id_documento = any($1::int[]))', idsAlm),
   pagos: await tomar('select * from pago where id_documento_origen = any($1::int[])', idsDocs),
   pagos_programados: await tomar('select * from pago_programado where id_documento_origen = any($1::int[])', idsDocs),
 };
