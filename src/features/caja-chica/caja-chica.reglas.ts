@@ -23,6 +23,8 @@ export const hoyLima = (): string => new Date().toLocaleDateString('en-CA', { ti
 /** Saldo = lo entregado menos lo gastado que todavía no se repuso. */
 export const saldoDelFondo = (entregado: number, gastadoSinReponer: number): number => r2(entregado - gastadoSinReponer);
 
+/** El número de operación se compara sin espacios ni mayúsculas, para que «Op 123» y «OP123» sean el mismo. */
+export const normalizarOperacion = (o: string | null | undefined): string => (o ?? '').replace(/\s+/g, '').toUpperCase();
 export const normalizarComprobante = (c: string | null | undefined): string => (c ?? '').replace(/\s+/g, ' ').trim().toUpperCase();
 
 export const TIPOS_COMPROBANTE = ['FACTURA', 'BOLETA', 'TICKET', 'RECIBO_HONORARIOS', 'SIN_COMPROBANTE'] as const;
@@ -64,7 +66,15 @@ export interface ContextoGasto {
   hoy: string;
   saldo: number;
   fondoAbierto: boolean;
+  /** Otro gasto de CUALQUIER fondo (también de uno ya cerrado) tiene el mismo comprobante, con el mismo proveedor. */
   comprobanteRepetido: boolean;
+  /** Dónde está el gasto repetido, para decírselo al usuario (p. ej. «la caja chica de Renzo, gasto del 22/12/2026»). */
+  repetidoEn?: string | null;
+  /** Otro gasto de cualquier fondo tiene el mismo número de operación (Yape, Plin, tarjeta o transferencia). */
+  operacionRepetida?: boolean;
+  /** El número de operación que se está registrando, ya normalizado. */
+  operacion?: string;
+  operacionRepetidaEn?: string | null;
   /** Solo en el fondo fijo: el tope por gasto y la obra del fondo (RN-22, RN-28). */
   tope?: number | null;
   id_centro_costo_fondo?: number | null;
@@ -94,7 +104,8 @@ export function errorGasto(g: DatosGasto, c: ContextoGasto): string | null {
     if (!(base > 0) || igv < 0 || r2(base + igv) !== r2(g.monto)) return `La base más el IGV debe dar el total de la factura (${soles(g.monto)}).`;
   }
   if (g.es_movilidad && (vacio(g.origen) || vacio(g.destino_movilidad) || vacio(g.motivo_movilidad))) return 'Un gasto de movilidad lleva origen, destino y motivo.';
-  if (c.comprobanteRepetido) return `El comprobante ${normalizarComprobante(g.comprobante)} ya está registrado en este fondo.`;
+  if (c.comprobanteRepetido) return `El comprobante ${normalizarComprobante(g.comprobante)} ya existe: está registrado${c.repetidoEn ? ` en ${c.repetidoEn}` : ' en otro gasto'}. No se puede ingresar dos veces.`;
+  if (c.operacionRepetida) return `El número de operación ${c.operacion ?? ''} ya existe: está registrado${c.operacionRepetidaEn ? ` en ${c.operacionRepetidaEn}` : ' en otro gasto'}. No se puede ingresar dos veces.`;
   if (r2(g.monto) > c.saldo && vacio(g.nota)) return `El gasto supera el saldo disponible (${soles(c.saldo)}). Explique el motivo en la nota.`;
   return null;
 }

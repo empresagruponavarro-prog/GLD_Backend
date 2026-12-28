@@ -199,13 +199,16 @@ describe('Caja chica (e2e)', () => {
       const r = await auxiliar().patch(`/caja-chica/gastos/${idPeajes}`).send(cambios).expect(200);
       expect(r.body).toMatchObject({ es_movilidad: true, origen: 'OFICINA', nro_operacion: 'E2E-OP-1' });
       expect(r.body.avisos.join(' ')).toMatch(/pasa el tope/);
-      const otro = await auxiliar().post('/caja-chica/gastos').send(gasto({ monto: 1, medio_pago: 'YAPE', nro_operacion: 'E2E-OP-1' })).expect(201);
-      expect(otro.body.avisos.join(' ')).toMatch(/operación está repetido/);
-      await admin().delete(`/caja-chica/gastos/${otro.body.id}`).expect(200);
+      // Un número de operación ya registrado (en cualquier fondo) no se puede repetir, ni con otro espacio o minúsculas.
+      const otro = await auxiliar().post('/caja-chica/gastos').send(gasto({ monto: 1, medio_pago: 'YAPE', nro_operacion: 'e2e-op-1' })).expect(409);
+      expect(JSON.stringify(otro.body)).toMatch(/operación E2E-OP-1 ya existe/);
       // Con un medio de pago distinto de efectivo, el número de operación es obligatorio.
       const sinOperacion = await auxiliar().post('/caja-chica/gastos').send(gasto({ monto: 1, medio_pago: 'YAPE' })).expect(400);
       expect(JSON.stringify(sinOperacion.body)).toMatch(/número de operación/);
       await auxiliar().post('/caja-chica/gastos').send(gasto({ monto: 1, medio_pago: 'YAPE', nro_operacion: '   ' })).expect(400);
+      // Una factura no pide número de operación aunque se pague por Yape.
+      const facturaYape = await auxiliar().post('/caja-chica/gastos').send(gasto({ ...FACTURA, comprobante: 'F777-E2EOP', monto: 1, medio_pago: 'YAPE' })).expect(201);
+      await admin().delete(`/caja-chica/gastos/${facturaYape.body.id}`).expect(200);
     } finally {
       await db.query(`update caja_parametro set valor = '' where clave = 'MOVILIDAD_TOPE_DIARIO'`);
     }

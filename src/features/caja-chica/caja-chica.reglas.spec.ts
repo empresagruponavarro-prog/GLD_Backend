@@ -46,6 +46,12 @@ describe('caja chica · gasto', () => {
     expect(errorGasto(gasto({ monto: 0 }), ctx())).toMatch(/mayor que cero/);
     expect(errorGasto(gasto({ fecha: '2026-12-05' }), ctx())).toMatch(/futura/);
     expect(errorGasto(factura({ comprobante: 'f001-1' }), ctx({ comprobanteRepetido: true }))).toMatch(/F001-1/);
+    expect(errorGasto(factura({ comprobante: 'f001-1' }), ctx({ comprobanteRepetido: true, repetidoEn: 'la caja chica de Renzo' }))).toMatch(/ya existe.*Renzo/);
+  });
+
+  it('rechaza un número de operación ya registrado en cualquier fondo', () => {
+    expect(errorGasto(factura(), ctx({ operacionRepetida: true, operacion: '00613389', operacionRepetidaEn: 'la caja chica de Renzo' }))).toMatch(/00613389 ya existe.*Renzo/);
+    expect(errorGasto(factura(), ctx({ operacionRepetida: false }))).toBeNull();
   });
   it('un gasto mayor al saldo exige nota', () => {
     expect(errorGasto(gasto({ monto: 600 }), ctx())).toMatch(/supera el saldo/);
