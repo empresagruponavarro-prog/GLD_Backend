@@ -72,6 +72,8 @@ export interface ContextoGasto {
   repetidoEn?: string | null;
   /** Otro gasto de cualquier fondo tiene el mismo número de operación (Yape, Plin, tarjeta o transferencia). */
   operacionRepetida?: boolean;
+  /** Caja del modelo nuevo: se puede gastar más de lo entregado; el exceso se le devuelve al trabajador al rendir. */
+  permiteExceso?: boolean;
   /** El número de operación que se está registrando, ya normalizado. */
   operacion?: string;
   operacionRepetidaEn?: string | null;
@@ -106,7 +108,7 @@ export function errorGasto(g: DatosGasto, c: ContextoGasto): string | null {
   if (g.es_movilidad && (vacio(g.origen) || vacio(g.destino_movilidad) || vacio(g.motivo_movilidad))) return 'Un gasto de movilidad lleva origen, destino y motivo.';
   if (c.comprobanteRepetido) return `El comprobante ${normalizarComprobante(g.comprobante)} ya existe: está registrado${c.repetidoEn ? ` en ${c.repetidoEn}` : ' en otro gasto'}. No se puede ingresar dos veces.`;
   if (c.operacionRepetida) return `El número de operación ${c.operacion ?? ''} ya existe: está registrado${c.operacionRepetidaEn ? ` en ${c.operacionRepetidaEn}` : ' en otro gasto'}. No se puede ingresar dos veces.`;
-  if (r2(g.monto) > c.saldo && vacio(g.nota)) return `El gasto supera el saldo disponible (${soles(c.saldo)}). Explique el motivo en la nota.`;
+  if (!c.permiteExceso && r2(g.monto) > c.saldo && vacio(g.nota)) return `El gasto supera el saldo disponible (${soles(c.saldo)}). Explique el motivo en la nota.`;
   return null;
 }
 
@@ -177,6 +179,54 @@ export function errorAjuste(nuevo: number, motivo: string, c: ContextoAjuste): s
 export function errorCierre(estado: EstadoFondo, gastadoSinReponer: number): string | null {
   if (estado !== 'ABIERTO') return 'El fondo ya está cerrado.';
   if (r2(gastadoSinReponer) > 0) return 'El fondo tiene gastos que aún no se reponen. Rinda, apruebe y pague antes de cerrarlo.';
+  return null;
+}
+
+export const MODELOS_CAJA = ['ANTERIOR', 'NUEVO'] as const;
+export type ModeloCaja = (typeof MODELOS_CAJA)[number];
+
+/** Lo gastado de más (modelo nuevo): el documento aparte que Tesorería le devuelve al trabajador. */
+export const excesoDeCaja = (entregado: number, gastado: number): number => Math.max(0, r2(gastado - entregado));
+
+/** Lo que sobra y el trabajador debe depositar (modelo nuevo). */
+export const sobranteDeCaja = (entregado: number, gastado: number): number => Math.max(0, r2(entregado - gastado));
+
+export interface ContextoCierreNuevo {
+  estado: EstadoFondo;
+  aperturaPagada: boolean;
+  gastosSinRendir: number;
+  rendicionesSinTerminar: number;
+  sobrante: number;
+  depositado: boolean;
+}
+
+/** Una caja del modelo nuevo cierra cuando todo está rendido, la apertura pagada, el exceso devuelto y el sobrante depositado. */
+export function errorCierreNuevo(c: ContextoCierreNuevo): string | null {
+  if (c.estado !== 'ABIERTO') return 'El fondo ya está cerrado.';
+  if (!c.aperturaPagada) return 'El documento de apertura aún no está pagado por Tesorería.';
+  if (c.gastosSinRendir > 0) return `Hay ${c.gastosSinRendir} gasto(s) sin rendir. Arme y apruebe la rendición antes de cerrar.`;
+  if (c.rendicionesSinTerminar > 0) return 'Hay rendiciones sin terminar (sin aprobar, o con el exceso sin devolver al trabajador). Termínelas antes de cerrar.';
+  if (c.sobrante > 0 && !c.depositado) return `Falta el depósito del sobrante (${soles(c.sobrante)}) que debe registrar el trabajador.`;
+  return null;
+}
+
+export interface ContextoDeposito {
+  estado: EstadoFondo;
+  gastosSinRendir: number;
+  rendicionesSinTerminar: number;
+  sobrante: number;
+  yaDepositado: boolean;
+}
+
+/** El trabajador registra el depósito del sobrante: por el monto exacto, con fecha no futura y su número de operación. */
+export function errorDeposito(monto: number, fecha: string, operacion: string, hoy: string, c: ContextoDeposito): string | null {
+  if (c.estado !== 'ABIERTO') return 'El fondo está cerrado.';
+  if (c.yaDepositado) return 'El depósito de este fondo ya fue registrado.';
+  if (c.gastosSinRendir > 0 || c.rendicionesSinTerminar > 0) return 'Primero rinda y apruebe todos los gastos: el sobrante se conoce al terminar la rendición.';
+  if (!(c.sobrante > 0)) return 'Este fondo no tiene sobrante que depositar.';
+  if (r2(monto) !== r2(c.sobrante)) return `El depósito debe ser igual al sobrante (${soles(c.sobrante)}).`;
+  if (fecha > hoy) return 'La fecha del depósito no puede ser futura.';
+  if (!operacion.trim()) return 'Escriba el número de operación del depósito.';
   return null;
 }
 

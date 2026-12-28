@@ -40,7 +40,10 @@ export class SincronizarPagosService {
       if (!pagado) continue;
       const fecha = documentos.map((p) => saldos.get(p.id_documento)?.PROVEEDOR.ultimoPago ?? '').sort().at(-1) ?? '';
       await this.db.transaction(async (tx) => {
-        await sqlTag(this.sql).run(tx)`UPDATE caja_gasto SET repuesto = true WHERE id_rendicion = ${id}::int`;
+        // Modelo nuevo: el gasto no se «repone» (la apertura ya se pagó entera); solo se cierra el pago del exceso.
+        await sqlTag(this.sql).run(tx)`
+          UPDATE caja_gasto SET repuesto = true
+           WHERE id_rendicion = ${id}::int AND NOT EXISTS (SELECT 1 FROM caja_fondo f WHERE f.id = caja_gasto.id_fondo AND f.modelo::text = 'NUEVO')`;
         await sqlTag(this.sql).run(tx)`
           UPDATE caja_rendicion
              SET estado = 'PAGADA', pagado_por = 'Tesorería', pagado_en = COALESCE(NULLIF(${fecha}::text, '')::date::timestamptz, now())

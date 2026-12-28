@@ -1,0 +1,128 @@
+[
+  {
+    "id": "column.public.caja_fondo.id_documento_apertura",
+    "label": "Add column \"id_documento_apertura\" to \"caja_fondo\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "id_documento_apertura",
+        "table": "caja_fondo"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"id_documento_apertura\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "caja_fondo",
+          "id_documento_apertura"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"id_documento_apertura\"",
+        "sql": "ALTER TABLE \"public\".\"caja_fondo\" ADD COLUMN \"id_documento_apertura\" int4"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"id_documento_apertura\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "caja_fondo",
+          "id_documento_apertura"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.caja_fondo.modelo",
+    "label": "Add column \"modelo\" to \"caja_fondo\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "modelo",
+        "table": "caja_fondo"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"modelo\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "caja_fondo",
+          "modelo"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"modelo\"",
+        "sql": "ALTER TABLE \"public\".\"caja_fondo\" ADD COLUMN \"modelo\" text DEFAULT 'ANTERIOR' NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"modelo\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "caja_fondo",
+          "modelo"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.caja_fondo.caja_fondo_modelo_check_851615bb",
+    "label": "Add check constraint \"caja_fondo_modelo_check_851615bb\" on \"caja_fondo\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "caja_fondo_modelo_check_851615bb",
+        "table": "caja_fondo"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"caja_fondo_modelo_check_851615bb\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "caja_fondo_modelo_check_851615bb",
+          "public",
+          "\"public\".\"caja_fondo\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"caja_fondo_modelo_check_851615bb\"",
+        "sql": "ALTER TABLE \"public\".\"caja_fondo\" ADD CONSTRAINT \"caja_fondo_modelo_check_851615bb\" CHECK (\"modelo\" IN ('ANTERIOR', 'NUEVO'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"caja_fondo_modelo_check_851615bb\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "caja_fondo_modelo_check_851615bb",
+          "public",
+          "\"public\".\"caja_fondo\""
+        ]
+      }
+    ]
+  }
+]

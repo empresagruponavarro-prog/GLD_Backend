@@ -3,7 +3,7 @@ import { ApiConflictResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Accion, Modulo } from '../../../platform/auth/decorators/permisos.decorator.js';
 import { CurrentUser } from '../../../platform/auth/decorators/current-user.decorator.js';
 import type { AuthUser } from '../../../platform/auth/jwt/auth-user.js';
-import { AjustarFondoDto, CreateFondoDto, ReembolsoDto } from './fondos.dto.js';
+import { AjustarFondoDto, CreateFondoDto, DepositoSobranteDto, ReembolsoDto } from './fondos.dto.js';
 import { FondosHandler } from './fondos.handler.js';
 
 /** Fondos de caja chica. Constituir, ajustar y cerrar los hace quien tiene «aprobar» (Administración). */
@@ -44,6 +44,14 @@ export class FondosController {
   @ApiOperation({ summary: 'Fondo de reembolso del trabajador, para registrar gastos pagados con su dinero' })
   reembolso(@Body() dto: ReembolsoDto, @CurrentUser() user?: AuthUser) {
     return this.handler.reembolso(dto.id_trabajador, user);
+  }
+
+  @Post(':id/deposito')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Modelo nuevo: el trabajador registra el depósito del sobrante de su caja' })
+  @ApiConflictResponse({ description: 'Aún hay gastos sin rendir, no hay sobrante o el monto no es el sobrante' })
+  depositar(@Param('id', ParseIntPipe) id: number, @Body() dto: DepositoSobranteDto, @CurrentUser() user?: AuthUser) {
+    return this.handler.depositarSobrante(id, dto, user);
   }
 
   @Accion('aprobar')

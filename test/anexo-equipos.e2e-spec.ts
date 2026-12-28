@@ -413,6 +413,29 @@ describe('Equipos asignados a un trabajador (e2e)', () => {
     }
   });
 
+  it('guarda los datos de compra (factura, fecha, valor en libros, PECOSA), los conserva al editar otra cosa y permite borrarlos', async () => {
+    const { body: equipo } = await api()
+      .post('/maestros/anexo/equipos')
+      .send({
+        codigoBien, serie: `E2E-COMPRA-${Date.now()}`, localId, nivelId, ambienteId, areaId,
+        facturaCompra: ' F001-00012345 ', fechaCompra: '2026-03-15', valorLibros: 3250.5, nroPecosa: 'PEC-000123',
+      })
+      .expect(201);
+    expect(equipo).toMatchObject({ facturaCompra: 'F001-00012345', fechaCompra: '2026-03-15', valorLibros: 3250.5, nroPecosa: 'PEC-000123' });
+
+    // Editar otra cosa no los toca.
+    const { body: igual } = await api().patch(`/maestros/anexo/equipos/${equipo.id}`).send({ estado: 'EN_REPARACION' }).expect(200);
+    expect(igual).toMatchObject({ facturaCompra: 'F001-00012345', valorLibros: 3250.5, nroPecosa: 'PEC-000123' });
+
+    // Cambia uno y borra otro con null.
+    const { body: cambiado } = await api().patch(`/maestros/anexo/equipos/${equipo.id}`).send({ valorLibros: 1800, nroPecosa: null }).expect(200);
+    expect(cambiado).toMatchObject({ facturaCompra: 'F001-00012345', fechaCompra: '2026-03-15', valorLibros: 1800, nroPecosa: null });
+
+    // Valores inválidos.
+    await api().patch(`/maestros/anexo/equipos/${equipo.id}`).send({ valorLibros: -5 }).expect(400);
+    await api().patch(`/maestros/anexo/equipos/${equipo.id}`).send({ fechaCompra: '15/03/2026' }).expect(400);
+  });
+
   it('edita marca, modelo, serie, estado, responsable y características de un equipo registrado', async () => {
     const serieInicial = `E2E-ED1-${Date.now()}`;
     const serieOtra = `E2E-ED2-${Date.now()}`;

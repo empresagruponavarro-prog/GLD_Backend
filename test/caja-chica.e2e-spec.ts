@@ -141,7 +141,9 @@ describe('Caja chica (e2e)', () => {
   it('Administración constituye el fondo y no se admite un segundo abierto para el mismo trabajador', async () => {
     const r = await admin().post('/caja-chica/fondos').send({ id_trabajador: idTrabajador, monto: 1000, fecha: '2026-11-10', empresa: 'RAD 415' }).expect(201);
     idFondo = r.body.id;
-    expect(r.body).toMatchObject({ monto_entregado: '1000.00', saldo: '1000.00', estado: 'ABIERTO', responsable: 'TRABAJADOR E2E CAJA' });
+    expect(r.body).toMatchObject({ monto_entregado: '1000.00', saldo: '1000.00', estado: 'ABIERTO', responsable: 'TRABAJADOR E2E CAJA', modelo: 'NUEVO' });
+    // Esta prueba recorre el modelo ANTERIOR (CCH al aprobar, por lo gastado): el nuevo se prueba en caja-chica-nuevo.e2e-spec.ts.
+    await db.query(`update caja_fondo set modelo = 'ANTERIOR', id_documento_apertura = null where id = $1`, [idFondo]);
     await admin().post('/caja-chica/fondos').send({ id_trabajador: idTrabajador, monto: 500, fecha: '2026-11-11' }).expect(409);
     await admin().post('/caja-chica/fondos').send({ id_trabajador: 99999999, monto: 500, fecha: '2026-11-11' }).expect(400);
   });

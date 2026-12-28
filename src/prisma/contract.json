@@ -823,6 +823,19 @@
               }
             ]
           },
+          "caja_modelo": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "ANTERIOR",
+                "value": "ANTERIOR"
+              },
+              {
+                "name": "NUEVO",
+                "value": "NUEVO"
+              }
+            ]
+          },
           "caja_tipo_comprobante": {
             "codecId": "pg/text@1",
             "members": [
@@ -10849,7 +10862,24 @@
                   "plane": "domain"
                 }
               },
+              "factura_compra": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 60
+                  }
+                }
+              },
               "fecha_asignacion": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/date-string@1",
+                  "kind": "scalar"
+                }
+              },
+              "fecha_compra": {
                 "nullable": true,
                 "type": {
                   "codecId": "pg/date-string@1",
@@ -10905,6 +10935,16 @@
                   "kind": "scalar"
                 }
               },
+              "nro_pecosa": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 30
+                  }
+                }
+              },
               "serie": {
                 "nullable": true,
                 "type": {
@@ -10913,6 +10953,13 @@
                   "typeParams": {
                     "length": 100
                   }
+                }
+              },
+              "valor_libros": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar"
                 }
               }
             },
@@ -11049,8 +11096,14 @@
                 "estado": {
                   "column": "estado"
                 },
+                "factura_compra": {
+                  "column": "factura_compra"
+                },
                 "fecha_asignacion": {
                   "column": "fecha_asignacion"
+                },
+                "fecha_compra": {
+                  "column": "fecha_compra"
                 },
                 "id": {
                   "column": "id"
@@ -11073,8 +11126,14 @@
                 "id_ubicacion": {
                   "column": "id_ubicacion"
                 },
+                "nro_pecosa": {
+                  "column": "nro_pecosa"
+                },
                 "serie": {
                   "column": "serie"
+                },
+                "valor_libros": {
+                  "column": "valor_libros"
                 }
               },
               "namespaceId": "public",
@@ -13306,6 +13365,13 @@
                   "kind": "scalar"
                 }
               },
+              "id_documento_apertura": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
               "id_empresa": {
                 "nullable": true,
                 "type": {
@@ -13318,6 +13384,19 @@
                 "type": {
                   "codecId": "pg/int4@1",
                   "kind": "scalar"
+                }
+              },
+              "modelo": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "caja_modelo",
+                  "namespaceId": "public",
+                  "plane": "domain"
                 }
               },
               "monto_entregado": {
@@ -13443,11 +13522,17 @@
                 "id_centro_costo": {
                   "column": "id_centro_costo"
                 },
+                "id_documento_apertura": {
+                  "column": "id_documento_apertura"
+                },
                 "id_empresa": {
                   "column": "id_empresa"
                 },
                 "id_trabajador": {
                   "column": "id_trabajador"
+                },
+                "modelo": {
+                  "column": "modelo"
                 },
                 "monto_entregado": {
                   "column": "monto_entregado"
@@ -32606,7 +32691,20 @@
                     "plane": "storage"
                   }
                 },
+                "factura_compra": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 60
+                  }
+                },
                 "fecha_asignacion": {
+                  "codecId": "pg/date-string@1",
+                  "nativeType": "date",
+                  "nullable": true
+                },
+                "fecha_compra": {
                   "codecId": "pg/date-string@1",
                   "nativeType": "date",
                   "nullable": true
@@ -32650,6 +32748,14 @@
                   "nativeType": "int4",
                   "nullable": true
                 },
+                "nro_pecosa": {
+                  "codecId": "sql/varchar@1",
+                  "nativeType": "character varying",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 30
+                  }
+                },
                 "serie": {
                   "codecId": "sql/varchar@1",
                   "nativeType": "character varying",
@@ -32657,6 +32763,11 @@
                   "typeParams": {
                     "length": 100
                   }
+                },
+                "valor_libros": {
+                  "codecId": "pg/numeric@1",
+                  "nativeType": "numeric",
+                  "nullable": true
                 }
               },
               "foreignKeys": [
@@ -35898,6 +36009,11 @@
                   "prefix": "caja_fondo_estado_check"
                 },
                 {
+                  "expression": "\"modelo\" IN ('ANTERIOR', 'NUEVO')",
+                  "name": "caja_fondo_modelo_check_851615bb",
+                  "prefix": "caja_fondo_modelo_check"
+                },
+                {
                   "expression": "\"tipo\" IN ('CAJA_CHICA', 'FONDO_FIJO', 'REEMBOLSO')",
                   "name": "caja_fondo_tipo_check_171cca8a",
                   "prefix": "caja_fondo_tipo_check"
@@ -35963,6 +36079,11 @@
                   "nativeType": "int4",
                   "nullable": true
                 },
+                "id_documento_apertura": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                },
                 "id_empresa": {
                   "codecId": "pg/int4@1",
                   "nativeType": "int4",
@@ -35972,6 +36093,21 @@
                   "codecId": "pg/int4@1",
                   "nativeType": "int4",
                   "nullable": false
+                },
+                "modelo": {
+                  "codecId": "pg/text@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": "ANTERIOR"
+                  },
+                  "nativeType": "text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "caja_modelo",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
                 },
                 "monto_entregado": {
                   "codecId": "pg/numeric@1",
@@ -55341,6 +55477,13 @@
                 "TRANSFERENCIA"
               ]
             },
+            "caja_modelo": {
+              "kind": "valueSet",
+              "values": [
+                "ANTERIOR",
+                "NUEVO"
+              ]
+            },
             "caja_tipo_comprobante": {
               "kind": "valueSet",
               "values": [
@@ -55805,7 +55948,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "40ebbf330dc28f49a24bfe06d44f6f43a8a43f3d2bd3b6d7fc8766d732a2ad7e"
+    "storageHash": "43346d2fc6dcfa63894ed34b1d408615e71a7126ec5575f2d34d5252bff7f339"
   },
   "capabilities": {
     "postgres": {

@@ -2679,6 +2679,11 @@ model activo_fijo {
   id_area          Int?
   id_empresa       Int?
   id_centro_costo  Int?
+  // Datos de la compra del bien (los pide Contabilidad): factura, fecha, valor en libros y la PECOSA con la que salió del almacén.
+  factura_compra   VarChar(60)?
+  fecha_compra     DateString?
+  valor_libros     Decimal?
+  nro_pecosa       VarChar(30)?
   created_at       DateTime          @default(now())
   producto         producto          @relation(fields: [id_producto], references: [id])
   responsable      Anexos?           @relation("ActivoFijoResponsable", fields: [id_responsable], references: [id], onDelete: SetNull)
@@ -3249,6 +3254,14 @@ enum caja_estado_fondo {
   CERRADO
 }
 
+// Cómo se maneja el dinero de una caja chica. ANTERIOR: el documento CCH nace al aprobar la rendición, por lo gastado (las cajas abiertas
+// antes del cambio terminan así). NUEVO: el documento de apertura nace al entregar el dinero; la rendición cierra contra él, el exceso
+// es un documento aparte y el sobrante lo devuelve el trabajador con un depósito.
+enum caja_modelo {
+  ANTERIOR
+  NUEVO
+}
+
 // Plan 19: caja chica de una persona, fondo fijo de una obra (F4) o reembolso de gastos sin fondo (RN-33).
 enum caja_tipo_fondo {
   CAJA_CHICA
@@ -3295,6 +3308,9 @@ model caja_fondo {
   id_empresa      Int?
   // Plan 19: un fondo REEMBOLSO no entrega dinero: se crea al primer uso, uno por trabajador.
   tipo            caja_tipo_fondo   @default(CAJA_CHICA)
+  modelo          caja_modelo       @default(ANTERIOR)
+  // Modelo NUEVO: documento de origen (clase CAJA_CHICA) por el dinero entregado, con la fecha de la entrega. Sin FK.
+  id_documento_apertura Int?
   // Plan 19 (AJ-4): solo en FONDO_FIJO, su obra (CentroCostos.id, sin FK), el tope por gasto y, si se constituyo antes de la
   // ejecucion, el motivo de la emergencia. A lo sumo uno abierto por obra (se cuida al constituir, con la fila del CC bloqueada).
   id_centro_costo Int?

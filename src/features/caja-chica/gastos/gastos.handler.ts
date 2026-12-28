@@ -312,11 +312,12 @@ export class GastosHandler {
    */
   private async preparar(dto: CreateGastoDto, idGasto: number, tx: Tx) {
     const q = sqlTag(this.sql);
-    const [f] = await q.rows<{ estado: EstadoFondo; tipo: TipoFondo; entregado: string; gastado: string; id_empresa: number | null; id_cc: number | null; tope: string | null }>(
-      { estado: T, tipo: T, entregado: T, gastado: T, id_empresa: IN, id_cc: IN, tope: TN },
+    const [f] = await q.rows<{ estado: EstadoFondo; tipo: TipoFondo; entregado: string; gastado: string; id_empresa: number | null; id_cc: number | null; tope: string | null; nuevo: boolean; depositado: boolean }>(
+      { estado: T, tipo: T, entregado: T, gastado: T, id_empresa: IN, id_cc: IN, tope: TN, nuevo: B, depositado: B },
       tx,
     )`
       SELECT f.estado::text AS estado, f.tipo::text AS tipo, f.monto_entregado::text AS entregado, f.id_empresa, f.id_centro_costo AS id_cc, f.tope_gasto::text AS tope,
+             (f.modelo::text = 'NUEVO') AS nuevo, EXISTS (SELECT 1 FROM caja_fondo_devolucion dv WHERE dv.id_fondo = f.id) AS depositado,
              COALESCE((SELECT SUM(g.monto) FROM caja_gasto g WHERE g.id_fondo = f.id AND NOT g.repuesto AND g.id <> ${idGasto}::int), 0)::text AS gastado
         FROM caja_fondo f WHERE f.id = ${dto.id_fondo}::int FOR UPDATE OF f`;
     if (!f) throw new NotFoundException(`El fondo ${dto.id_fondo} no existe`);
@@ -388,7 +389,9 @@ export class GastosHandler {
         hoy: hoyLima(),
         // El reembolso no tiene fondo ni tope.
         saldo: f.tipo === 'REEMBOLSO' ? Number.POSITIVE_INFINITY : saldoDelFondo(Number(f.entregado), Number(f.gastado)),
-        fondoAbierto: f.estado === 'ABIERTO',
+        // Modelo nuevo: con el sobrante ya depositado el gasto ya no cambia, así que no admite más.
+        fondoAbierto: f.estado === 'ABIERTO' && !(f.nuevo && f.depositado),
+        permiteExceso: f.nuevo,
         comprobanteRepetido: yaComprobante !== undefined,
         repetidoEn: yaComprobante ? donde(yaComprobante) : null,
         operacionRepetida: yaOperacion !== undefined,
