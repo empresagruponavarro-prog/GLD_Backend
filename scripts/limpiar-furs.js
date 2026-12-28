@@ -14,7 +14,8 @@ import pg from 'pg';
 
 const arg = (n) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3);
 const aplicar = process.argv.includes('--aplicar');
-const incluirDocs = process.argv.includes('--incluir-documentos');
+const incluirVal = process.argv.includes('--incluir-valorizaciones');
+const incluirDocs = process.argv.includes('--incluir-documentos') || incluirVal;
 const nombres = (arg('conservar') ?? '').split(',').map((x) => x.trim()).filter(Boolean);
 const carpetaRespaldo = resolve(arg('respaldo') ?? '../Backups');
 const UPLOADS_ROOT = resolve(process.env.UPLOADS_DIR ?? join(process.cwd(), 'uploads'));
@@ -91,14 +92,14 @@ for (const f of furs) {
       if (n > 0) motivos.push(`${n} ${etiqueta}`);
     };
     await cuenta('select count(*)::int n from almacen_documento where id_orden_compra = any($1::int[])', 'movimiento(s) de almacén');
-    await cuenta('select count(*)::int n from deductivo_proveedor where id_documento_origen = any($1::int[])', 'deductivo(s)');
-    await cuenta(
+    if (!incluirVal) await cuenta('select count(*)::int n from deductivo_proveedor where id_documento_origen = any($1::int[])', 'deductivo(s) (agregue --incluir-valorizaciones)');
+    if (!incluirVal) await cuenta(
       `select count(*)::int n from valorizacion_linea v join "ordenCompraDetalle" l on l.id = v.id_orden_detalle where l.id_orden_compra = any($1::int[])`,
-      'línea(s) de valorización',
+      'línea(s) de valorización (agregue --incluir-valorizaciones)',
     );
-    await cuenta(
+    if (!incluirVal) await cuenta(
       'select count(*)::int n from valorizacion v join contrato_valorizacion c on c.id = v.id_contrato where c.id_documento_origen = any($1::int[])',
-      'valorización(es) de contrato',
+      'valorización(es) de contrato (agregue --incluir-valorizaciones)',
     );
     await cuenta(
       'select count(*)::int n from "documentosOrigen" where id_orden_base = any($1::int[]) and id <> all($1::int[])',
@@ -136,6 +137,11 @@ const respaldo = {
   ),
   documentos: await tomar('select * from "documentosOrigen" where id = any($1::int[])', idsDocs),
   documento_lineas: await tomar('select * from "ordenCompraDetalle" where id_orden_compra = any($1::int[])', idsDocs),
+  contratos: await tomar('select * from contrato_valorizacion where id_documento_origen = any($1::int[])', idsDocs),
+  valorizaciones: await tomar('select v.* from valorizacion v join contrato_valorizacion c on c.id = v.id_contrato where c.id_documento_origen = any($1::int[])', idsDocs),
+  valorizacion_lineas: await tomar('select l.* from valorizacion_linea l join valorizacion v on v.id = l.id_valorizacion join contrato_valorizacion c on c.id = v.id_contrato where c.id_documento_origen = any($1::int[])', idsDocs),
+  valorizacion_deductivos: await tomar('select d.* from valorizacion_deductivo d join valorizacion v on v.id = d.id_valorizacion join contrato_valorizacion c on c.id = v.id_contrato where c.id_documento_origen = any($1::int[])', idsDocs),
+  deductivos: await tomar('select * from deductivo_proveedor where id_documento_origen = any($1::int[])', idsDocs),
   pagos: await tomar('select * from pago where id_documento_origen = any($1::int[])', idsDocs),
   pagos_programados: await tomar('select * from pago_programado where id_documento_origen = any($1::int[])', idsDocs),
 };
@@ -154,6 +160,10 @@ for (const f of libres) {
     if (docs.length) {
       await db.query('delete from pago where id_documento_origen = any($1::int[])', [docs]);
       await db.query('delete from pago_programado where id_documento_origen = any($1::int[])', [docs]);
+      if (incluirVal) {
+        await db.query('delete from valorizacion where id_contrato in (select id from contrato_valorizacion where id_documento_origen = any($1::int[]))', [docs]); // líneas y deductivos de la cuota en cascada
+        await db.query('delete from deductivo_proveedor where id_documento_origen = any($1::int[])', [docs]);
+      }
       await db.query('delete from "ordenCompraDetalle" where id_orden_compra = any($1::int[])', [docs]);
       await db.query('delete from "documentosOrigen" where id = any($1::int[])', [docs]); // comprobantes, repartos, etc. en cascada
     }
