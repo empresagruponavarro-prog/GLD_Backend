@@ -70,9 +70,9 @@ const GRUPO = (envio, etiqueta, desc) => {
   return mapa[e] ?? 'Otros materiales de la tienda';
 };
 const PLANTILLAS = [
-  { numero: 1, nombre: 'Check list de inicio de obra', lineas: inicio.map((x) => ({ ...x, cantidad: num(x.cant), etiqueta: null })) },
-  { numero: 2, nombre: 'Materiales de la tienda', lineas: primer.map((x) => ({ ...x, cantidad: promedioDe(stock1, x.desc) ?? null })) },
-  { numero: 3, nombre: 'Activos y acabados', lineas: segundo.map((x) => ({ ...x, cantidad: promedioDe(stock2, x.desc) ?? null })) },
+  { numero: 1, nombre: 'ACTIVOS INICIO DE OBRA', lineas: inicio.map((x) => ({ ...x, cantidad: num(x.cant), etiqueta: null })) },
+  { numero: 2, nombre: 'PRIMER ENVIO', lineas: primer.map((x) => ({ ...x, cantidad: promedioDe(stock1, x.desc) ?? null })) },
+  { numero: 3, nombre: 'SEGUNDO ENVIO', lineas: segundo.map((x) => ({ ...x, cantidad: promedioDe(stock2, x.desc) ?? null })) },
 ];
 const UM = { UND: 'und', UNID: 'und', UN: 'und', PAQUETE: 'PAQUETE', CAJA: 'CAJA', ML: 'ml', M2: 'm2', KG: 'KG', GLB: 'glb', GL: 'GL', RLL: 'RLL' };
 
