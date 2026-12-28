@@ -34,10 +34,13 @@ const salir = async (codigo) => {
 // 1) A quién se conserva: cada nombre debe coincidir con exactamente una persona.
 const conservarIds = [];
 for (const nombre of nombres) {
+  // Todas las palabras del nombre deben aparecer, en cualquier orden (en el maestro puede estar «APELLIDO NOMBRE»).
+  const palabras = nombre.split(/\s+/).filter(Boolean);
+  const condiciones = palabras.map((_, i) => `${norm('a."Anexo"')} like '%' || translate(upper($${i + 1}), 'ÁÉÍÓÚÜÑ', 'AEIOUUN') || '%'`).join(' and ');
   const { rows } = await db.query(
     `select a.id, a."Anexo" nombre, (select count(*)::int from requerimiento r where r.id_solicitante = a.id) furs
-       from anexos a where ${norm('a."Anexo"')} like '%' || translate(upper($1), 'ÁÉÍÓÚÜÑ', 'AEIOUUN') || '%' order by a.id`,
-    [nombre],
+       from anexos a where ${condiciones} order by a.id`,
+    palabras,
   );
   console.log(`\nSe conserva «${nombre}»:`);
   console.table(rows);
