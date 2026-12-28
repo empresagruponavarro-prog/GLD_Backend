@@ -1,4 +1,4 @@
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { and, or } from '@prisma/orm-postgres/orm-client';
 import { toPaginated, type Paginated } from '../../../platform/db/pagination.js';
 import { throwIfForeignKeyViolation, throwIfUniqueViolation } from '../../../platform/db/pg-errors.js';
@@ -78,17 +78,39 @@ export class PptoFasesHandler {
     return row as PptoFaseResponseDto;
   }
 
+  /** Siguiente código automático de partida: PAR-0001, PAR-0002… (los códigos anteriores, de otro formato, no cuentan). */
+  private async siguienteCodigo(): Promise<string> {
+    const filas = await this.db.orm.public.ppto_Fases.where((f) => f.IdpptoFase.ilike('PAR-%')).all();
+    const mayor = filas.reduce((m, f) => {
+      const n = /^PAR-(\d+)$/i.exec(f.IdpptoFase ?? '');
+      return n ? Math.max(m, Number(n[1])) : m;
+    }, 0);
+    return `PAR-${String(mayor + 1).padStart(4, '0')}`;
+  }
+
   async create(dto: CreatePptoFaseDto): Promise<PptoFaseResponseDto> {
+    const escrito = dto.IdpptoFase?.trim();
+    // Con código generado, si dos personas crean a la vez y chocan, se vuelve a intentar con el siguiente.
+    for (let intento = 0; ; intento++) {
+      try {
+        return await this.insertar(dto, escrito || (await this.siguienteCodigo()));
+      } catch (e) {
+        if (escrito || !(e instanceof ConflictException) || intento >= 3) throw e;
+      }
+    }
+  }
+
+  private async insertar(dto: CreatePptoFaseDto, codigo: string): Promise<PptoFaseResponseDto> {
     try {
       const created = await this.db.orm.public.ppto_Fases.create({
-        IdpptoFase: toVarchar(dto.IdpptoFase),
+        IdpptoFase: toVarchar(codigo),
         id_empresa: dto.id_empresa ?? null,
         id_centro_costos_principal: dto.id_centro_costos_principal ?? null,
         FaseProyecto: toVarchar(dto.FaseProyecto),
       });
       return created as PptoFaseResponseDto;
     } catch (error) {
-      throwIfUniqueViolation(error, `El IdpptoFase "${dto.IdpptoFase}" ya existe`);
+      throwIfUniqueViolation(error, `El IdpptoFase "${codigo}" ya existe`);
       throwIfForeignKeyViolation(error, 'La empresa o cadena seleccionada no existe');
       throw error;
     }

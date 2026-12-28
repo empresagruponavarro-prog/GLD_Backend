@@ -14,11 +14,12 @@ function toNullableNumber({ value }: { value: unknown }): number | null | undefi
 }
 
 export class CreatePptoFaseDto {
-  @ApiProperty({ example: 'FASE-01', description: 'Código único de la fase' })
+  @ApiPropertyOptional({ example: 'PAR-0001', description: 'Código único de la fase. Si no se envía, el sistema genera el siguiente (PAR-0001, PAR-0002…)' })
+  @IsOptional()
   @IsString()
   @IsNotEmpty()
   @MaxLength(255)
-  IdpptoFase: string;
+  IdpptoFase?: string;
 
   @ApiPropertyOptional({ example: 1, nullable: true, description: 'Identificador de empresa' })
   @IsOptional()
