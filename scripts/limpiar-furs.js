@@ -15,7 +15,8 @@ import pg from 'pg';
 const arg = (n) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3);
 const aplicar = process.argv.includes('--aplicar');
 const incluirVal = process.argv.includes('--incluir-valorizaciones');
-const incluirDocs = process.argv.includes('--incluir-documentos') || incluirVal;
+const incluirAlm = process.argv.includes('--incluir-almacen');
+const incluirDocs = process.argv.includes('--incluir-documentos') || incluirVal || incluirAlm;
 const nombres = (arg('conservar') ?? '').split(',').map((x) => x.trim()).filter(Boolean);
 const carpetaRespaldo = resolve(arg('respaldo') ?? '../Backups');
 const UPLOADS_ROOT = resolve(process.env.UPLOADS_DIR ?? join(process.cwd(), 'uploads'));
@@ -91,7 +92,7 @@ for (const f of furs) {
       const n = (await db.query(sql, [docs])).rows[0].n;
       if (n > 0) motivos.push(`${n} ${etiqueta}`);
     };
-    await cuenta('select count(*)::int n from almacen_documento where id_orden_compra = any($1::int[])', 'movimiento(s) de almacén');
+    if (!incluirAlm) await cuenta('select count(*)::int n from almacen_documento where id_orden_compra = any($1::int[])', 'movimiento(s) de almacén (agregue --incluir-almacen si es de prueba)');
     if (!incluirVal) await cuenta('select count(*)::int n from deductivo_proveedor where id_documento_origen = any($1::int[])', 'deductivo(s) (agregue --incluir-valorizaciones)');
     if (!incluirVal) await cuenta(
       `select count(*)::int n from valorizacion_linea v join "ordenCompraDetalle" l on l.id = v.id_orden_detalle where l.id_orden_compra = any($1::int[])`,
@@ -107,6 +108,43 @@ for (const f of furs) {
     );
   }
   if (motivos.length) bloqueos.set(f.id, motivos);
+}
+// Almacén (solo con --incluir-almacen): se borran los movimientos de la orden SOLO si cada producto que tocan no tiene ningún otro
+// movimiento y su stock coincide con su kardex; así dejar el producto en 0 es exacto. Si no, ese FUR no se toca.
+const docsAlmacenDe = async (ids) => (await db.query('select id from almacen_documento where id_orden_compra = any($1::int[])', [ids])).rows.map((x) => x.id);
+if (incluirAlm) {
+  const mapaAlm = new Map();
+  for (const f of furs) {
+    if (bloqueos.has(f.id)) continue;
+    const docs = await docsDeFur(f.id);
+    const alm = docs.length ? await docsAlmacenDe(docs) : [];
+    if (alm.length) mapaAlm.set(f.id, alm);
+  }
+  let cambio = true;
+  while (cambio) {
+    cambio = false;
+    const todos = [...mapaAlm.values()].flat();
+    for (const [idFur, alm] of mapaAlm) {
+      const { rows } = await db.query(
+        `select p.id, p.descripcion, p.stock::float stock,
+                (select count(*)::int from almacen_kardex k where k.id_producto = p.id and k.id_documento <> all($2::int[])) otros,
+                (select coalesce(sum(k.cantidad_entrada) - sum(k.cantidad_salida), 0)::float from almacen_kardex k where k.id_producto = p.id) neto
+           from producto p where p.id in (select id_producto from almacen_kardex where id_documento = any($1::int[]))`,
+        [alm, todos],
+      );
+      const motivos = [];
+      for (const r of rows) {
+        if (r.otros > 0) motivos.push(`el producto «${r.descripcion}» tiene ${r.otros} movimiento(s) de almacén de otras operaciones`);
+        else if (Math.abs(r.stock - r.neto) > 0.0001) motivos.push(`el stock de «${r.descripcion}» (${r.stock}) no coincide con su kardex (${r.neto})`);
+      }
+      if (motivos.length) {
+        bloqueos.set(idFur, motivos);
+        mapaAlm.delete(idFur);
+        cambio = true;
+        break;
+      }
+    }
+  }
 }
 for (const [id, motivos] of bloqueos) {
   const f = furs.find((x) => x.id === id);
@@ -142,6 +180,11 @@ const respaldo = {
   valorizacion_lineas: await tomar('select l.* from valorizacion_linea l join valorizacion v on v.id = l.id_valorizacion join contrato_valorizacion c on c.id = v.id_contrato where c.id_documento_origen = any($1::int[])', idsDocs),
   valorizacion_deductivos: await tomar('select d.* from valorizacion_deductivo d join valorizacion v on v.id = d.id_valorizacion join contrato_valorizacion c on c.id = v.id_contrato where c.id_documento_origen = any($1::int[])', idsDocs),
   deductivos: await tomar('select * from deductivo_proveedor where id_documento_origen = any($1::int[])', idsDocs),
+  almacen_documentos: await tomar('select * from almacen_documento where id_orden_compra = any($1::int[])', idsDocs),
+  almacen_detalles: await tomar('select d.* from almacen_documento_detalle d join almacen_documento a on a.id = d.id_documento where a.id_orden_compra = any($1::int[])', idsDocs),
+  almacen_kardex: await tomar('select k.* from almacen_kardex k join almacen_documento a on a.id = k.id_documento where a.id_orden_compra = any($1::int[])', idsDocs),
+  productos_afectados: await tomar('select * from producto where id in (select k.id_producto from almacen_kardex k join almacen_documento a on a.id = k.id_documento where a.id_orden_compra = any($1::int[]))', idsDocs),
+  stock_almacen_afectado: await tomar('select * from stock_almacen where id_producto in (select k.id_producto from almacen_kardex k join almacen_documento a on a.id = k.id_documento where a.id_orden_compra = any($1::int[]))', idsDocs),
   pagos: await tomar('select * from pago where id_documento_origen = any($1::int[])', idsDocs),
   pagos_programados: await tomar('select * from pago_programado where id_documento_origen = any($1::int[])', idsDocs),
 };
@@ -163,6 +206,21 @@ for (const f of libres) {
       if (incluirVal) {
         await db.query('delete from valorizacion where id_contrato in (select id from contrato_valorizacion where id_documento_origen = any($1::int[]))', [docs]); // líneas y deductivos de la cuota en cascada
         await db.query('delete from deductivo_proveedor where id_documento_origen = any($1::int[])', [docs]);
+      }
+      if (incluirAlm) {
+        const alm = await docsAlmacenDe(docs);
+        if (alm.length) {
+          const prods = (await db.query('select distinct id_producto from almacen_kardex where id_documento = any($1::int[])', [alm])).rows.map((x) => x.id_producto);
+          await db.query('delete from almacen_kardex where id_documento = any($1::int[])', [alm]);
+          await db.query('delete from almacen_documento where id = any($1::int[])', [alm]); // su detalle en cascada
+          for (const prod of prods) {
+            const { rows: [{ n }] } = await db.query('select count(*)::int n from almacen_kardex where id_producto = $1', [prod]);
+            if (n === 0) {
+              await db.query('update producto set stock = 0, costo_promedio = 0 where id = $1', [prod]);
+              await db.query('delete from stock_almacen where id_producto = $1', [prod]);
+            }
+          }
+        }
       }
       await db.query('delete from "ordenCompraDetalle" where id_orden_compra = any($1::int[])', [docs]);
       await db.query('delete from "documentosOrigen" where id = any($1::int[])', [docs]); // comprobantes, repartos, etc. en cascada
