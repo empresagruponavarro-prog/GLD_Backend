@@ -339,20 +339,24 @@ export class ActivoFijoHandler {
             ? { ...propiasActuales }
             : {};
 
+      // Marca, Modelo y Color pueden venir también dentro de `caracteristicas` (con otra mayúscula o un espacio): se quita esa copia
+      // para que el campo explícito mande y no se guarde dos veces el mismo nombre.
       const aplicarCampo = (nombre: 'Marca' | 'Modelo' | 'Color', valor: string | null | undefined): void => {
         if (valor === undefined) return;
+        for (const k of Object.keys(base)) if (k.trim().toUpperCase() === nombre.toUpperCase()) delete base[k];
         const limpio = valor?.trim() ?? '';
         if (limpio) base[nombre] = limpio;
-        else delete base[nombre];
       };
       aplicarCampo('Marca', dto.marca);
       aplicarCampo('Modelo', dto.modelo);
       aplicarCampo('Color', dto.color);
 
-      await this.db.orm.public.activo_fijo_caracteristica.where({ id_activo_fijo: equipoId }).delete();
-      for (const [nombre, valor] of Object.entries(base)) {
-        const n = nombre.trim();
-        const v = String(valor).trim();
+      // Una por una, por su id: borrar «por equipo» de golpe dejaba filas (solo quitaba una) y al reinsertar chocaba la llave única.
+      for (const f of propiasFilas) await this.db.orm.public.activo_fijo_caracteristica.where({ id: f.id }).delete();
+      // Un mismo nombre (sin importar mayúsculas ni espacios) se guarda una sola vez: el último valor gana.
+      const unicas = new Map<string, [string, string]>();
+      for (const [nombre, valor] of Object.entries(base)) unicas.set(nombre.trim().toUpperCase(), [nombre.trim(), String(valor).trim()]);
+      for (const [n, v] of unicas.values()) {
         if (!n || n === 'Tipo' || !v) continue;
         if (delCatalogo[n] !== undefined && delCatalogo[n].trim().toUpperCase() === v.toUpperCase()) continue;
         await this.db.orm.public.activo_fijo_caracteristica.create({

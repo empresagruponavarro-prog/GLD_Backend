@@ -476,6 +476,17 @@ describe('Equipos asignados a un trabajador (e2e)', () => {
       caracteristicas: { RAM: '64 GB' },
     });
 
+    // Marca/Modelo/Color también pueden venir dentro de `caracteristicas` (con espacio o distinta mayúscula): se guardan una sola vez
+    // y el campo explícito manda (antes daba «Internal server error» por la llave única).
+    const { body: repetido } = await api()
+      .patch(`/maestros/anexo/equipos/${equipo.id}`)
+      .send({ marca: 'Samsung', caracteristicas: { 'Marca ': 'LG', Marca: 'Sony', MARCA: 'HP', RAM: '8 GB' } })
+      .expect(200);
+    expect(repetido.marca).toBe('SAMSUNG');
+    expect(repetido.caracteristicas).toMatchObject({ RAM: '8 GB' });
+    const filasMarca = await db.query(`select count(*)::int as n from activo_fijo_caracteristica where id_activo_fijo = $1 and upper(trim(nombre)) = 'MARCA'`, [equipo.id]);
+    expect(filasMarca.rows[0].n).toBe(1);
+
     // Dejar sin responsable (null) registra la devolución en el historial.
     const { body: devuelto } = await api()
       .patch(`/maestros/anexo/equipos/${equipo.id}`)
