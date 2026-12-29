@@ -40,6 +40,8 @@ import { PresupuestoMetaController } from './presupuesto-meta/presupuesto-meta.c
 import { PresupuestoMetaHandler } from './presupuesto-meta/presupuesto-meta.handler.js';
 import { HojaPresupuestoController } from './hoja/hoja.controller.js';
 import { HojaPresupuestoHandler } from './hoja/hoja.handler.js';
+import { ResumenCategoriasController } from './resumen-categorias/resumen-categorias.controller.js';
+import { ResumenCategoriasHandler } from './resumen-categorias/resumen-categorias.handler.js';
 import { ImportarItemizadoController } from './importar-itemizado/importar-itemizado.controller.js';
 import { ImportarItemizadoHandler } from './importar-itemizado/importar-itemizado.handler.js';
 import { AdjudicadoController } from './adjudicado/adjudicado.controller.js';
@@ -74,6 +76,7 @@ import { ReversionHandler } from './procura/reversion.handler.js';
     CompromisosPresupuestoController,
     PresupuestoMetaController,
     HojaPresupuestoController,
+    ResumenCategoriasController,
     ImportarItemizadoController,
     AdjudicadoController,
     PaquetesController,
@@ -101,6 +104,7 @@ import { ReversionHandler } from './procura/reversion.handler.js';
     ReprorrateoService,
     PresupuestoMetaHandler,
     HojaPresupuestoHandler,
+    ResumenCategoriasHandler,
     ImportarItemizadoHandler,
     AdjudicadoHandler,
     PaquetesHandler,
