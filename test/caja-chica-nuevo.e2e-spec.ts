@@ -126,7 +126,7 @@ describe('Caja chica, modelo nuevo (e2e)', () => {
     const ok = await admin().post(`/caja-chica/rendiciones/${idRend}/aprobar`).expect(200);
     expect(ok.body.estado).toBe('APROBADA');
     expect(ok.body.documentos).toHaveLength(1);
-    expect(ok.body.documentos[0]).toMatchObject({ monto: '700.00' });
+    expect(ok.body.documentos[0]).toMatchObject({ numero_documento: `${fondo.apertura.numero}-A`, monto: '700.00' });
     // No se cierra con el exceso sin devolver.
     expect((await admin().post(`/caja-chica/fondos/${idFondo}/cerrar`).expect(409)).body.message).toMatch(/sin terminar|exceso/);
 

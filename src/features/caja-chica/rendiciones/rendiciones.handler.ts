@@ -15,6 +15,7 @@ import {
   excesoDeCaja,
   hoyLima,
   r2,
+  siguienteNumeroExceso,
   siguienteNumeroRendicion,
   TITULO_RENDICION,
   transicion,
@@ -177,13 +178,14 @@ export class RendicionesHandler {
     };
   }
 
-  /** Nombre y cargo (tipo de trabajador de RR. HH. o su área) de quien firma desde el sistema. */
+  /** Nombre y cargo (especialidad/cargo, tipo de trabajador o área) de quien firma desde el sistema. */
   private async firmaDeUsuario(usuario: string | null): Promise<{ nombre: string | null; cargo: string | null }> {
     if (!usuario) return { nombre: null, cargo: null };
     const [p] = await sqlTag(this.sql).rows<{ nombre: string | null; cargo: string | null }>({ nombre: TN, cargo: TN })`
-      SELECT COALESCE(a."Anexo", u."Nombres")::text AS nombre, COALESCE(tt.nombre, ar.nombre, au.nombre)::text AS cargo
+      SELECT COALESCE(a."Anexo", u."Nombres")::text AS nombre, COALESCE(ae."Anexo Especialidad", tt.nombre, ar.nombre, au.nombre)::text AS cargo
         FROM usuarios u
              LEFT JOIN anexos a ON a.id = u.id_trabajador
+             LEFT JOIN "anexo_Especialidad" ae ON ae.id = a."AnexoEspecialidadId"
              LEFT JOIN trabajador t ON t.id_anexo = u.id_trabajador
              LEFT JOIN rrhh_tipo_trabajador tt ON tt.id = t.id_tipo_trabajador
              LEFT JOIN area ar ON ar.id = t.id_area
@@ -195,8 +197,9 @@ export class RendicionesHandler {
   private async firmaDeTrabajador(idAnexo: number | null): Promise<{ nombre: string | null; cargo: string | null }> {
     if (!idAnexo) return { nombre: null, cargo: null };
     const [p] = await sqlTag(this.sql).rows<{ nombre: string | null; cargo: string | null }>({ nombre: TN, cargo: TN })`
-      SELECT a."Anexo"::text AS nombre, COALESCE(tt.nombre, ar.nombre)::text AS cargo
+      SELECT a."Anexo"::text AS nombre, COALESCE(ae."Anexo Especialidad", tt.nombre, ar.nombre)::text AS cargo
         FROM anexos a
+             LEFT JOIN "anexo_Especialidad" ae ON ae.id = a."AnexoEspecialidadId"
              LEFT JOIN trabajador t ON t.id_anexo = a.id
              LEFT JOIN rrhh_tipo_trabajador tt ON tt.id = t.id_tipo_trabajador
              LEFT JOIN area ar ON ar.id = t.id_area
@@ -456,16 +459,19 @@ export class RendicionesHandler {
     tx: Tx,
   ): Promise<void> {
     const q = sqlTag(this.sql);
-    const [f] = await q.rows<{ entregado: string; apertura: number | null; id_empresa: number | null; rendido: string; ya_exceso: string }>(
-      { entregado: T, apertura: IN, id_empresa: IN, rendido: T, ya_exceso: T },
+    const [f] = await q.rows<{ entregado: string; apertura: number | null; apertura_numero: string | null; id_empresa: number | null; rendido: string; ya_exceso: string }>(
+      { entregado: T, apertura: IN, apertura_numero: TN, id_empresa: IN, rendido: T, ya_exceso: T },
       tx,
     )`
-      SELECT fo.monto_entregado::text AS entregado, fo.id_documento_apertura AS apertura, fo.id_empresa,
+      SELECT fo.monto_entregado::text AS entregado, fo.id_documento_apertura AS apertura, ap.numero_documento::text AS apertura_numero, fo.id_empresa,
              COALESCE((SELECT SUM(g.monto) FROM caja_gasto g JOIN caja_rendicion x ON x.id = g.id_rendicion
                         WHERE g.id_fondo = fo.id AND (x.id = ${id}::int OR x.estado::text IN ('APROBADA', 'PAGADA'))), 0)::text AS rendido,
              COALESCE((SELECT SUM(d.monto) FROM caja_rendicion_documento d JOIN caja_rendicion x ON x.id = d.id_rendicion
                         WHERE x.id_fondo = fo.id AND x.estado::text IN ('APROBADA', 'PAGADA')), 0)::text AS ya_exceso
-        FROM caja_fondo fo WHERE fo.id = ${r.id_fondo}::int`;
+        FROM caja_fondo fo
+             LEFT JOIN "documentosOrigen" ap ON ap.id = fo.id_documento_apertura
+       WHERE fo.id = ${r.id_fondo}::int
+       FOR UPDATE OF fo`;
     if (f.apertura) {
       const s = (await saldosPago(this.sql, [f.apertura], tx)).get(f.apertura);
       if (!s || s.PROVEEDOR.pagado + 0.005 < Number(f.entregado)) {
@@ -474,8 +480,17 @@ export class RendicionesHandler {
     }
     const exceso = r2(excesoDeCaja(Number(f.entregado), Number(f.rendido)) - Number(f.ya_exceso));
     if (exceso > 0) {
+      let numeroDocumento: string | undefined;
+      if (f.apertura_numero) {
+        const usados = await q.rows<{ numero: string }>({ numero: T }, tx)`
+          SELECT numero_documento::text AS numero
+            FROM "documentosOrigen"
+           WHERE UPPER(numero_documento) LIKE UPPER(${f.apertura_numero.trim()}::text) || '-%'`;
+        numeroDocumento = siguienteNumeroExceso(f.apertura_numero, usados.map((u) => u.numero));
+      }
       const doc = await insertarDocumentoOrigen(this.sql, this.ledger, tx, {
         clase: 'CAJA_CHICA',
+        numeroDocumento,
         tipoOc: null,
         idCentroCosto: null,
         idFase: null,

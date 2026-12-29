@@ -319,6 +319,22 @@ export function siguienteNumeroRendicion(existentes: readonly string[]): string 
   return `RC-${String(max + 1).padStart(4, '0')}`;
 }
 
+/**
+ * Número del documento de exceso ligado a la apertura (p. ej. `CCH-000018` → `CCH-000018-A`, luego `-B`, …).
+ * Salta números ya usados (incluidos los anulados).
+ */
+export function siguienteNumeroExceso(numeroApertura: string, existentes: readonly string[]): string {
+  const base = numeroApertura.trim();
+  const usados = new Set(existentes.map((n) => n.trim().toUpperCase()));
+  for (let i = 0; i < 26; i++) {
+    const candidato = `${base}-${String.fromCharCode(65 + i)}`;
+    if (!usados.has(candidato.toUpperCase())) return candidato;
+  }
+  let n = 27;
+  while (usados.has(`${base}-${n}`.toUpperCase())) n++;
+  return `${base}-${n}`;
+}
+
 // ─── Fondo fijo de la obra (plan 19, AJ-4) ──────────────────────────────────
 
 /** RN-25: se constituye con la obra en ejecución; antes (o fuera de ella), solo por emergencia y con su motivo. */

@@ -12,6 +12,7 @@ import {
   errorRendicion,
   r2,
   saldoDelFondo,
+  siguienteNumeroExceso,
   siguienteNumeroRendicion,
   transicion,
   type ContextoAjuste,
@@ -162,6 +163,12 @@ describe('caja chica · numeración', () => {
   it('numera RC-0001 y sigue desde el mayor', () => {
     expect(siguienteNumeroRendicion([])).toBe('RC-0001');
     expect(siguienteNumeroRendicion(['RC-0001', 'RC-0007', 'RC-0003'])).toBe('RC-0008');
+  });
+
+  it('numera el exceso con el número de apertura y sufijo -A, -B…', () => {
+    expect(siguienteNumeroExceso('CCH-000018', [])).toBe('CCH-000018-A');
+    expect(siguienteNumeroExceso('CCH-000018', ['cch-000018-a'])).toBe('CCH-000018-B');
+    expect(siguienteNumeroExceso(' CCH-000018 ', ['CCH-000018-A', 'CCH-000018-B'])).toBe('CCH-000018-C');
   });
 });
 
