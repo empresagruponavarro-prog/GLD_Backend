@@ -268,10 +268,21 @@ export class ResumenCategoriasHandler {
                    "CostoDirectoMeta" = ${montoTxt}::numeric
              WHERE id = ${actual.id_subfase}::int`;
           if (actual.codigo_fase_categoria) {
-            await q.run(tx)`
-              UPDATE "ppto_FasesCategorias"
-                 SET "Descripcion" = ${fila.etiqueta}::text
-               WHERE "IdpptoFaseCategoria" = ${actual.codigo_fase_categoria}::text`;
+            if (actual.codigo_fase_categoria.startsWith('CAT-R-')) {
+              await q.run(tx)`
+                UPDATE "ppto_FasesCategorias"
+                   SET "Descripcion" = ${fila.etiqueta}::text
+                 WHERE "IdpptoFaseCategoria" = ${actual.codigo_fase_categoria}::text`;
+            } else {
+              const catCode = `CAT-R-${lote}-${idx}`;
+              await q.run(tx)`
+                INSERT INTO "ppto_FasesCategorias" ("IdpptoFaseCategoria", "IdpptoFase", "Descripcion")
+                VALUES (${catCode}::text, ${FASE_RESUMEN_CODIGO}::text, ${fila.etiqueta}::text)`;
+              await q.run(tx)`
+                UPDATE "ppto_DetalleFasesCate"
+                   SET "IdpptoFaseCategoria" = ${catCode}::text
+                 WHERE id = ${actual.id_subfase}::int`;
+            }
           }
           if (actual.id_paquete !== null) paquetesTocados.add(actual.id_paquete);
         } else {
