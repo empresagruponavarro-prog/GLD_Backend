@@ -220,6 +220,98 @@ export class TrabajadorHandler {
   }
 
   /**
+   * Elimina un trabajador sin registros asociados (para depurar duplicados). Si ya figura en otras
+   * tablas (con o sin FK), se rechaza para no romper referencias ni desvincular por accidente el registro real.
+   */
+  async remove(id: number): Promise<void> {
+    await this.trabajador(id);
+    const motivos = await this.motivosEnUso(id);
+    if (motivos.length > 0) {
+      throw new ConflictException(`No se puede eliminar este trabajador porque ya figura en ${motivos.join(', ')}. Dalo de baja en su lugar.`);
+    }
+    try {
+      await this.db.orm.public.Anexos.where({ id }).delete();
+    } catch (err) {
+      const code = (err as { code?: string; cause?: { code?: string } } | null)?.code
+        ?? (err as { cause?: { code?: string } } | null)?.cause?.code;
+      if (code === '23503') {
+        throw new ConflictException('No se puede eliminar este trabajador porque tiene registros asociados. Dalo de baja en su lugar.');
+      }
+      throw err;
+    }
+  }
+
+  /** Comprueba si el trabajador está referenciado en alguna tabla del sistema (con o sin FK). */
+  private async motivosEnUso(id: number): Promise<string[]> {
+    const orm = this.db.orm.public;
+    const [
+      usuario,
+      equipo,
+      jefeArea,
+      obraDatos,
+      obraDoc,
+      obraEnvio,
+      req,
+      reqDet,
+      reqEv,
+      almDoc,
+      almPrestamo,
+      cajaFondo,
+      cajaRend,
+      docOrigen,
+      pagoProg,
+      pago,
+      contratoVal,
+      conformidad,
+      horaAdic,
+    ] = await Promise.all([
+      orm.Usuarios.where((u) => u.id_trabajador.eq(id)).first(),
+      orm.activo_fijo.where((a) => a.id_responsable.eq(id)).first(),
+      orm.area.where((a) => a.id_jefe.eq(id)).first(),
+      orm.obra_datos_generales
+        .where((o) =>
+          or(
+            o.id_jefe_proyecto.eq(id),
+            o.id_coordinador.eq(id),
+            o.id_residente.eq(id),
+            o.id_resp_presupuesto.eq(id),
+            o.id_resp_procura.eq(id),
+            o.id_resp_oficina_tecnica.eq(id),
+          ),
+        )
+        .first(),
+      orm.obra_documento_control.where((d) => d.id_responsable.eq(id)).first(),
+      orm.obra_envio.where((e) => e.id_aprobador.eq(id)).first(),
+      orm.requerimiento.where((r) => or(r.id_solicitante.eq(id), r.id_aprobador.eq(id), r.id_beneficiario.eq(id))).first(),
+      orm.requerimiento_detalle.where((d) => d.id_beneficiario.eq(id)).first(),
+      orm.requerimiento_evento.where((e) => e.id_anexo.eq(id)).first(),
+      orm.almacen_documento
+        .where((d) => or(d.id_proveedor.eq(id), d.id_recibido_por.eq(id), d.id_solicitado_por.eq(id), d.id_entregado_a.eq(id)))
+        .first(),
+      orm.almacen_prestamo.where((p) => p.id_responsable.eq(id)).first(),
+      orm.caja_fondo.where((f) => f.id_trabajador.eq(id)).first(),
+      orm.caja_rendicion.where((r) => r.id_solicitado_por.eq(id)).first(),
+      orm.OrdenCompra.where((o) => o.id_anexo.eq(id)).first(),
+      orm.pago_programado.where((p) => p.id_programado_por.eq(id)).first(),
+      orm.pago.where((p) => p.id_ejecutado_por.eq(id)).first(),
+      orm.contrato_valorizacion.where((c) => c.id_supervisor.eq(id)).first(),
+      orm.conformidad_servicio.where((c) => c.id_trabajador.eq(id)).first(),
+      orm.orden_hora_adicional.where((h) => or(h.id_registrado_por.eq(id), h.id_aprobado_por.eq(id))).first(),
+    ]);
+
+    const motivos: string[] = [];
+    if (usuario) motivos.push('usuario del sistema');
+    if (equipo) motivos.push('equipos asignados');
+    if (jefeArea) motivos.push('jefatura de área');
+    if (obraDatos || obraDoc || obraEnvio) motivos.push('obras');
+    if (req || reqDet || reqEv) motivos.push('requerimientos (FUR)');
+    if (almDoc || almPrestamo) motivos.push('almacén');
+    if (cajaFondo || cajaRend) motivos.push('caja chica');
+    if (docOrigen || pagoProg || pago || contratoVal || conformidad || horaAdic) motivos.push('documentos o pagos');
+    return motivos;
+  }
+
+  /**
    * Ids de trabajador que cumplen los filtros de la ficha (tipo, modalidad, área o ficha pendiente).
    * `null` = no hay filtros de ficha.
    */

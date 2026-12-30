@@ -41,6 +41,7 @@ describe('RR.HH. › Trabajadores (e2e)', () => {
       get: (url: string) => request(server).get(url).set('Authorization', auth),
       post: (url: string) => request(server).post(url).set('Authorization', auth),
       patch: (url: string) => request(server).patch(url).set('Authorization', auth),
+      delete: (url: string) => request(server).delete(url).set('Authorization', auth),
     };
   };
   const cuerpo = (n: number, extra: Record<string, unknown> = {}) => ({
@@ -244,5 +245,38 @@ describe('RR.HH. › Trabajadores (e2e)', () => {
     await admin().patch(`/maestros/anexo/${proveedorId}`).send({ tipoAnexo: 'Trabajador' }).expect(400);
     // Un proveedor se sigue editando normalmente.
     await admin().patch(`/maestros/anexo/${proveedorId}`).send({ Contacto: 'E2E' }).expect(200);
+  });
+
+  it('elimina duplicados sin uso (exige permiso eliminar), rechaza proveedores y bloquea trabajadores en uso', async () => {
+    const sinFicha = (
+      await db.query(
+        `insert into anexos ("tipoAnexo", "Anexo", "NumeroDocIde", estado) values ('Trabajador', 'E2E DUPLICADO SIN FICHA', '-', true) returning id`,
+      )
+    ).rows[0].id as number;
+    creados.push(sinFicha);
+    const conFicha = await crear(0);
+
+    // El rol de RR.HH. de prueba no tiene eliminar → 403.
+    await rrhh().delete(`/rrhh/trabajadores/${sinFicha}`).expect(403);
+
+    // Proveedor e ID inexistente → 404.
+    await admin().delete(`/rrhh/trabajadores/${proveedorId}`).expect(404);
+    await admin().delete('/rrhh/trabajadores/999999999').expect(404);
+
+    // Trabajador en uso (jefe del área de prueba) → 409 y sigue existiendo.
+    await db.query('update area set id_jefe = $1 where id = $2', [conFicha.id, areaId]);
+    try {
+      const enUso = await admin().delete(`/rrhh/trabajadores/${conFicha.id}`).expect(409);
+      expect(String(enUso.body.message)).toContain('jefatura de área');
+      expect((await db.query('select id from anexos where id = $1', [conFicha.id])).rows).toHaveLength(1);
+    } finally {
+      await db.query('update area set id_jefe = null where id = $1', [areaId]);
+    }
+
+    // Sin uso: borra ambos (con ficha cae en cascada).
+    await admin().delete(`/rrhh/trabajadores/${sinFicha}`).expect(204);
+    await admin().delete(`/rrhh/trabajadores/${conFicha.id}`).expect(204);
+    expect((await db.query('select id from anexos where id = any($1::int[])', [[sinFicha, conFicha.id]])).rows).toHaveLength(0);
+    expect((await db.query('select id_anexo from trabajador where id_anexo = $1', [conFicha.id])).rows).toHaveLength(0);
   });
 });

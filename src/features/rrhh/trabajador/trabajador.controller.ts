@@ -1,5 +1,5 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Query } from '@nestjs/common';
-import { ApiCreatedResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseIntPipe, Patch, Post, Query } from '@nestjs/common';
+import { ApiConflictResponse, ApiCreatedResponse, ApiNoContentResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 import { Modulo } from '../../../platform/auth/decorators/permisos.decorator.js';
 import { type Paginated } from '../../../platform/db/pagination.js';
 import {
@@ -13,8 +13,9 @@ import {
 import { TrabajadorHandler } from './trabajador.handler.js';
 
 /**
- * RR.HH. › Trabajadores. Reemplaza a «Personas» de Inv. Tecnología. No hay DELETE: a un trabajador se le
- * da de baja con `estado: false`. La lista para selectores sigue en `GET /maestros/anexo/select`.
+ * RR.HH. › Trabajadores. Reemplaza a «Personas» de Inv. Tecnología. Permite eliminar duplicados sin
+ * registros asociados (`DELETE`); si ya tiene historial, se le da de baja con `estado: false`. La lista
+ * para selectores sigue en `GET /maestros/anexo/select`.
  */
 @ApiTags('rrhh/trabajadores')
 @Controller('rrhh/trabajadores')
@@ -66,5 +67,16 @@ export class TrabajadorController {
   @ApiNotFoundResponse({ description: 'No existe o no es un trabajador' })
   update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateTrabajadorDto): Promise<TrabajadorResponseDto> {
     return this.handler.update(id, dto);
+  }
+
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Eliminar un trabajador sin registros asociados (para depurar duplicados)' })
+  @ApiParam({ name: 'id', type: Number, description: 'ID del anexo (Trabajador)' })
+  @ApiNoContentResponse({ description: 'Trabajador eliminado' })
+  @ApiNotFoundResponse({ description: 'No existe o no es un trabajador' })
+  @ApiConflictResponse({ description: 'El trabajador ya figura en otros registros: hay que darlo de baja' })
+  remove(@Param('id', ParseIntPipe) id: number): Promise<void> {
+    return this.handler.remove(id);
   }
 }
