@@ -9,6 +9,7 @@ import {
   errorGasto,
   hoyLima,
   normalizarComprobante,
+  normalizarOperacion,
   r2,
   saldoDelFondo,
   type EstadoFondo,
@@ -311,11 +312,12 @@ export class GastosHandler {
    */
   private async preparar(dto: CreateGastoDto, idGasto: number, tx: Tx) {
     const q = sqlTag(this.sql);
-    const [f] = await q.rows<{ estado: EstadoFondo; tipo: TipoFondo; entregado: string; gastado: string; id_empresa: number | null; id_cc: number | null; tope: string | null }>(
-      { estado: T, tipo: T, entregado: T, gastado: T, id_empresa: IN, id_cc: IN, tope: TN },
+    const [f] = await q.rows<{ estado: EstadoFondo; tipo: TipoFondo; entregado: string; gastado: string; id_empresa: number | null; id_cc: number | null; tope: string | null; nuevo: boolean; depositado: boolean }>(
+      { estado: T, tipo: T, entregado: T, gastado: T, id_empresa: IN, id_cc: IN, tope: TN, nuevo: B, depositado: B },
       tx,
     )`
       SELECT f.estado::text AS estado, f.tipo::text AS tipo, f.monto_entregado::text AS entregado, f.id_empresa, f.id_centro_costo AS id_cc, f.tope_gasto::text AS tope,
+             (f.modelo::text = 'NUEVO') AS nuevo, EXISTS (SELECT 1 FROM caja_fondo_devolucion dv WHERE dv.id_fondo = f.id) AS depositado,
              COALESCE((SELECT SUM(g.monto) FROM caja_gasto g WHERE g.id_fondo = f.id AND NOT g.repuesto AND g.id <> ${idGasto}::int), 0)::text AS gastado
         FROM caja_fondo f WHERE f.id = ${dto.id_fondo}::int FOR UPDATE OF f`;
     if (!f) throw new NotFoundException(`El fondo ${dto.id_fondo} no existe`);
@@ -347,17 +349,33 @@ export class GastosHandler {
     }
 
     const comprobante = dto.tipo_comprobante === 'SIN_COMPROBANTE' ? '' : normalizarComprobante(dto.comprobante);
-    const repetido = comprobante
-      ? (await q.rows<{ id: number }>({ id: I }, tx)`
-          SELECT id FROM caja_gasto WHERE id_fondo = ${dto.id_fondo}::int AND UPPER(comprobante) = ${comprobante}::text AND id <> ${idGasto}::int LIMIT 1`).length > 0
-      : false;
+    // Un comprobante o una operación se registra una sola vez en TODO el sistema, aunque el primero esté en un fondo ya cerrado.
+    // Un mismo número de factura puede repetirse entre proveedores distintos: con RUC en ambos lados se exige el mismo RUC.
+    const donde = (f: { responsable: string; fecha: string; id_fondo: number }): string =>
+      `la caja chica de ${f.responsable} (fondo N.º ${f.id_fondo}, gasto del ${f.fecha.slice(8, 10)}/${f.fecha.slice(5, 7)}/${f.fecha.slice(0, 4)})`;
+    const [yaComprobante] = comprobante
+      ? await q.rows<{ id_fondo: number; fecha: string; responsable: string }>({ id_fondo: I, fecha: T, responsable: T }, tx)`
+          SELECT g.id_fondo, g.fecha::text AS fecha, COALESCE(a."Anexo", 'Trabajador ' || f.id_trabajador::text)::text AS responsable
+            FROM caja_gasto g JOIN caja_fondo f ON f.id = g.id_fondo LEFT JOIN anexos a ON a.id = f.id_trabajador
+           WHERE UPPER(g.comprobante) = ${comprobante}::text AND g.id <> ${idGasto}::int
+             AND (${ruc}::text = '' OR COALESCE(g.proveedor_ruc::text, '') = '' OR g.proveedor_ruc::text = ${ruc}::text)
+           ORDER BY g.id LIMIT 1`
+      : [];
+    const operacion = normalizarOperacion(dto.nro_operacion);
+    const [yaOperacion] = operacion
+      ? await q.rows<{ id_fondo: number; fecha: string; responsable: string }>({ id_fondo: I, fecha: T, responsable: T }, tx)`
+          SELECT g.id_fondo, g.fecha::text AS fecha, COALESCE(a."Anexo", 'Trabajador ' || f.id_trabajador::text)::text AS responsable
+            FROM caja_gasto g JOIN caja_fondo f ON f.id = g.id_fondo LEFT JOIN anexos a ON a.id = f.id_trabajador
+           WHERE UPPER(REPLACE(g.nro_operacion::text, ' ', '')) = ${operacion}::text AND g.id <> ${idGasto}::int
+           ORDER BY g.id LIMIT 1`
+      : [];
 
     const movilidad = dto.es_movilidad === true;
     const origen = movilidad ? (dto.origen?.trim() ?? '') : '';
     const hacia = movilidad ? (dto.destino_movilidad?.trim() ?? '') : '';
     const motivo = movilidad ? (dto.motivo_movilidad?.trim() ?? '') : '';
 
-    if (dto.medio_pago !== 'EFECTIVO' && !dto.nro_operacion?.trim()) {
+    if (dto.medio_pago !== 'EFECTIVO' && dto.tipo_comprobante !== 'FACTURA' && !dto.nro_operacion?.trim()) {
       throw new BadRequestException('Escriba el número de operación: el medio de pago no es efectivo');
     }
 
@@ -371,8 +389,14 @@ export class GastosHandler {
         hoy: hoyLima(),
         // El reembolso no tiene fondo ni tope.
         saldo: f.tipo === 'REEMBOLSO' ? Number.POSITIVE_INFINITY : saldoDelFondo(Number(f.entregado), Number(f.gastado)),
-        fondoAbierto: f.estado === 'ABIERTO',
-        comprobanteRepetido: repetido,
+        // Modelo nuevo: con el sobrante ya depositado el gasto ya no cambia, así que no admite más.
+        fondoAbierto: f.estado === 'ABIERTO' && !(f.nuevo && f.depositado),
+        permiteExceso: f.nuevo,
+        comprobanteRepetido: yaComprobante !== undefined,
+        repetidoEn: yaComprobante ? donde(yaComprobante) : null,
+        operacionRepetida: yaOperacion !== undefined,
+        operacion,
+        operacionRepetidaEn: yaOperacion ? donde(yaOperacion) : null,
         tope: f.tipo === 'FONDO_FIJO' && f.tope !== null ? Number(f.tope) : null,
         id_centro_costo_fondo: f.tipo === 'FONDO_FIJO' ? f.id_cc : null,
       },

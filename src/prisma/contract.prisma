@@ -367,6 +367,7 @@ model producto {
   ordenCompraLineas  OrdenCompraDetalle[]
   plantillaLineas        plantilla_fur_detalle[] @relation("PlantillaProducto")
   envioLineas            obra_envio_detalle[]    @relation("EnvioProducto")
+  equivalenciasItemizado itemizado_equivalencia[]
   @@map("producto")
 }
 
@@ -2149,6 +2150,9 @@ model ppto_Plantillas_Items {
   CostoTotal             Decimal  @default("0")
   VentaTotal             Decimal  @default("0")
   Orden                  Int      @default(0)
+  // Plan 22: nota de la partida («solo retiro») y título que agrupa a los ítems seguidos que lo comparten. No van al contratista.
+  Acotacion              VarChar(500)?
+  Subtitulo              VarChar(120)?
 
   partida                ppto_Plantillas_Categorias @relation(fields: [id_plantilla_categoria], references: [id], onDelete: Cascade)
   producto               producto                   @relation(fields: [id_producto], references: [id])
@@ -2171,6 +2175,9 @@ model ppto_DetalleItems {
   CostoTotal             Decimal  @default("0")
   VentaTotal             Decimal  @default("0")
   Orden                  Int      @default(0)
+  // Plan 22: nota de la partida («solo retiro») y título que agrupa a los ítems seguidos que lo comparten. No van al contratista.
+  Acotacion              VarChar(500)?
+  Subtitulo              VarChar(120)?
   // Plan 11: CostoUnitario/CostoTotal son el precio BASE. El Meta se estima en el paso «Presupuesto Meta».
   // CostoUnitarioMeta: precio Meta escrito por el usuario; NULL = igual al Base.
   // CostoTotalMeta: cantidad × (CostoUnitarioMeta ?? CostoUnitario); siempre al día (presupuestos/shared/recalcular-meta.ts).
@@ -2203,6 +2210,21 @@ model ppto_DetalleItems {
   @@index([id_item_origen])
   @@index([id_paquete])
   @@map("ppto_DetalleItems")
+}
+
+// Plan 22 (F3): a qué producto corresponde cada descripción de un itemizado en Excel. Se recuerda al relacionarla, para el siguiente archivo.
+model itemizado_equivalencia {
+  id          Int          @id @default(autoincrement())
+  // Sin tildes, en mayúsculas y con espacios simples (importar-itemizado/relacionar.ts).
+  descripcion VarChar(500)
+  unidad      VarChar(40)
+  id_producto Int
+  usuario     VarChar(255)
+  updated_at  DateTime     @default(now())
+  producto    producto     @relation(fields: [id_producto], references: [id], onDelete: Cascade)
+  @@unique([descripcion, unidad])
+  @@index([id_producto])
+  @@map("itemizado_equivalencia")
 }
 
 // Plan 21: hoja de metrados de un ítem (opcional). Su total es la Cantidad del ítem; los parciales se calculan al leer
@@ -2657,6 +2679,11 @@ model activo_fijo {
   id_area          Int?
   id_empresa       Int?
   id_centro_costo  Int?
+  // Datos de la compra del bien (los pide Contabilidad): factura, fecha, valor en libros y la PECOSA con la que salió del almacén.
+  factura_compra   VarChar(60)?
+  fecha_compra     DateString?
+  valor_libros     Decimal?
+  nro_pecosa       VarChar(30)?
   created_at       DateTime          @default(now())
   producto         producto          @relation(fields: [id_producto], references: [id])
   responsable      Anexos?           @relation("ActivoFijoResponsable", fields: [id_responsable], references: [id], onDelete: SetNull)
@@ -3227,6 +3254,14 @@ enum caja_estado_fondo {
   CERRADO
 }
 
+// Cómo se maneja el dinero de una caja chica. ANTERIOR: el documento CCH nace al aprobar la rendición, por lo gastado (las cajas abiertas
+// antes del cambio terminan así). NUEVO: el documento de apertura nace al entregar el dinero; la rendición cierra contra él, el exceso
+// es un documento aparte y el sobrante lo devuelve el trabajador con un depósito.
+enum caja_modelo {
+  ANTERIOR
+  NUEVO
+}
+
 // Plan 19: caja chica de una persona, fondo fijo de una obra (F4) o reembolso de gastos sin fondo (RN-33).
 enum caja_tipo_fondo {
   CAJA_CHICA
@@ -3273,6 +3308,9 @@ model caja_fondo {
   id_empresa      Int?
   // Plan 19: un fondo REEMBOLSO no entrega dinero: se crea al primer uso, uno por trabajador.
   tipo            caja_tipo_fondo   @default(CAJA_CHICA)
+  modelo          caja_modelo       @default(ANTERIOR)
+  // Modelo NUEVO: documento de origen (clase CAJA_CHICA) por el dinero entregado, con la fecha de la entrega. Sin FK.
+  id_documento_apertura Int?
   // Plan 19 (AJ-4): solo en FONDO_FIJO, su obra (CentroCostos.id, sin FK), el tope por gasto y, si se constituyo antes de la
   // ejecucion, el motivo de la emergencia. A lo sumo uno abierto por obra (se cuida al constituir, con la fila del CC bloqueada).
   id_centro_costo Int?

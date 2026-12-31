@@ -7,14 +7,22 @@ import {
   AplicarPlantillaDto,
   AplicarPlantillaResultDto,
   UpsertPlantillaFaseDto,
+  UpsertPlantillaResumenDto,
   FusionarPlantillaDto,
   FusionarPlantillaResultDto,
 } from './plantillas.dto.js';
 import { toVarchar, toDecimalString } from '../../../platform/db/varchar-helpers.js';
-import { AlmacenSql } from '../../almacen/shared/almacen-sql.js';
+import { AlmacenSql, I, T, sqlTag } from '../../almacen/shared/almacen-sql.js';
 import { sumarTotales } from '../plantillas-items/plantillas-items.handler.js';
 import { recalcularMeta } from '../shared/recalcular-meta.js';
 import { asignarItemsNuevos } from '../procura/generar-paquetes.js';
+import { FASE_RESUMEN_CODIGO } from '../resumen-categorias/resumen-categorias.js';
+import {
+  asegurarFasePlantillaResumen,
+  esPlantillaResumenCategorias,
+  resolverFilasBaseResumen,
+  sincronizarFilasPlantillaResumen,
+} from './plantilla-resumen-categorias.js';
 
 @Injectable()
 export class PlantillasHandler {
@@ -28,32 +36,7 @@ export class PlantillasHandler {
       .where({ Activo: true })
       .orderBy((p: any) => p.id.desc())
       .all();
-
-    return Promise.all(plantillas.map(async (p: any) => {
-      const idVarchar = toVarchar(p.IdPlantilla);
-      const fases = await this.db.orm.public.ppto_Plantillas_Fases
-        .where((f: any) => f.IdPlantilla.eq(idVarchar))
-        .all();
-      
-      let catCount = 0;
-      for (const f of fases) {
-        const cats = await this.db.orm.public.ppto_Plantillas_Categorias
-          .where((c: any) => c.IdPlantillaFase.eq(f.IdPlantillaFase))
-          .all();
-        catCount += cats.length;
-      }
-
-      return {
-        id: p.id,
-        IdPlantilla: p.IdPlantilla as string,
-        Nombre: p.Nombre as string,
-        Descripcion: p.Descripcion as string | undefined,
-        Activo: p.Activo,
-        FechaCreacion: p.FechaCreacion?.toString() as string,
-        totalFases: fases.length,
-        totalCategorias: catCount
-      };
-    }));
+    return this.enriquecerListado(plantillas);
   }
 
   async getCompleta(idPlantilla: string): Promise<PlantillaCompletaResponseDto> {
@@ -75,6 +58,7 @@ export class PlantillasHandler {
           .orderBy((c: any) => c.id.asc())
           .all();
 
+        const esFaseResumen = fase.IdpptoFase === FASE_RESUMEN_CODIGO;
         const resultCats = await Promise.all(
           categorias.map(async (cat: any) => {
             const catMaestra = await this.db.orm.public.ppto_FasesCategorias.first({ IdpptoFaseCategoria: cat.IdpptoFaseCategoria });
@@ -83,12 +67,18 @@ export class PlantillasHandler {
               .where((i: any) => i.id_plantilla_categoria.eq(cat.id))
               .all();
             const totales = sumarTotales(items.map((i: any) => ({ CostoTotal: Number(i.CostoTotal), VentaTotal: Number(i.VentaTotal) })));
+            const acotacionUnica = esFaseResumen && items.length === 1 ? (items[0].Acotacion as string | null)?.trim() : undefined;
+            const costoReferencial = esFaseResumen
+              ? (cat.CostoReferencial !== null && cat.CostoReferencial !== undefined
+                  ? Number(cat.CostoReferencial)
+                  : Number(items[0]?.CostoTotal ?? 0))
+              : (cat.CostoReferencial ? Number(cat.CostoReferencial) : undefined);
             return {
               id: cat.id,
               IdPlantillaFase: cat.IdPlantillaFase as string,
               IdpptoFaseCategoria: cat.IdpptoFaseCategoria as string,
-              NombreCategoria: catMaestra?.Descripcion as string | undefined,
-              CostoReferencial: cat.CostoReferencial ? Number(cat.CostoReferencial) : undefined,
+              NombreCategoria: (acotacionUnica || (catMaestra?.Descripcion as string | undefined)),
+              CostoReferencial: costoReferencial,
               id_categoria: cat.id_categoria as number | undefined,
               categoria: catGlobal ? { id: catGlobal.id, descripcion: catGlobal.descripcion as string } : undefined,
               totalItems: items.length,
@@ -115,6 +105,7 @@ export class PlantillasHandler {
       Descripcion: plantilla.Descripcion as string | undefined,
       Activo: plantilla.Activo,
       FechaCreacion: plantilla.FechaCreacion?.toString() as string,
+      esResumenCategorias: esPlantillaResumenCategorias(resultFases),
       fases: resultFases,
     };
   }
@@ -231,6 +222,7 @@ export class PlantillasHandler {
               .all();
 
             for (const it of itemsPlantilla) {
+              const esResumen = fase.IdpptoFase === FASE_RESUMEN_CODIGO;
               const creado = await orm.ppto_DetalleItems.create({
                 id_detalle_categoria: nuevaCat.id,
                 IdPresupuesto: contexto.IdPresupuesto,
@@ -242,7 +234,10 @@ export class PlantillasHandler {
                 PrecioVenta: it.PrecioVenta,
                 CostoTotal: it.CostoTotal,
                 VentaTotal: it.VentaTotal,
+                ...(esResumen ? { CostoUnitarioMeta: it.CostoUnitario, CostoTotalMeta: it.CostoTotal } : {}),
                 Orden: it.Orden,
+                Acotacion: it.Acotacion,
+                Subtitulo: it.Subtitulo,
               });
               itemsNuevos.push(creado.id);
             }
@@ -274,25 +269,48 @@ export class PlantillasHandler {
     const plantillas = await this.db.orm.public.ppto_Plantillas
       .orderBy((p: any) => p.id.desc())
       .all();
-
-    return plantillas.map((p: any) => ({
-      id: p.id,
-      IdPlantilla: p.IdPlantilla as string,
-      Nombre: p.Nombre as string,
-      Descripcion: p.Descripcion as string | undefined,
-      Activo: p.Activo,
-      FechaCreacion: p.FechaCreacion?.toString() as string,
-    }));
+    return this.enriquecerListado(plantillas);
   }
 
   async createPlantilla(dto: CreatePlantillaDto): Promise<PlantillaResponseDto> {
     const IdPlantilla = dto.IdPlantilla || `TPL-${Date.now()}`;
-    const created = await this.db.orm.public.ppto_Plantillas.create({
-      IdPlantilla: toVarchar(IdPlantilla),
-      Nombre: toVarchar(dto.Nombre),
-      Descripcion: dto.Descripcion ? toVarchar(dto.Descripcion) : undefined,
+    const esResumen = dto.tipo === 'resumen_categorias';
+    if (!esResumen) {
+      const created = await this.db.orm.public.ppto_Plantillas.create({
+        IdPlantilla: toVarchar(IdPlantilla),
+        Nombre: toVarchar(dto.Nombre),
+        Descripcion: dto.Descripcion ? toVarchar(dto.Descripcion) : undefined,
+      });
+      return { ...this.mapToResponse(created), esResumenCategorias: false };
+    }
+
+    const created = await this.db.transaction(async (tx) => {
+      const nueva = await tx.orm.public.ppto_Plantillas.create({
+        IdPlantilla: toVarchar(IdPlantilla),
+        Nombre: toVarchar(dto.Nombre),
+        Descripcion: dto.Descripcion ? toVarchar(dto.Descripcion) : undefined,
+      });
+      if (dto.cargarCategoriasBase) {
+        const filasBase = await resolverFilasBaseResumen(this.sql, tx);
+        await sincronizarFilasPlantillaResumen(this.sql, tx, IdPlantilla, filasBase);
+      } else {
+        await asegurarFasePlantillaResumen(this.sql, tx, IdPlantilla);
+      }
+      return nueva;
     });
-    return this.mapToResponse(created);
+    return { ...this.mapToResponse(created), esResumenCategorias: true };
+  }
+
+  async updateResumenCategorias(
+    idPlantilla: string,
+    dto: UpsertPlantillaResumenDto,
+  ): Promise<PlantillaCompletaResponseDto> {
+    const plantilla = await this.db.orm.public.ppto_Plantillas.first({ IdPlantilla: toVarchar(idPlantilla) });
+    if (!plantilla) throw new NotFoundException(`Plantilla ${idPlantilla} no encontrada`);
+    await this.db.transaction(async (tx) => {
+      await sincronizarFilasPlantillaResumen(this.sql, tx, idPlantilla, dto.filas);
+    });
+    return this.getCompleta(idPlantilla);
   }
 
   async updatePlantilla(idPlantilla: string, dto: any): Promise<PlantillaResponseDto> {
@@ -482,6 +500,8 @@ export class PlantillasHandler {
               CostoTotal: it.CostoTotal,
               VentaTotal: it.VentaTotal,
               Orden: it.Orden,
+              Acotacion: it.Acotacion,
+              Subtitulo: it.Subtitulo,
             } as any);
           }
         }
@@ -499,6 +519,39 @@ export class PlantillasHandler {
     if (!plantilla) throw new NotFoundException('Plantilla no encontrada');
     await this.db.orm.public.ppto_Plantillas.where({ IdPlantilla: toVarchar(idPlantilla) }).delete();
     return { success: true };
+  }
+
+  private async enriquecerListado(plantillas: any[]): Promise<PlantillaResponseDto[]> {
+    if (plantillas.length === 0) return [];
+    const q = sqlTag(this.sql);
+    const fasesRows = await q.rows<{ id_plantilla: string; id_ppto_fase: string; categorias: number }>({
+      id_plantilla: T,
+      id_ppto_fase: T,
+      categorias: I,
+    })`
+      SELECT f."IdPlantilla"::text AS id_plantilla,
+             f."IdpptoFase"::text AS id_ppto_fase,
+             (SELECT count(*)::int FROM "ppto_Plantillas_Categorias" c WHERE c."IdPlantillaFase" = f."IdPlantillaFase") AS categorias
+        FROM "ppto_Plantillas_Fases" f
+       ORDER BY f."Orden", f.id`;
+
+    const fasesPorPlantilla = new Map<string, { IdpptoFase: string; categorias: number }[]>();
+    for (const f of fasesRows) {
+      const lista = fasesPorPlantilla.get(f.id_plantilla) ?? [];
+      lista.push({ IdpptoFase: f.id_ppto_fase, categorias: f.categorias });
+      fasesPorPlantilla.set(f.id_plantilla, lista);
+    }
+
+    return plantillas.map((p: any) => {
+      const fases = fasesPorPlantilla.get(p.IdPlantilla as string) ?? [];
+      const totalCategorias = fases.reduce((acc, f) => acc + f.categorias, 0);
+      return {
+        ...this.mapToResponse(p),
+        totalFases: fases.length,
+        totalCategorias,
+        esResumenCategorias: esPlantillaResumenCategorias(fases),
+      };
+    });
   }
 
   private mapToResponse(p: any): PlantillaResponseDto {

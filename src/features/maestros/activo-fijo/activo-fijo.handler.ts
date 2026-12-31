@@ -1,11 +1,13 @@
 import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import type { Varchar } from '@prisma/orm-postgres/target/codec-types';
 import { throwIfUniqueViolation } from '../../../platform/db/pg-errors.js';
+import { nowInstant, toLimaDate } from '../../../platform/db/temporal.js';
 import { toVarchar } from '../../../platform/db/varchar-helpers.js';
 import { DB, type Database } from '../../../prisma/prisma.module.js';
 import { generarEntregaDocx } from './entrega-equipos.docx.js';
 import {
   BienCatalogoDto,
+  EditarActivoDto,
   EquipoAsignadoDto,
   DevolverEquipoDto,
   AsignarActivoDto,
@@ -91,6 +93,10 @@ type ActivoRow = {
   id_area: number | null;
   id_empresa: number | null;
   id_centro_costo: number | null;
+  factura_compra: Varchar<60> | null;
+  fecha_compra: string | null;
+  valor_libros: string | null;
+  nro_pecosa: Varchar<30> | null;
 };
 
 /** Lo necesario para crear un activo (lo comparten `asignar` y `registrarActivo`). */
@@ -105,6 +111,22 @@ interface DatosActivo {
   destinoTipo?: 'EMPRESA' | 'CENTRO_COSTO';
   destinoId?: number;
   caracteristicas?: Record<string, string>;
+  facturaCompra?: string | null;
+  fechaCompra?: string | null;
+  valorLibros?: number | null;
+  nroPecosa?: string | null;
+}
+
+/** Datos de compra listos para guardar: vacío = NULL. */
+function datosCompra(d: { facturaCompra?: string | null; fechaCompra?: string | null; valorLibros?: number | null; nroPecosa?: string | null }) {
+  const factura = d.facturaCompra?.trim() || null;
+  const pecosa = d.nroPecosa?.trim() || null;
+  return {
+    factura_compra: factura ? toVarchar<60>(factura) : null,
+    fecha_compra: d.fechaCompra || null,
+    valor_libros: d.valorLibros === null || d.valorLibros === undefined ? null : d.valorLibros.toFixed(2),
+    nro_pecosa: pecosa ? toVarchar<30>(pecosa) : null,
+  };
 }
 
 @Injectable()
@@ -209,6 +231,147 @@ export class ActivoFijoHandler {
     return equipo;
   }
 
+  /** Edita los datos del equipo (bien del catálogo, marca, modelo, color, serie, estado, responsable y características). */
+  async editarActivo(equipoId: number, dto: EditarActivoDto): Promise<EquipoInventarioDto> {
+    const antes = await this.db.orm.public.activo_fijo.first({ id: equipoId });
+    if (!antes || antes.estado === 'DE_BAJA') throw new NotFoundException(`Equipo ${equipoId} no encontrado`);
+
+    let idProducto = antes.id_producto;
+    if (dto.codigoBien !== undefined) {
+      const bien = await this.db.orm.public.producto.first({ codigo: dto.codigoBien });
+      if (!bien || (!bien.estado && bien.id !== antes.id_producto)) {
+        throw new BadRequestException(`El bien "${dto.codigoBien}" no existe en el catálogo`);
+      }
+      if (bien.clase_inventario !== 'ACTIVO_FIJO') {
+        throw new BadRequestException(`El bien "${dto.codigoBien}" no es un activo fijo (equipo tecnológico)`);
+      }
+      idProducto = bien.id;
+    }
+
+    const serie = dto.serie !== undefined ? dto.serie?.trim() || null : antes.serie === null ? null : String(antes.serie);
+    if (serie) {
+      const repetida = await this.db.orm.public.activo_fijo.first({
+        id_producto: idProducto,
+        serie: toVarchar<100>(serie),
+      });
+      if (repetida && repetida.id !== equipoId) {
+        throw new ConflictException(`La serie "${serie}" ya está registrada para ese equipo`);
+      }
+    }
+
+    let idResponsable = antes.id_responsable;
+    let fechaAsignacion = antes.fecha_asignacion;
+    let movimientoHistorial: { tipo: Movimiento; fecha: string; anterior: number | null; nuevo: number | null } | null = null;
+
+    if (dto.anexoId === null) {
+      idResponsable = null;
+      fechaAsignacion = null;
+      if (antes.id_responsable !== null) {
+        const hoy = toLimaDate(nowInstant()) ?? new Date().toISOString().slice(0, 10);
+        movimientoHistorial = { tipo: 'DEVOLUCION', fecha: dto.fechaAsignacion ?? hoy, anterior: antes.id_responsable, nuevo: null };
+      }
+    } else if (dto.anexoId !== undefined) {
+      await this.asegurarTrabajador(dto.anexoId);
+      const fecha = dto.fechaAsignacion ?? antes.fecha_asignacion;
+      if (!fecha) throw new BadRequestException('La fecha de asignación es obligatoria cuando se indica el trabajador');
+      idResponsable = dto.anexoId;
+      fechaAsignacion = fecha;
+      if (antes.id_responsable === null) {
+        movimientoHistorial = { tipo: 'ASIGNACION', fecha, anterior: null, nuevo: dto.anexoId };
+      } else if (antes.id_responsable !== dto.anexoId) {
+        movimientoHistorial = { tipo: 'REASIGNACION', fecha, anterior: antes.id_responsable, nuevo: dto.anexoId };
+      }
+    } else if (dto.fechaAsignacion !== undefined && idResponsable !== null) {
+      fechaAsignacion = dto.fechaAsignacion;
+    }
+
+    const actualizado = await this.db.orm.public.activo_fijo.where({ id: equipoId }).update({
+      id_producto: idProducto,
+      serie: serie ? toVarchar<100>(serie) : null,
+      estado: dto.estado ?? antes.estado,
+      id_responsable: idResponsable,
+      fecha_asignacion: fechaAsignacion,
+      ...this.compraEditada(dto, antes),
+    });
+
+    if (movimientoHistorial) {
+      const nombreDestino = await this.nombreDestino(antes.id_empresa, antes.id_centro_costo);
+      await this.registrar(
+        equipoId,
+        movimientoHistorial.tipo,
+        movimientoHistorial.fecha,
+        movimientoHistorial.anterior,
+        movimientoHistorial.nuevo,
+        antes.id_ubicacion,
+        antes.id_ubicacion,
+        antes.id_area,
+        antes.id_area,
+        nombreDestino,
+        nombreDestino,
+      );
+    }
+
+    const tocaCaracteristicas =
+      dto.caracteristicas !== undefined ||
+      dto.marca !== undefined ||
+      dto.modelo !== undefined ||
+      dto.color !== undefined ||
+      idProducto !== antes.id_producto;
+
+    if (tocaCaracteristicas) {
+      const delCatalogo = (await this.caracteristicasDeProductos([idProducto])).get(idProducto) ?? {};
+      const propiasFilas = await this.db.orm.public.activo_fijo_caracteristica
+        .where({ id_activo_fijo: equipoId })
+        .orderBy((c) => c.id.asc())
+        .all();
+      const propiasActuales: Record<string, string> = {};
+      for (const f of propiasFilas) propiasActuales[String(f.nombre)] = String(f.valor);
+
+      const base: Record<string, string> =
+        dto.caracteristicas !== undefined
+          ? {
+              ...(propiasActuales['Marca'] !== undefined ? { Marca: propiasActuales['Marca'] } : {}),
+              ...(propiasActuales['Modelo'] !== undefined ? { Modelo: propiasActuales['Modelo'] } : {}),
+              ...(propiasActuales['Color'] !== undefined ? { Color: propiasActuales['Color'] } : {}),
+              ...dto.caracteristicas,
+            }
+          : idProducto === antes.id_producto
+            ? { ...propiasActuales }
+            : {};
+
+      // Marca, Modelo y Color pueden venir también dentro de `caracteristicas` (con otra mayúscula o un espacio): se quita esa copia
+      // para que el campo explícito mande y no se guarde dos veces el mismo nombre.
+      const aplicarCampo = (nombre: 'Marca' | 'Modelo' | 'Color', valor: string | null | undefined): void => {
+        if (valor === undefined) return;
+        for (const k of Object.keys(base)) if (k.trim().toUpperCase() === nombre.toUpperCase()) delete base[k];
+        const limpio = valor?.trim() ?? '';
+        if (limpio) base[nombre] = limpio;
+      };
+      aplicarCampo('Marca', dto.marca);
+      aplicarCampo('Modelo', dto.modelo);
+      aplicarCampo('Color', dto.color);
+
+      // Una por una, por su id: borrar «por equipo» de golpe dejaba filas (solo quitaba una) y al reinsertar chocaba la llave única.
+      for (const f of propiasFilas) await this.db.orm.public.activo_fijo_caracteristica.where({ id: f.id }).delete();
+      // Un mismo nombre (sin importar mayúsculas ni espacios) se guarda una sola vez: el último valor gana.
+      const unicas = new Map<string, [string, string]>();
+      for (const [nombre, valor] of Object.entries(base)) unicas.set(nombre.trim().toUpperCase(), [nombre.trim(), String(valor).trim()]);
+      for (const [n, v] of unicas.values()) {
+        if (!n || n === 'Tipo' || !v) continue;
+        if (delCatalogo[n] !== undefined && delCatalogo[n].trim().toUpperCase() === v.toUpperCase()) continue;
+        await this.db.orm.public.activo_fijo_caracteristica.create({
+          id_activo_fijo: equipoId,
+          nombre: toVarchar<60>(n),
+          valor: toVarchar<150>(v),
+        });
+      }
+    }
+
+    const [equipo] = actualizado ? await this.conResponsable([actualizado]) : [];
+    if (!equipo) throw new NotFoundException('No se pudo leer el equipo');
+    return equipo;
+  }
+
   /** Cambia el estado del equipo (operativo, no operativo o en reparación). */
   async cambiarEstado(equipoId: number, dto: CambiarEstadoDto): Promise<EquipoInventarioDto> {
     const activo = await this.db.orm.public.activo_fijo.first({ id: equipoId });
@@ -273,6 +436,17 @@ export class ActivoFijoHandler {
     return equipo;
   }
 
+  /** En la edición solo cambia lo que llega en el pedido; lo omitido se conserva y `null` lo borra. */
+  private compraEditada(dto: EditarActivoDto, antes: ActivoRow) {
+    const nuevo = datosCompra(dto);
+    return {
+      factura_compra: dto.facturaCompra !== undefined ? nuevo.factura_compra : antes.factura_compra,
+      fecha_compra: dto.fechaCompra !== undefined ? nuevo.fecha_compra : antes.fecha_compra,
+      valor_libros: dto.valorLibros !== undefined ? nuevo.valor_libros : antes.valor_libros,
+      nro_pecosa: dto.nroPecosa !== undefined ? nuevo.nro_pecosa : antes.nro_pecosa,
+    };
+  }
+
   private async crearActivo(dto: DatosActivo, responsable: { anexoId: number; fecha: string } | null): Promise<ActivoRow> {
     const bien = await this.db.orm.public.producto.first({ codigo: dto.codigoBien });
     if (!bien || !bien.estado) throw new BadRequestException(`El bien "${dto.codigoBien}" no existe en el catálogo`);
@@ -310,6 +484,7 @@ export class ActivoFijoHandler {
         id_area: idArea,
         id_empresa: destino.idEmpresa,
         id_centro_costo: destino.idCentroCosto,
+        ...datosCompra(dto),
       });
     } catch (error) {
       throwIfUniqueViolation(error, `El código de activo "${codigoActivo}" ya existe, intente de nuevo`);
@@ -733,6 +908,10 @@ export class ActivoFijoHandler {
         cantidad: 1,
         estado: ETIQUETA_ESTADO[a.estado] ?? 'Operativo',
         fechaAsignacion: a.fecha_asignacion ?? '',
+        facturaCompra: a.factura_compra === null ? null : String(a.factura_compra),
+        fechaCompra: a.fecha_compra,
+        valorLibros: a.valor_libros === null ? null : Number(a.valor_libros),
+        nroPecosa: a.nro_pecosa === null ? null : String(a.nro_pecosa),
         caracteristicas: otras,
         localId: ubicacion?.id_local ?? 0,
         local: ubicacion ? (localPorId.get(ubicacion.id_local) ?? '') : '',

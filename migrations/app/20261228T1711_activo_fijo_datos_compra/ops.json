@@ -1,0 +1,170 @@
+[
+  {
+    "id": "column.public.activo_fijo.factura_compra",
+    "label": "Add column \"factura_compra\" to \"activo_fijo\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "factura_compra",
+        "table": "activo_fijo"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"factura_compra\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "activo_fijo",
+          "factura_compra"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"factura_compra\"",
+        "sql": "ALTER TABLE \"public\".\"activo_fijo\" ADD COLUMN \"factura_compra\" character varying(60)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"factura_compra\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "activo_fijo",
+          "factura_compra"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.activo_fijo.fecha_compra",
+    "label": "Add column \"fecha_compra\" to \"activo_fijo\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "fecha_compra",
+        "table": "activo_fijo"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"fecha_compra\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "activo_fijo",
+          "fecha_compra"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"fecha_compra\"",
+        "sql": "ALTER TABLE \"public\".\"activo_fijo\" ADD COLUMN \"fecha_compra\" date"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"fecha_compra\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "activo_fijo",
+          "fecha_compra"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.activo_fijo.nro_pecosa",
+    "label": "Add column \"nro_pecosa\" to \"activo_fijo\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "nro_pecosa",
+        "table": "activo_fijo"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"nro_pecosa\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "activo_fijo",
+          "nro_pecosa"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"nro_pecosa\"",
+        "sql": "ALTER TABLE \"public\".\"activo_fijo\" ADD COLUMN \"nro_pecosa\" character varying(30)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"nro_pecosa\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "activo_fijo",
+          "nro_pecosa"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.activo_fijo.valor_libros",
+    "label": "Add column \"valor_libros\" to \"activo_fijo\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "valor_libros",
+        "table": "activo_fijo"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"valor_libros\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "activo_fijo",
+          "valor_libros"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"valor_libros\"",
+        "sql": "ALTER TABLE \"public\".\"activo_fijo\" ADD COLUMN \"valor_libros\" numeric"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"valor_libros\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "activo_fijo",
+          "valor_libros"
+        ]
+      }
+    ]
+  }
+]

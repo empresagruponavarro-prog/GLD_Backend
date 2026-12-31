@@ -213,6 +213,25 @@ describe('Presupuesto Meta: nuevas versiones con cotizaciones y compromisos (e2e
       expect(panel).toMatchObject({ items_total: 2, items_adjudicados: 2, items_sin_adjudicar: [], conflictos: [], compromisos: [] });
     });
 
+    it('guardar en la hoja un ítem que ya tiene orden conserva su cotización y su ganador (plan 22)', async () => {
+      const foto = async () =>
+        (
+          await db.query(
+            `select i.id, i.id_paquete, i.id_ppto_cot_detalle_ganadora as ganadora, d.id_cotizacion, d.precio_unitario::text as precio, c.id_proveedor, c.total_global::float as total
+               from "ppto_DetalleItems" i join ppto_cotizacion_detalle d on d.id = i.id_ppto_cot_detalle_ganadora join ppto_cotizacion c on c.id = d.id_cotizacion
+              where i."IdPresupuesto" = $1 order by i.id`,
+            [v2.codigo],
+          )
+        ).rows;
+      const guardar = (cambio: Record<string, unknown>) => api().put(`/presupuestos/${v2.codigo}/hoja`).send({ cambios: [{ id: v2.items[0], ...cambio }] }).expect(200);
+      const antes = await foto();
+      expect(antes).toHaveLength(2);
+      await guardar({ antes: { CostoUnitarioMeta: null, Acotacion: null }, CostoUnitarioMeta: 4.8, Acotacion: 'YA PEDIDO' });
+      expect(await foto()).toEqual(antes);
+      expect((await dos('E2E-PV-P1')).every((d) => d.estado === 'REGISTRADO')).toBe(true);
+      await guardar({ antes: { CostoUnitarioMeta: 4.8, Acotacion: 'YA PEDIDO' }, CostoUnitarioMeta: null, Acotacion: null });
+      expect(await foto()).toEqual(antes);
+    });
     it('cambiar cantidades en la versión no emite nada; al aprobarla tampoco, y la anterior conserva sus órdenes', async () => {
       const cambiarCantidad = async (idCat: number, item: number, cantidad: number) => {
         const actuales = (await api().get(`/presupuestos/categorias-asignadas/${idCat}/items`).expect(200)).body.items as Array<{

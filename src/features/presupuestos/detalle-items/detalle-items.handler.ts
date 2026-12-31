@@ -19,6 +19,7 @@ import {
 } from '../plantillas-items/plantillas-items.handler.js';
 import type { PartidaItemsResponseDto } from '../plantillas-items/plantillas-items.dto.js';
 import { tipoSugerido } from '../shared/metrado.js';
+import { textosDeItem } from '../shared/textos-item.js';
 import { cantidadDeMetrado, guardarMetrado, itemsConMetrado, leerMetrado, quitarMetrado } from './metrado-item.js';
 import type { MetradoItemResponseDto, SyncPptoItemsDto } from './metrado.dto.js';
 
@@ -124,6 +125,7 @@ export class PptoDetalleItemsHandler {
           CostoTotal: toDecimalString(CostoTotal),
           VentaTotal: toDecimalString(VentaTotal),
           Orden: orden,
+          ...textosDeItem(it),
         };
 
         if (it.id_categoria) {

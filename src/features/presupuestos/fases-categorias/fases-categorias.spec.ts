@@ -8,6 +8,7 @@ describe('ppto_FasesCategorias (subpartidas)', () => {
   let controller: PptoFasesCategoriasController;
   const first = vi.fn();
   const create = vi.fn();
+  const all = vi.fn();
   const update = vi.fn();
   const remove = vi.fn();
 
@@ -20,7 +21,7 @@ describe('ppto_FasesCategorias (subpartidas)', () => {
           ppto_FasesCategorias: {
             first,
             create,
-            where: vi.fn(() => ({ update, delete: remove })),
+            where: vi.fn(() => ({ update, delete: remove, all })),
           },
         },
       },
@@ -46,6 +47,20 @@ describe('ppto_FasesCategorias (subpartidas)', () => {
 
     create.mockRejectedValueOnce(Object.assign(new Error('fk'), { code: '23503' }));
     await expect(controller.create({ IdpptoFaseCategoria: 'SUB-02', IdpptoFase: 'NO-EXISTE' })).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it('sin código, genera el siguiente SUB-NNNN (ignora los de otro formato) y reintenta si dos chocan', async () => {
+    all.mockResolvedValue([{ IdpptoFaseCategoria: 'SUB-0004' }, { IdpptoFaseCategoria: 'SUB-01' }, { IdpptoFaseCategoria: 'sub-0002' }]);
+    create.mockResolvedValue({ id: 1 });
+    await controller.create({ IdpptoFase: 'PAR-0001', Descripcion: 'X' });
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ IdpptoFaseCategoria: 'SUB-0005' }));
+
+    all.mockReset();
+    all.mockResolvedValueOnce([{ IdpptoFaseCategoria: 'SUB-0005' }]).mockResolvedValueOnce([{ IdpptoFaseCategoria: 'SUB-0006' }]);
+    create.mockReset();
+    create.mockRejectedValueOnce(Object.assign(new Error('dup'), { code: '23505' })).mockResolvedValueOnce({ id: 2 });
+    await controller.create({ IdpptoFase: 'PAR-0001', Descripcion: 'Y' });
+    expect(create).toHaveBeenLastCalledWith(expect.objectContaining({ IdpptoFaseCategoria: 'SUB-0007' }));
   });
 
   it('actualiza una subpartida y responde 409 si la partida referenciada no existe (23503)', async () => {

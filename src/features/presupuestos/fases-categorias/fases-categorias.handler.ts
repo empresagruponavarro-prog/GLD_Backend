@@ -1,4 +1,4 @@
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { and } from '@prisma/orm-postgres/orm-client';
 import { pageParams, toPaginated, type Paginated } from '../../../platform/db/pagination.js';
 import { throwIfForeignKeyViolation, throwIfUniqueViolation } from '../../../platform/db/pg-errors.js';
@@ -46,16 +46,38 @@ export class PptoFasesCategoriasHandler {
     return row as PptoFaseCategoriaResponseDto;
   }
 
+  /** Siguiente código automático de subpartida: SUB-0001, SUB-0002… (los códigos de otro formato no cuentan). */
+  private async siguienteCodigo(): Promise<string> {
+    const filas = await this.db.orm.public.ppto_FasesCategorias.where((f) => f.IdpptoFaseCategoria.ilike('SUB-%')).all();
+    const mayor = filas.reduce((m, f) => {
+      const n = /^SUB-(\d+)$/i.exec(f.IdpptoFaseCategoria ?? '');
+      return n ? Math.max(m, Number(n[1])) : m;
+    }, 0);
+    return `SUB-${String(mayor + 1).padStart(4, '0')}`;
+  }
+
   async create(dto: CreatePptoFaseCategoriaDto): Promise<PptoFaseCategoriaResponseDto> {
+    const escrito = dto.IdpptoFaseCategoria?.trim();
+    // Con código generado, si dos personas crean a la vez y chocan, se vuelve a intentar con el siguiente.
+    for (let intento = 0; ; intento++) {
+      try {
+        return await this.insertar(dto, escrito || (await this.siguienteCodigo()));
+      } catch (e) {
+        if (escrito || !(e instanceof ConflictException) || intento >= 3) throw e;
+      }
+    }
+  }
+
+  private async insertar(dto: CreatePptoFaseCategoriaDto, codigo: string): Promise<PptoFaseCategoriaResponseDto> {
     try {
       const created = await this.db.orm.public.ppto_FasesCategorias.create({
-        IdpptoFaseCategoria: toVarchar(dto.IdpptoFaseCategoria),
+        IdpptoFaseCategoria: toVarchar(codigo),
         IdpptoFase: toVarchar(dto.IdpptoFase),
         Descripcion: toVarchar(dto.Descripcion),
       });
       return created as PptoFaseCategoriaResponseDto;
     } catch (error) {
-      throwIfUniqueViolation(error, `El IdpptoFaseCategoria "${dto.IdpptoFaseCategoria}" ya existe`);
+      throwIfUniqueViolation(error, `El IdpptoFaseCategoria "${codigo}" ya existe`);
       throwIfForeignKeyViolation(error, 'La partida seleccionada no existe');
       throw error;
     }

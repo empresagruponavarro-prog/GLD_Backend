@@ -2,6 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsArray, IsInt, IsNumber, IsOptional, IsPositive, IsString, MaxLength, Min, ValidateNested } from 'class-validator';
 import { ReprorrateoResponseDto } from '../cotizaciones-ppto/reprorrateo.dto.js';
+import { ACOTACION_MAXIMA, SUBTITULO_MAXIMO } from '../shared/textos-item.js';
 
 // ─── Request ──────────────────────────────────────────────────────────────────
 
@@ -56,6 +57,18 @@ export class UpsertPartidaItemDto {
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
   PrecioVenta: number;
+
+  @ApiPropertyOptional({ nullable: true, type: String, description: 'Nota de la partida (plan 22). Ausente = no se toca; null o vacía la quita' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(ACOTACION_MAXIMA)
+  Acotacion?: string | null;
+
+  @ApiPropertyOptional({ nullable: true, type: String, description: 'Título que agrupa a los ítems seguidos que lo comparten (plan 22). Ausente = no se toca' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(SUBTITULO_MAXIMO)
+  Subtitulo?: string | null;
 }
 
 /** Lote completo de ítems de una partida: lo que no venga se elimina. */
@@ -130,6 +143,8 @@ export class PartidaItemResponseDto {
   @ApiProperty() PrecioVenta: number;
   @ApiProperty({ description: 'Total BASE: cantidad × costo unitario' }) CostoTotal: number;
   @ApiProperty() VentaTotal: number;
+  @ApiPropertyOptional({ nullable: true, type: String }) Acotacion: string | null;
+  @ApiPropertyOptional({ nullable: true, type: String }) Subtitulo: string | null;
   @ApiPropertyOptional({
     nullable: true,
     type: Number,

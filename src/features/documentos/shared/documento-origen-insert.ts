@@ -60,6 +60,8 @@ export interface NuevoDocumentoOrigen {
   idEmpresa?: number | null;
   /** Plan 20 (RN-05): la OS adicional de horas extra apunta a la orden de la que nace. */
   idOrdenBase?: number | null;
+  /** Número propio cuando el documento hereda el código de otro (p. ej. exceso de caja chica `CCH-000018-A`). */
+  numeroDocumento?: string | null;
   /** `undefined` = `REGISTRADO`. `PROVISIONAL` (plan 09): lo genera un presupuesto sin aprobar (ver `estado-documento.ts`). */
   estado?: 'PROVISIONAL' | 'REGISTRADO';
   /** `undefined` = proponer (10 % en servicios sobre S/ 700); 0 = sin detraccion. */
@@ -163,7 +165,7 @@ export async function insertarDocumentoOrigen(
   d: NuevoDocumentoOrigen,
 ): Promise<{ id: number; numero_documento: string; total: number }> {
   const q = sqlTag(sql);
-  const numero = await ledger.siguienteNumero(tx, SERIE_POR_CLASE[d.clase]);
+  const numero = d.numeroDocumento?.trim() || (await ledger.siguienteNumero(tx, SERIE_POR_CLASE[d.clase]));
   const { monto, igv, total, trib } = await calcularMontosDocumento(sql, tx, d);
   const estado = d.estado ?? 'REGISTRADO';
 

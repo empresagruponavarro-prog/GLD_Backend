@@ -14,6 +14,7 @@ describe('ppto_Fases (partidas)', () => {
   const create = vi.fn();
   const update = vi.fn();
   const remove = vi.fn();
+  const all = vi.fn();
   const pipe = new ValidationPipe({ whitelist: true, transform: true });
 
   beforeEach(async () => {
@@ -25,7 +26,7 @@ describe('ppto_Fases (partidas)', () => {
           ppto_Fases: {
             first,
             create,
-            where: vi.fn(() => ({ update, delete: remove })),
+            where: vi.fn(() => ({ update, delete: remove, all })),
           },
         },
       },
@@ -93,6 +94,26 @@ describe('ppto_Fases (partidas)', () => {
 
       create.mockRejectedValueOnce(Object.assign(new Error('fk'), { code: '23503' }));
       await expect(controller.create({ IdpptoFase: 'FASE-02', id_empresa: 999 })).rejects.toBeInstanceOf(ConflictException);
+    });
+
+    it('sin código, genera el siguiente PAR-NNNN (ignora los de otro formato) y reintenta si dos chocan', async () => {
+      all.mockResolvedValue([{ IdpptoFase: 'PAR-0007' }, { IdpptoFase: 'par-0003' }, { IdpptoFase: '1d3ac8ac' }]);
+      create.mockResolvedValue({ id: 1, IdpptoFase: 'PAR-0008' });
+      await controller.create({ FaseProyecto: 'OBRAS' });
+      expect(create).toHaveBeenCalledWith(expect.objectContaining({ IdpptoFase: 'PAR-0008' }));
+
+      all.mockReset();
+      all.mockResolvedValueOnce([{ IdpptoFase: 'PAR-0008' }]).mockResolvedValueOnce([{ IdpptoFase: 'PAR-0008' }, { IdpptoFase: 'PAR-0009' }]);
+      create.mockReset();
+      create.mockRejectedValueOnce(Object.assign(new Error('dup'), { code: '23505' })).mockResolvedValueOnce({ id: 2, IdpptoFase: 'PAR-0010' });
+      await controller.create({ FaseProyecto: 'OTRA' });
+      expect(create).toHaveBeenLastCalledWith(expect.objectContaining({ IdpptoFase: 'PAR-0010' }));
+
+      // Con código escrito no se genera ni se reintenta.
+      create.mockReset();
+      create.mockRejectedValueOnce(Object.assign(new Error('dup'), { code: '23505' }));
+      await expect(controller.create({ IdpptoFase: 'FASE-01' })).rejects.toBeInstanceOf(ConflictException);
+      expect(create).toHaveBeenCalledTimes(1);
     });
 
     it('actualiza limpiando id_empresa e id_centro_costos_principal a null y responde 409 ante 23503', async () => {

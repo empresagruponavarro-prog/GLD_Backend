@@ -35,3 +35,15 @@ export class AjustarFondoDto {
   @ApiProperty({ maxLength: 300 }) @IsString() @MinLength(3) @MaxLength(300)
   motivo: string;
 }
+
+/** Modelo nuevo: el trabajador deposita lo que le sobró de la caja. */
+export class DepositoSobranteDto {
+  @ApiProperty({ example: 200 }) @IsNumber({ maxDecimalPlaces: 2 }) @Min(0.01)
+  monto: number;
+
+  @ApiProperty({ example: '2026-12-28' }) @Matches(FECHA_REGEX)
+  fecha: string;
+
+  @ApiProperty({ example: '00458211', description: 'Número de operación del depósito' }) @IsString() @MinLength(1) @MaxLength(40)
+  nro_operacion: string;
+}

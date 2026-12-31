@@ -184,9 +184,14 @@ export class ReprorrateoService {
     const paquetes = await q.rows<{ id: number }>({ id: I }, tx)`
       SELECT DISTINCT id_paquete AS id FROM "ppto_DetalleItems"
        WHERE id_detalle_categoria = ${idSubfase}::int AND id_paquete IS NOT NULL ORDER BY 1`;
+    return this.reprorratearPaquetes(tx, ppto, paquetes.map((p) => p.id));
+  }
+
+  /** Lo mismo para una lista de paquetes (la hoja del presupuesto cambia varias subfases a la vez y un paquete puede cruzarlas, plan 22). */
+  async reprorratearPaquetes(tx: Tx, ppto: PresupuestoBloqueado, idsPaquete: readonly number[]): Promise<ResultadoReprorrateo> {
     const total: ResultadoReprorrateo = { actualizadas: 0, omitidas: [] };
-    for (const p of paquetes) {
-      const r = await this.reprorratearPaquete(tx, ppto, p.id);
+    for (const id of idsPaquete) {
+      const r = await this.reprorratearPaquete(tx, ppto, id);
       total.actualizadas += r.actualizadas;
       total.omitidas.push(...r.omitidas);
     }

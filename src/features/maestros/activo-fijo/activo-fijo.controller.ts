@@ -6,6 +6,7 @@ import {
   AsignarActivoDto,
   CambiarEstadoDto,
   DevolverEquipoDto,
+  EditarActivoDto,
   EquipoAsignadoDto,
   EquipoInventarioDto,
   MovimientoEquipoDto,
@@ -45,6 +46,14 @@ export class ActivoFijoController {
   @ApiCreatedResponse({ type: EquipoInventarioDto })
   registrar(@Body() dto: RegistrarActivoDto): Promise<EquipoInventarioDto> {
     return this.handler.registrarActivo(dto);
+  }
+
+  @Patch('equipos/:equipoId')
+  @ApiOperation({ summary: 'Editar los datos de un equipo tecnológico (catálogo, marca, modelo, serie, estado, responsable y características)' })
+  @ApiParam({ name: 'equipoId', type: Number, description: 'ID del activo fijo' })
+  @ApiOkResponse({ type: EquipoInventarioDto })
+  editar(@Param('equipoId', ParseIntPipe) equipoId: number, @Body() dto: EditarActivoDto): Promise<EquipoInventarioDto> {
+    return this.handler.editarActivo(equipoId, dto);
   }
 
   @Patch('equipos/:equipoId/mover')

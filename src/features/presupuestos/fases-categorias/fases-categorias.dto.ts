@@ -3,11 +3,12 @@ import { IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
 import { PaginationQueryDto } from '../../../platform/db/pagination.dto.js';
 
 export class CreatePptoFaseCategoriaDto {
-  @ApiProperty({ example: 'CAT-01', description: 'Código único de la categoría de fase' })
+  @ApiPropertyOptional({ example: 'SUB-0001', description: 'Código único de la subpartida. Si no se envía, el sistema genera el siguiente (SUB-0001, SUB-0002…)' })
+  @IsOptional()
   @IsString()
   @IsNotEmpty()
   @MaxLength(255)
-  IdpptoFaseCategoria: string;
+  IdpptoFaseCategoria?: string;
 
   @ApiPropertyOptional({ example: 'FASE-01', description: 'Código IdpptoFase a la que pertenece' })
   @IsOptional()

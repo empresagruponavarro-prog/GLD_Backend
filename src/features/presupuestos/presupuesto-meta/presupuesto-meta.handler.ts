@@ -63,6 +63,9 @@ interface ItemRow {
   total_base: string;
   total_meta: string;
   categoria: string | null;
+  tiene_metrado: boolean;
+  acotacion: string | null;
+  subtitulo: string | null;
 }
 
 /**
@@ -293,7 +296,7 @@ export class PresupuestoMetaHandler {
   }
 
   /** Busca por código `IdPresupuesto` o por id numérico (un `number` busca solo por id). */
-  private async cargarPresupuesto(idOrCode: string | number) {
+  async cargarPresupuesto(idOrCode: string | number) {
     const orm = this.db.orm.public;
     let fila = null;
     if (typeof idOrCode === 'string') fila = await orm.ppto_Principal.first({ IdPresupuesto: toVarchar(idOrCode) });
@@ -323,11 +326,13 @@ export class PresupuestoMetaHandler {
         FROM "ppto_DetalleFasesCate" c
        WHERE c."IdPresupuesto" = ${codigo}::text
        ORDER BY c.id`;
-    const items = await q.rows<ItemRow>({ id: I, sub: I, numero: TN, codigo: T, descripcion: T, unidad: T, cantidad: T, pu_base: T, pu_meta: TN, pu_base_mod: TN, total_base: T, total_meta: T, categoria: TN })`
+    const items = await q.rows<ItemRow>({ id: I, sub: I, numero: TN, codigo: T, descripcion: T, unidad: T, cantidad: T, pu_base: T, pu_meta: TN, pu_base_mod: TN, total_base: T, total_meta: T, categoria: TN, tiene_metrado: B, acotacion: TN, subtitulo: TN })`
       SELECT i.id, i.id_detalle_categoria AS sub, i."Item"::text AS numero, p.codigo::text AS codigo, p.descripcion::text AS descripcion,
              COALESCE(u.simbolo, u.codigo)::text AS unidad, i."Cantidad"::text AS cantidad,
              i."CostoUnitario"::text AS pu_base, i."CostoUnitarioMeta"::text AS pu_meta, i."CostoUnitarioBaseMod"::text AS pu_base_mod,
-             i."CostoTotal"::text AS total_base, i."CostoTotalMeta"::text AS total_meta, cat.descripcion::text AS categoria
+             i."CostoTotal"::text AS total_base, i."CostoTotalMeta"::text AS total_meta, cat.descripcion::text AS categoria,
+             EXISTS (SELECT 1 FROM ppto_item_metrado m WHERE m.id_item = i.id) AS tiene_metrado,
+             i."Acotacion"::text AS acotacion, i."Subtitulo"::text AS subtitulo
         FROM "ppto_DetalleItems" i
         JOIN producto p ON p.id = i.id_producto
         JOIN unidad_medida u ON u.id = i.id_unidad_medida
@@ -367,6 +372,9 @@ export class PresupuestoMetaHandler {
                 total_base: f2(Number(i.total_base)),
                 total_meta: f2(Number(i.total_meta)),
                 categoria: i.categoria,
+                tiene_metrado: i.tiene_metrado,
+                acotacion: i.acotacion,
+                subtitulo: i.subtitulo,
               };
             }),
           };

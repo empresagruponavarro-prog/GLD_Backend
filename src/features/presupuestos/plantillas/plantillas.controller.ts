@@ -1,6 +1,12 @@
 import { Controller, Get, Post, Put, Delete, Body, Param } from '@nestjs/common';
 import { PlantillasHandler } from './plantillas.handler.js';
-import { CreatePlantillaDto, UpdatePlantillaDto, UpsertPlantillaFaseDto, FusionarPlantillaDto } from './plantillas.dto.js';
+import {
+  CreatePlantillaDto,
+  UpdatePlantillaDto,
+  UpsertPlantillaFaseDto,
+  UpsertPlantillaResumenDto,
+  FusionarPlantillaDto,
+} from './plantillas.dto.js';
 import { LecturaCompartida, Modulo } from '../../../platform/auth/decorators/permisos.decorator.js';
 
 @Controller('presupuestos')
@@ -38,6 +44,11 @@ export class PlantillasController {
   @Put('plantillas/:id/fases')
   async updateFases(@Param('id') idPlantilla: string, @Body() fases: UpsertPlantillaFaseDto[]) {
     return await this.handler.updateFases(idPlantilla, fases);
+  }
+
+  @Put('plantillas/:id/resumen-categorias')
+  async updateResumenCategorias(@Param('id') idPlantilla: string, @Body() dto: UpsertPlantillaResumenDto) {
+    return await this.handler.updateResumenCategorias(idPlantilla, dto);
   }
 
   @Post('plantillas/:id/fusionar')

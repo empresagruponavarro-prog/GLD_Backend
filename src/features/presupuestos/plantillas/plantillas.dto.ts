@@ -28,6 +28,9 @@ export class PlantillaResponseDto {
 
   @ApiPropertyOptional({ example: 5 })
   totalCategorias?: number;
+
+  @ApiPropertyOptional({ example: false })
+  esResumenCategorias?: boolean;
 }
 
 export class PlantillaCategoriaDto {
@@ -104,6 +107,45 @@ export class CreatePlantillaDto {
   @IsString()
   @MaxLength(500)
   Descripcion?: string;
+
+  @ApiPropertyOptional({ enum: ['partidas', 'resumen_categorias'] })
+  @IsOptional()
+  @IsIn(['partidas', 'resumen_categorias'])
+  tipo?: 'partidas' | 'resumen_categorias';
+
+  @ApiPropertyOptional({ default: false })
+  @IsOptional()
+  @IsBoolean()
+  cargarCategoriasBase?: boolean;
+}
+
+export class FilaPlantillaResumenDto {
+  @ApiProperty({ example: 10 })
+  @Type(() => Number)
+  @IsInt()
+  @IsPositive()
+  id_categoria: number;
+
+  @ApiProperty({ example: 'CIVIL' })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(180)
+  etiqueta: string;
+
+  @ApiPropertyOptional({ example: 0 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  monto_sin_igv?: number;
+}
+
+export class UpsertPlantillaResumenDto {
+  @ApiProperty({ type: () => [FilaPlantillaResumenDto] })
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => FilaPlantillaResumenDto)
+  filas: FilaPlantillaResumenDto[];
 }
 
 export class UpdatePlantillaDto extends PartialType(CreatePlantillaDto) {
