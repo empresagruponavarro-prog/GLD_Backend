@@ -5,7 +5,7 @@ import { AlmacenSql, B, I, IN, T, TN, sqlTag, type Tx } from '../../almacen/shar
 import { csv } from '../../almacen/shared/oc-saldos.js';
 import { impedimentosDePagoYAlmacen, marcarDocumentoAnulado } from '../../documentos/shared/anular-documento.js';
 import { registrarEvento } from '../../requerimientos/shared/requerimiento-eventos.js';
-import { impedimentoPorValorizaciones } from '../../valorizaciones/shared/guardas.js';
+import { impedimentoPorDescuentos, impedimentoPorValorizaciones } from '../../valorizaciones/shared/guardas.js';
 import { coberturaPorOrigen } from '../compromisos/cobertura-origen.js';
 import { bloquearPresupuesto, leerPresupuesto, type PresupuestoBloqueado } from '../cotizaciones-ppto/contexto-ppto.js';
 import { cargarProcura } from './carga-procura.js';
@@ -217,6 +217,7 @@ export class ReversionHandler {
     if (d.estado === 'PROVISIONAL') return ['es una orden provisional (anterior a Procura) y no se puede anular'];
     const lista = await impedimentosDePagoYAlmacen(this.sql, tx, d.id);
     const valorizaciones = await impedimentoPorValorizaciones(this.sql, tx, d.id);
-    return valorizaciones ? [...lista, valorizaciones] : lista;
+    const descuentos = await impedimentoPorDescuentos(this.sql, tx, d.id);
+    return [...lista, ...(valorizaciones ? [valorizaciones] : []), ...(descuentos ? [descuentos] : [])];
   }
 }

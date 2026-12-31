@@ -2,6 +2,12 @@ import { BadRequestException, ConflictException, Inject, Injectable, NotFoundExc
 import type { AuthUser } from '../../../platform/auth/jwt/auth-user.js';
 import { DB, type Database } from '../../../prisma/prisma.module.js';
 import { AlmacenSql, B, I, IN, T, TN, sqlTag, type Tx } from '../../almacen/shared/almacen-sql.js';
+import {
+  anularDeductivosDeRendicion,
+  crearDeductivosDeRendicion,
+  descuentosPorContratista,
+  type DescuentoContratistaDto,
+} from '../../valorizaciones/shared/deductivo-de-origen.js';
 import { InventarioLedger } from '../../almacen/shared/inventario-ledger.js';
 import { insertarDocumentoOrigen } from '../../documentos/shared/documento-origen-insert.js';
 import { estadoPago, saldosPago, type EstadoPago } from '../../tesoreria/shared/do-saldos-pago.js';
@@ -47,6 +53,7 @@ interface FilaRendicion {
   solicitado_por: string | null;
   total: string;
   cantidad: number;
+  a_descontar: string;
   elaborado_por: string | null;
   revisado_por: string | null;
   revisado_en: string | null;
@@ -97,6 +104,8 @@ export interface RendicionDto {
   solicitado_por: string | null;
   total: string;
   cantidad_gastos: number;
+  /** Lo que se descuenta a contratistas (plan 23): previsto antes de aprobar, vigente después. */
+  a_descontar: string;
   elaborado_por: string | null;
   revisado_por: string | null;
   fecha_revision: string | null;
@@ -120,6 +129,8 @@ export interface FirmaDto {
 
 export interface RendicionDetalleDto extends RendicionDto {
   gastos: GastoDto[];
+  /** Lo que se descuenta a cada contratista (plan 23): previsto antes de aprobar, registrado después. */
+  descuentos_por_contratista: DescuentoContratistaDto[];
   /** Cabecera del formato impreso (RN-39); el código y la versión están vacíos mientras no se indiquen. */
   formato: { titulo: string; codigo: string; version: string };
   firmas: { elaborado: FirmaDto; revisado: FirmaDto; aprobado: FirmaDto; solicitado: FirmaDto; rinde: FirmaDto };
@@ -127,7 +138,7 @@ export interface RendicionDetalleDto extends RendicionDto {
 
 const SPEC = {
   id: I, numero: T, id_fondo: I, tipo_fondo: T, id_trabajador: I, responsable: T, area: TN, empresa: T, monto_fondo: T, desde: T, hasta: T, estado: T, comentario: TN,
-  motivo: TN, id_solicitado_por: IN, solicitado_por: TN, total: T, cantidad: I, elaborado_por: TN, revisado_por: TN, revisado_en: TN, aprobado_por: TN, aprobado_en: TN,
+  motivo: TN, id_solicitado_por: IN, solicitado_por: TN, total: T, cantidad: I, a_descontar: T, elaborado_por: TN, revisado_por: TN, revisado_en: TN, aprobado_por: TN, aprobado_en: TN,
   pagado_por: TN, pagado_en: TN, creado: T,
 } as const;
 
@@ -167,6 +178,7 @@ export class RendicionesHandler {
     return {
       ...rend,
       gastos,
+      descuentos_por_contratista: await descuentosPorContratista(this.sql, id),
       formato: { titulo: TITULO_RENDICION[fila.tipo_fondo], codigo: parametro('FORMATO_CODIGO'), version: parametro('FORMATO_VERSION') },
       firmas: {
         elaborado: { ...(await this.firmaDeUsuario(fila.elaborado_por)), fecha: dia(fila.creado) },
@@ -255,6 +267,7 @@ export class RendicionesHandler {
         solicitado_por: f.solicitado_por,
         total: r2(Number(f.total)).toFixed(2),
         cantidad_gastos: f.cantidad,
+        a_descontar: r2(Number(f.a_descontar)).toFixed(2),
         elaborado_por: f.elaborado_por,
         revisado_por: f.revisado_por,
         fecha_revision: dia(f.revisado_en),
@@ -348,10 +361,12 @@ export class RendicionesHandler {
           if (falta) throw new ConflictException(falta);
           await this.exigirCompletos(id, tx);
           await this.aprobar(id, r, quien, tx);
+          await crearDeductivosDeRendicion(this.sql, tx, id, quien);
           break;
         }
         case 'anular':
           await this.anularDocumentos(id, r.numero, tx);
+          await anularDeductivosDeRendicion(this.sql, tx, id, r.numero);
           await this.liberarGastos(id, tx);
           await q.run(tx)`UPDATE caja_rendicion SET estado = 'ANULADA', comentario = ${(comentario ?? '').trim()}::text WHERE id = ${id}::int`;
           break;
@@ -570,6 +585,9 @@ export class RendicionesHandler {
              r.motivo::text AS motivo, r.id_solicitado_por, s."Anexo"::text AS solicitado_por,
              COALESCE((SELECT SUM(g.monto) FROM caja_gasto g WHERE g.id_rendicion = r.id), 0)::text AS total,
              (SELECT COUNT(*) FROM caja_gasto g WHERE g.id_rendicion = r.id)::int AS cantidad,
+             COALESCE((SELECT SUM(round(rp.monto * rp.porcentaje_deducible / 100, 2)) FROM caja_gasto_reparto rp JOIN caja_gasto g ON g.id = rp.id_gasto
+                        WHERE g.id_rendicion = r.id AND rp.porcentaje_deducible > 0
+                          AND COALESCE((SELECT d.estado::text FROM deductivo_proveedor d WHERE d.id_caja_gasto_reparto = rp.id ORDER BY d.id DESC LIMIT 1), '') <> 'ANULADO'), 0)::text AS a_descontar,
              r.elaborado_por::text AS elaborado_por, r.revisado_por::text AS revisado_por, r.revisado_en::text AS revisado_en,
              r.aprobado_por::text AS aprobado_por, r.aprobado_en::text AS aprobado_en,
              r.pagado_por::text AS pagado_por, r.pagado_en::text AS pagado_en, r.created_at::text AS creado

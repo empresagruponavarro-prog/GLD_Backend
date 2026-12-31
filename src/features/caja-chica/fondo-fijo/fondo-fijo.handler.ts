@@ -25,6 +25,8 @@ export interface IncidenciaFondoDto {
   titulo: string;
   /** Lo gastado del fondo fijo en esta incidencia: se propone al descontarla al contratista (RN-31). */
   gastado: string;
+  /** Lo que aún no se descuenta con la rendición (plan 23, RN-23): es lo que se propone al descontar la incidencia. */
+  por_descontar: string;
 }
 
 export interface FondoFijoObraDto {
@@ -79,10 +81,15 @@ export class FondoFijoHandler {
       pendiente = rendicionSemanalPendiente(gastos.map((g) => ({ fecha: g.fecha, monto: Number(g.monto) })), hoyLima());
     }
 
-    const incidencias = await q.rows<IncidenciaFondoDto>({ id: I, codigo: T, titulo: T, gastado: T })`
+    const incidencias = await q.rows<IncidenciaFondoDto>({ id: I, codigo: T, titulo: T, gastado: T, por_descontar: T })`
       SELECT i.id, i.codigo_incidencia::text AS codigo, i.titulo::text AS titulo,
              COALESCE((SELECT SUM(g.monto) FROM caja_gasto g JOIN caja_fondo f ON f.id = g.id_fondo
-                        WHERE g.id_obra_incidencia = i.id AND f.tipo::text = 'FONDO_FIJO'), 0)::text AS gastado
+                        WHERE g.id_obra_incidencia = i.id AND f.tipo::text = 'FONDO_FIJO'), 0)::text AS gastado,
+             COALESCE((SELECT SUM(rp.monto) FROM caja_gasto_reparto rp JOIN caja_gasto g ON g.id = rp.id_gasto JOIN caja_fondo f ON f.id = g.id_fondo
+                        WHERE g.id_obra_incidencia = i.id AND f.tipo::text = 'FONDO_FIJO'
+                          AND (rp.porcentaje_deducible = 0
+                               OR (EXISTS (SELECT 1 FROM deductivo_proveedor d WHERE d.id_caja_gasto_reparto = rp.id)
+                                   AND NOT EXISTS (SELECT 1 FROM deductivo_proveedor d WHERE d.id_caja_gasto_reparto = rp.id AND d.estado::text <> 'ANULADO')))), 0)::text AS por_descontar
         FROM obra_incidencias_rfi i WHERE i.id_centro_costo = ${idCentroCosto}::int ORDER BY i.id DESC`;
 
     return {
@@ -97,7 +104,7 @@ export class FondoFijoHandler {
       fondo,
       cerrados: todos.filter((f) => f.estado === 'CERRADO'),
       semana_pendiente: pendiente,
-      incidencias: incidencias.map((i) => ({ ...i, gastado: m2(Number(i.gastado)) })),
+      incidencias: incidencias.map((i) => ({ ...i, gastado: m2(Number(i.gastado)), por_descontar: m2(Number(i.por_descontar)) })),
     };
   }
 

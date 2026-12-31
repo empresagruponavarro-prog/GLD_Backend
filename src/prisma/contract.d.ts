@@ -33,7 +33,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'e5be77db006ff2ac4c9c1f991d241df5e45073f0a83a3f000c48c8bd75b2739a'>;
+  StorageHashBase<'d35b2d6275d56fe2c42ac214277e7baf41a2873158ee2685a076c3f64ec3842a'>;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
@@ -944,7 +944,14 @@ export type FieldOutputTypes = {
       readonly id: CodecTypes['pg/int4@1']['output'];
       readonly id_documento_origen: CodecTypes['pg/int4@1']['output'];
       readonly motivo:
-        'MATERIAL' | 'INCIDENCIA' | 'PENALIDAD' | 'INCUMPLIMIENTO' | 'APOYO' | 'ADICIONAL' | 'OTRO';
+        | 'MATERIAL'
+        | 'INCIDENCIA'
+        | 'PENALIDAD'
+        | 'INCUMPLIMIENTO'
+        | 'APOYO'
+        | 'ADICIONAL'
+        | 'OTRO'
+        | 'CAJA_CHICA';
       readonly fecha: CodecTypes['pg/date-string@1']['output'];
       readonly descripcion: Varchar<300>;
       readonly monto: CodecTypes['pg/numeric@1']['output'];
@@ -956,6 +963,10 @@ export type FieldOutputTypes = {
       readonly registrado_por: Varchar<255> | null;
       readonly created_at: CodecTypes['pg/timestamptz-temporal@1']['output'];
       readonly motivo_anulacion: CodecTypes['pg/text@1']['output'] | null;
+      readonly id_caja_gasto_reparto: CodecTypes['pg/int4@1']['output'] | null;
+      readonly id_caja_rendicion: CodecTypes['pg/int4@1']['output'] | null;
+      readonly monto_base: CodecTypes['pg/numeric@1']['output'] | null;
+      readonly origen_detalle: CodecTypes['pg/json@1']['output'] | null;
     };
     readonly departamento: { readonly id: Varchar<2>; readonly nombre: Varchar<100> };
     readonly distrito: {
@@ -3170,7 +3181,14 @@ export type FieldInputTypes = {
       readonly id: CodecTypes['pg/int4@1']['input'];
       readonly id_documento_origen: CodecTypes['pg/int4@1']['input'];
       readonly motivo:
-        'MATERIAL' | 'INCIDENCIA' | 'PENALIDAD' | 'INCUMPLIMIENTO' | 'APOYO' | 'ADICIONAL' | 'OTRO';
+        | 'MATERIAL'
+        | 'INCIDENCIA'
+        | 'PENALIDAD'
+        | 'INCUMPLIMIENTO'
+        | 'APOYO'
+        | 'ADICIONAL'
+        | 'OTRO'
+        | 'CAJA_CHICA';
       readonly fecha: CodecTypes['pg/date-string@1']['input'];
       readonly descripcion: CodecTypes['sql/varchar@1']['input'];
       readonly monto: CodecTypes['pg/numeric@1']['input'];
@@ -3182,6 +3200,10 @@ export type FieldInputTypes = {
       readonly registrado_por: CodecTypes['sql/varchar@1']['input'] | null;
       readonly created_at: CodecTypes['pg/timestamptz-temporal@1']['input'];
       readonly motivo_anulacion: CodecTypes['pg/text@1']['input'] | null;
+      readonly id_caja_gasto_reparto: CodecTypes['pg/int4@1']['input'] | null;
+      readonly id_caja_rendicion: CodecTypes['pg/int4@1']['input'] | null;
+      readonly monto_base: CodecTypes['pg/numeric@1']['input'] | null;
+      readonly origen_detalle: CodecTypes['pg/json@1']['input'] | null;
     };
     readonly departamento: {
       readonly id: CodecTypes['sql/varchar@1']['input'];
@@ -5400,12 +5422,23 @@ export type StorageColumnTypes = {
       readonly fecha: CodecTypes['pg/date-string@1']['output'];
       readonly id: CodecTypes['pg/int4@1']['output'];
       readonly id_almacen_detalle: CodecTypes['pg/int4@1']['output'] | null;
+      readonly id_caja_gasto_reparto: CodecTypes['pg/int4@1']['output'] | null;
+      readonly id_caja_rendicion: CodecTypes['pg/int4@1']['output'] | null;
       readonly id_documento_origen: CodecTypes['pg/int4@1']['output'];
       readonly id_obra_incidencia: CodecTypes['pg/int4@1']['output'] | null;
       readonly monto: CodecTypes['pg/numeric@1']['output'];
+      readonly monto_base: CodecTypes['pg/numeric@1']['output'] | null;
       readonly motivo:
-        'MATERIAL' | 'INCIDENCIA' | 'PENALIDAD' | 'INCUMPLIMIENTO' | 'APOYO' | 'ADICIONAL' | 'OTRO';
+        | 'MATERIAL'
+        | 'INCIDENCIA'
+        | 'PENALIDAD'
+        | 'INCUMPLIMIENTO'
+        | 'APOYO'
+        | 'ADICIONAL'
+        | 'OTRO'
+        | 'CAJA_CHICA';
       readonly motivo_anulacion: CodecTypes['pg/text@1']['output'] | null;
+      readonly origen_detalle: CodecTypes['pg/json@1']['output'] | null;
       readonly registrado_por: Varchar<255> | null;
       readonly sustento_url: Varchar<255> | null;
     };
@@ -7626,12 +7659,23 @@ export type StorageColumnInputTypes = {
       readonly fecha: CodecTypes['pg/date-string@1']['input'];
       readonly id: CodecTypes['pg/int4@1']['input'];
       readonly id_almacen_detalle: CodecTypes['pg/int4@1']['input'] | null;
+      readonly id_caja_gasto_reparto: CodecTypes['pg/int4@1']['input'] | null;
+      readonly id_caja_rendicion: CodecTypes['pg/int4@1']['input'] | null;
       readonly id_documento_origen: CodecTypes['pg/int4@1']['input'];
       readonly id_obra_incidencia: CodecTypes['pg/int4@1']['input'] | null;
       readonly monto: CodecTypes['pg/numeric@1']['input'];
+      readonly monto_base: CodecTypes['pg/numeric@1']['input'] | null;
       readonly motivo:
-        'MATERIAL' | 'INCIDENCIA' | 'PENALIDAD' | 'INCUMPLIMIENTO' | 'APOYO' | 'ADICIONAL' | 'OTRO';
+        | 'MATERIAL'
+        | 'INCIDENCIA'
+        | 'PENALIDAD'
+        | 'INCUMPLIMIENTO'
+        | 'APOYO'
+        | 'ADICIONAL'
+        | 'OTRO'
+        | 'CAJA_CHICA';
       readonly motivo_anulacion: CodecTypes['pg/text@1']['input'] | null;
+      readonly origen_detalle: CodecTypes['pg/json@1']['input'] | null;
       readonly registrado_por: CodecTypes['sql/varchar@1']['input'] | null;
       readonly sustento_url: CodecTypes['sql/varchar@1']['input'] | null;
     };
@@ -14785,6 +14829,26 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/text@1';
                   readonly nullable: true;
                 };
+                readonly id_caja_gasto_reparto: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                };
+                readonly id_caja_rendicion: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                };
+                readonly monto_base: {
+                  readonly nativeType: 'numeric';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly nullable: true;
+                };
+                readonly origen_detalle: {
+                  readonly nativeType: 'json';
+                  readonly codecId: 'pg/json@1';
+                  readonly nullable: true;
+                };
               };
               primaryKey: { readonly columns: readonly ['id'] };
               uniques: readonly [];
@@ -14799,6 +14863,18 @@ type ContractBase = Omit<
                   readonly name: 'deductivo_proveedor_id_almacen_detalle_idx_5721fa31';
                   readonly prefix: 'deductivo_proveedor_id_almacen_detalle_idx';
                   readonly columns: readonly ['id_almacen_detalle'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'deductivo_proveedor_id_caja_rendicion_idx_ebd4dcc7';
+                  readonly prefix: 'deductivo_proveedor_id_caja_rendicion_idx';
+                  readonly columns: readonly ['id_caja_rendicion'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'deductivo_proveedor_id_caja_gasto_reparto_idx_504d57f5';
+                  readonly prefix: 'deductivo_proveedor_id_caja_gasto_reparto_idx';
+                  readonly columns: readonly ['id_caja_gasto_reparto'];
                   readonly unique: false;
                 },
                 {
@@ -14818,6 +14894,30 @@ type ContractBase = Omit<
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'documentosOrigen';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'deductivo_proveedor';
+                    readonly columns: readonly ['id_caja_gasto_reparto'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'caja_gasto_reparto';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'deductivo_proveedor';
+                    readonly columns: readonly ['id_caja_rendicion'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'caja_rendicion';
                     readonly columns: readonly ['id'];
                   };
                 },
@@ -27247,6 +27347,7 @@ type ContractBase = Omit<
                 'APOYO',
                 'ADICIONAL',
                 'OTRO',
+                'CAJA_CHICA',
               ];
             };
             readonly motivo_movimiento: {
@@ -31276,6 +31377,17 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
+              readonly deductivos: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'deductivo_proveedor';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['id_caja_gasto_reparto'];
+                };
+              };
               readonly gasto: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -31471,6 +31583,17 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
+              readonly deductivos: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'deductivo_proveedor';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['id_caja_rendicion'];
+                };
+              };
               readonly documentos: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -34602,6 +34725,22 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly id_caja_gasto_reparto: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly id_caja_rendicion: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly monto_base: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/numeric@1' };
+              };
+              readonly origen_detalle: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/json@1' };
+              };
             };
             readonly relations: {
               readonly almacenDetalle: {
@@ -34648,6 +34787,28 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['id'];
                 };
               };
+              readonly rendicionCaja: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'caja_rendicion';
+                };
+                readonly cardinality: 'N:1';
+                readonly on: {
+                  readonly localFields: readonly ['id_caja_rendicion'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly repartoCaja: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'caja_gasto_reparto';
+                };
+                readonly cardinality: 'N:1';
+                readonly on: {
+                  readonly localFields: readonly ['id_caja_gasto_reparto'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
             };
             readonly storage: {
               readonly table: 'deductivo_proveedor';
@@ -34667,6 +34828,10 @@ type ContractBase = Omit<
                 readonly registrado_por: { readonly column: 'registrado_por' };
                 readonly created_at: { readonly column: 'created_at' };
                 readonly motivo_anulacion: { readonly column: 'motivo_anulacion' };
+                readonly id_caja_gasto_reparto: { readonly column: 'id_caja_gasto_reparto' };
+                readonly id_caja_rendicion: { readonly column: 'id_caja_rendicion' };
+                readonly monto_base: { readonly column: 'monto_base' };
+                readonly origen_detalle: { readonly column: 'origen_detalle' };
               };
             };
           };
@@ -48062,6 +48227,7 @@ type ContractBase = Omit<
               { readonly name: 'APOYO'; readonly value: 'APOYO' },
               { readonly name: 'ADICIONAL'; readonly value: 'ADICIONAL' },
               { readonly name: 'OTRO'; readonly value: 'OTRO' },
+              { readonly name: 'CAJA_CHICA'; readonly value: 'CAJA_CHICA' },
             ];
           };
           readonly estado_deductivo: {

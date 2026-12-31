@@ -19,7 +19,7 @@ import {
 } from '../caja-chica.reglas.js';
 import { exigirPaqueteDelCc } from '../../presupuestos/procura/shared/paquete-de-cc.js';
 import { contratistasDePaquetes } from '../../valorizaciones/shared/contratistas-de-paquete.js';
-import { errorReparto, type FilaReparto } from '../reparto.js';
+import { contratoDeFila, descuentoDeFila, errorReparto, type FilaReparto } from '../reparto.js';
 import { AccesoCajaService } from '../shared/acceso-caja.service.js';
 import { SincronizarPagosService } from '../shared/sincronizar-pagos.service.js';
 import type { CreateGastoDto } from './gastos.dto.js';
@@ -78,6 +78,13 @@ export interface RepartoGastoDto {
   /** A quién se le adjudicó el paquete (vacío = sin contratista). */
   contratistas: string[];
   monto: string;
+  /** Porcentaje que se descuenta al contratista (0 = no es deducible), su contrato y el importe en soles. */
+  porcentaje_deducible: number;
+  id_contrato: number | null;
+  descuento: string;
+  /** Descuento que nació al aprobar la rendición (`null` = todavía no existe). */
+  id_deductivo: number | null;
+  estado_descuento: 'PENDIENTE' | 'APLICADO' | 'ANULADO' | null;
 }
 
 export interface GastoDto {
@@ -263,22 +270,34 @@ export class GastosHandler {
   private async leerRepartos(idFondo: number, idGasto: number): Promise<Map<number, (RepartoGastoDto & { id_empresa: number | null })[]>> {
     const filas = await sqlTag(this.sql).rows<{
       id_gasto: number; id_centro_costo: number; centro_costo: string; id_empresa: number | null; id_ppto_paquete: number | null; paquete: string | null; monto: string;
-    }>({ id_gasto: I, id_centro_costo: I, centro_costo: T, id_empresa: IN, id_ppto_paquete: IN, paquete: TN, monto: T })`
+      porcentaje: string; id_contrato: number | null; id_deductivo: number | null; estado_descuento: RepartoGastoDto['estado_descuento'];
+    }>({
+      id_gasto: I, id_centro_costo: I, centro_costo: T, id_empresa: IN, id_ppto_paquete: IN, paquete: TN, monto: T, porcentaje: T, id_contrato: IN, id_deductivo: IN,
+      estado_descuento: TN,
+    })`
       SELECT rp.id_gasto, rp.id_centro_costo, COALESCE(c.centro_costo, 'Centro de costos ' || rp.id_centro_costo::text)::text AS centro_costo, c.id_empresa,
-             rp.id_ppto_paquete, pq.nombre::text AS paquete, rp.monto::text AS monto
+             rp.id_ppto_paquete, pq.nombre::text AS paquete, rp.monto::text AS monto,
+             rp.porcentaje_deducible::text AS porcentaje, rp.id_contrato, dd.id AS id_deductivo, dd.estado::text AS estado_descuento
         FROM caja_gasto_reparto rp
              JOIN caja_gasto g ON g.id = rp.id_gasto
              LEFT JOIN "CentroCostos" c ON c.id = rp.id_centro_costo
              LEFT JOIN ppto_paquete pq ON pq.id = rp.id_ppto_paquete
+             LEFT JOIN LATERAL (SELECT d.id, d.estado FROM deductivo_proveedor d WHERE d.id_caja_gasto_reparto = rp.id ORDER BY d.id DESC LIMIT 1) dd ON true
        WHERE (${idFondo}::int = 0 OR g.id_fondo = ${idFondo}::int) AND (${idGasto}::int = 0 OR g.id = ${idGasto}::int)
        ORDER BY rp.id_gasto, rp.orden, rp.id`;
     const paquetes = [...new Set(filas.flatMap((f) => (f.id_ppto_paquete === null ? [] : [f.id_ppto_paquete])))];
     const contratistas = await contratistasDePaquetes(this.sql, paquetes);
     const porGasto = new Map<number, (RepartoGastoDto & { id_empresa: number | null })[]>();
-    for (const { id_gasto, ...f } of filas) {
+    for (const { id_gasto, porcentaje, ...f } of filas) {
       const lista = porGasto.get(id_gasto) ?? [];
       const suyos = f.id_ppto_paquete === null ? [] : (contratistas.get(f.id_ppto_paquete) ?? []);
-      lista.push({ ...f, contratistas: [...new Set(suyos.map((c) => c.nombre))], monto: r2(Number(f.monto)).toFixed(2) });
+      lista.push({
+        ...f,
+        contratistas: [...new Set(suyos.map((c) => c.nombre))],
+        monto: r2(Number(f.monto)).toFixed(2),
+        porcentaje_deducible: Number(porcentaje),
+        descuento: descuentoDeFila(Number(f.monto), Number(porcentaje)).toFixed(2),
+      });
       porGasto.set(id_gasto, lista);
     }
     return porGasto;
@@ -359,8 +378,9 @@ export class GastosHandler {
     await q.run(tx)`DELETE FROM caja_gasto_reparto WHERE id_gasto = ${idGasto}::int`;
     for (const [orden, f] of filas.entries()) {
       await q.run(tx)`
-        INSERT INTO caja_gasto_reparto (id_gasto, orden, id_centro_costo, id_ppto_paquete, monto)
-        VALUES (${idGasto}::int, ${orden}::int, ${f.id_centro_costo}::int, NULLIF(${f.id_ppto_paquete ?? 0}::int, 0), ${String(f.monto)}::numeric)`;
+        INSERT INTO caja_gasto_reparto (id_gasto, orden, id_centro_costo, id_ppto_paquete, monto, porcentaje_deducible, id_contrato)
+        VALUES (${idGasto}::int, ${orden}::int, ${f.id_centro_costo}::int, NULLIF(${f.id_ppto_paquete ?? 0}::int, 0), ${String(f.monto)}::numeric,
+                ${String(f.porcentaje_deducible ?? 0)}::numeric, NULLIF(${f.id_contrato ?? 0}::int, 0))`;
     }
   }
 
@@ -372,15 +392,25 @@ export class GastosHandler {
   private async resolverReparto(dto: CreateGastoDto, idGasto: number, idCcFondo: number | null, tx: Tx): Promise<FilaReparto[]> {
     const q = sqlTag(this.sql);
     const previas = (
-      await q.rows<{ id_centro_costo: number; id_ppto_paquete: number | null; monto: string }>({ id_centro_costo: I, id_ppto_paquete: IN, monto: T }, tx)`
-        SELECT id_centro_costo, id_ppto_paquete, monto::text AS monto FROM caja_gasto_reparto WHERE id_gasto = ${idGasto}::int ORDER BY orden, id`
-    ).map((p) => ({ ...p, monto: Number(p.monto) }));
+      await q.rows<{ id_centro_costo: number; id_ppto_paquete: number | null; monto: string; porcentaje: string; id_contrato: number | null }>(
+        { id_centro_costo: I, id_ppto_paquete: IN, monto: T, porcentaje: T, id_contrato: IN },
+        tx,
+      )`
+        SELECT id_centro_costo, id_ppto_paquete, monto::text AS monto, porcentaje_deducible::text AS porcentaje, id_contrato
+          FROM caja_gasto_reparto WHERE id_gasto = ${idGasto}::int ORDER BY orden, id`
+    ).map(({ porcentaje, ...p }) => ({ ...p, monto: Number(p.monto), porcentaje_deducible: Number(porcentaje) }));
     if (!dto.reparto) {
       const sirve = previas[0]?.id_centro_costo === dto.id_centro_costo && r2(previas.reduce((a, p) => a + p.monto, 0)) === r2(dto.monto);
       return sirve ? previas : [{ id_centro_costo: dto.id_centro_costo, id_ppto_paquete: null, monto: dto.monto }];
     }
 
-    const filas: FilaReparto[] = dto.reparto.map((f) => ({ id_centro_costo: f.id_centro_costo, id_ppto_paquete: f.id_ppto_paquete, monto: f.monto }));
+    const filas: FilaReparto[] = dto.reparto.map((f) => ({
+      id_centro_costo: f.id_centro_costo,
+      id_ppto_paquete: f.id_ppto_paquete,
+      monto: f.monto,
+      porcentaje_deducible: f.porcentaje_deducible ?? 0,
+      id_contrato: f.id_contrato ?? null,
+    }));
     const ccs = [...new Set(filas.map((f) => f.id_centro_costo))].join(',');
     const existentes = await q.rows<{ id: number; con_paquetes: boolean }>({ id: I, con_paquetes: B }, tx)`
       SELECT c.id, EXISTS (SELECT 1 FROM ppto_paquete pq JOIN "ppto_Principal" p ON p.id = pq.id_presupuesto
@@ -397,6 +427,13 @@ export class GastosHandler {
       if (!f.id_ppto_paquete) continue;
       const yaEra = previas.some((p) => p.id_centro_costo === f.id_centro_costo && p.id_ppto_paquete === f.id_ppto_paquete);
       if (!yaEra) await exigirPaqueteDelCc(this.sql, f.id_ppto_paquete, f.id_centro_costo, tx);
+    }
+    const deducibles = filas.filter((f) => (f.porcentaje_deducible ?? 0) > 0).flatMap((f) => (f.id_ppto_paquete ? [f.id_ppto_paquete] : []));
+    const contratistas = await contratistasDePaquetes(this.sql, [...new Set(deducibles)], tx);
+    for (const f of filas) {
+      const c = contratoDeFila(f, contratistas.get(f.id_ppto_paquete ?? 0) ?? []);
+      if ('codigo' in c) throw c.codigo === 'CONTRATISTA_REQUERIDO' ? new BadRequestException(c) : new ConflictException(c);
+      f.id_contrato = c.id_contrato;
     }
     return filas;
   }

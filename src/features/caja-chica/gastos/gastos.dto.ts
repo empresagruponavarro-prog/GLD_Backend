@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsIn, IsInt, IsNumber, IsOptional, IsString, Matches, MaxLength, Min, MinLength, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsIn, IsInt, IsNumber, IsOptional, IsString, Matches, MaxLength, Max, Min, MinLength, ValidateNested } from 'class-validator';
 import { MEDIOS_PAGO, TIPOS_COMPROBANTE, type MedioPago, type TipoComprobante } from '../caja-chica.reglas.js';
 
 const FECHA_REGEX = /^\d{4}-\d{2}-\d{2}$/;
@@ -15,6 +15,13 @@ export class FilaRepartoDto {
 
   @ApiProperty({ example: 200 }) @IsNumber({ maxDecimalPlaces: 2 }) @Min(0.01)
   monto: number;
+
+  @ApiPropertyOptional({ example: 100, description: 'Porcentaje que se descuenta al contratista del paquete (0 = no es deducible). El descuento nace al aprobar la rendición' })
+  @IsOptional() @IsNumber({ maxDecimalPlaces: 2 }) @Min(0) @Max(100)
+  porcentaje_deducible?: number;
+
+  @ApiPropertyOptional({ nullable: true, type: Number, description: 'Contrato al que se descuenta: solo hace falta si el paquete tiene más de un contratista' }) @IsOptional() @IsInt() @Min(1)
+  id_contrato?: number | null;
 }
 
 /** Un gasto de caja chica, boleta por boleta (formato de rendición, plan 19). Sin comprobante también se registra y queda marcado. */

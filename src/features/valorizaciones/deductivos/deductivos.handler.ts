@@ -117,6 +117,35 @@ export class DeductivosHandler {
     return { ...d, monto: m2(d.monto), aplicado: m2(d.aplicado), pendiente: m2(d.pendiente), cantidad: d.cantidad === null ? null : String(d.cantidad), aviso: avisoSinSaldo(c.adelanto_porcentaje) };
   }
 
+  /**
+   * Constancia de descuento (plan 23, RN-29): lo descontado a este contratista por los gastos de una rendición, o de todas. Lo anulado se
+   * lista, pero no suma; si todo está anulado, la hoja sale «ANULADO».
+   */
+  async constancia(idContrato: number, idRendicion?: number) {
+    const c = await this.contrato(idContrato);
+    const doc = await leerDocumento(this.sql, c.id_documento_origen);
+    const lista = (await leerDeductivos(this.sql, c.id_documento_origen)).filter((d) => d.origen && (idRendicion === undefined || d.id_caja_rendicion === idRendicion));
+    if (!doc || lista.length === 0) throw new NotFoundException('Este contrato no tiene descuentos de caja chica de esa rendición');
+    const [prov] = await sqlTag(this.sql).rows<{ ruc: string | null; empresa: string | null; empresa_ruc: string | null }>({ ruc: TN, empresa: TN, empresa_ruc: TN })`
+      SELECT a."NumeroDocIde"::text AS ruc, e.razon_social::text AS empresa, e.ruc::text AS empresa_ruc
+        FROM "documentosOrigen" o LEFT JOIN anexos a ON a.id = o.id_anexo LEFT JOIN "CentroCostos" cc ON cc.id = o.id_centro_costo
+             LEFT JOIN empresas e ON e.id_empresa = cc.id_empresa
+       WHERE o.id = ${doc.id}::int`;
+    const vigentes = lista.filter((d) => d.estado !== 'ANULADO');
+    return {
+      id_contrato: idContrato,
+      contratista: { nombre: doc.proveedor, ruc: prov?.ruc ?? null },
+      empresa: { nombre: prov?.empresa ?? null, ruc: prov?.empresa_ruc ?? null },
+      orden: { numero: doc.numero_documento, centro_costo: doc.centro_costo, moneda_simbolo: doc.moneda_simbolo },
+      rendiciones: [...new Set(lista.map((d) => d.origen!.rendicion))],
+      fecha: lista[lista.length - 1].fecha,
+      anulado: vigentes.length === 0,
+      filas: lista.map((d) => ({ ...d.origen!, id_deductivo: d.id, monto: m2(d.monto), estado: d.estado, motivo_anulacion: d.motivo_anulacion })),
+      total: m2(redondear2(vigentes.reduce((s, d) => s + d.monto, 0))),
+      total_soles: m2(redondear2(vigentes.reduce((s, d) => s + Number(d.origen!.descontado), 0))),
+    };
+  }
+
   /** Se anula un deductivo que todavía no descontó nada: lo ya descontado se corrige anulando la valorización. */
   async anular(id: number, dto: AnularDeductivoDto) {
     await this.db.transaction(async (tx) => {

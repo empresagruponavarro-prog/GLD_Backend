@@ -158,7 +158,7 @@ export async function cargarGastosObras(sql: AlmacenSql, ids: readonly number[])
     }
   }
 
-  // Deductivos a contratistas: restan, sin IGV.
+  // Deductivos a contratistas: restan, sin IGV. El que nace de un gasto resta la misma base (en soles) con la que ese gasto se sumó (plan 23, RN-28).
   const deductivos = await q.rows<{
     cc: number;
     id_doc: number;
@@ -167,8 +167,9 @@ export async function cargarGastosObras(sql: AlmacenSql, ids: readonly number[])
     moneda_id: string | null;
     simbolo: string | null;
     fecha: string;
-  }>({ cc: { codecId: 'pg/int4@1', nullable: false }, id_doc: { codecId: 'pg/int4@1', nullable: false }, monto: T, afecto_igv: B, moneda_id: TN, simbolo: TN, fecha: T })`
-    SELECT o.id_centro_costo AS cc, o.id AS id_doc, d.monto::text AS monto, o.afecto_igv, o.moneda_id::text AS moneda_id, o.moneda_simbolo::text AS simbolo,
+    base: string | null;
+  }>({ base: TN, cc: { codecId: 'pg/int4@1', nullable: false }, id_doc: { codecId: 'pg/int4@1', nullable: false }, monto: T, afecto_igv: B, moneda_id: TN, simbolo: TN, fecha: T })`
+    SELECT o.id_centro_costo AS cc, o.id AS id_doc, d.monto::text AS monto, d.monto_base::text AS base, o.afecto_igv, o.moneda_id::text AS moneda_id, o.moneda_simbolo::text AS simbolo,
            COALESCE(d.fecha, o.fecha_emision::date)::text AS fecha
       FROM deductivo_proveedor d
       JOIN "documentosOrigen" o ON o.id = d.id_documento_origen
@@ -177,7 +178,7 @@ export async function cargarGastosObras(sql: AlmacenSql, ids: readonly number[])
   for (const d of deductivos) {
     const bruto = Number(d.monto);
     const sinIgv = d.afecto_igv ? bruto / (1 + IGV_PCT / 100) : bruto;
-    const monto = await conversor.aSoles(sinIgv, d.moneda_id, d.simbolo, d.fecha);
+    const monto = d.base === null ? await conversor.aSoles(sinIgv, d.moneda_id, d.simbolo, d.fecha) : Number(d.base);
     if (monto === 0) continue;
     porObra.get(d.cc)?.push({
       origen: 'DEDUCTIVO',

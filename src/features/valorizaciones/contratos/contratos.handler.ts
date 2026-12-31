@@ -145,11 +145,12 @@ export class ContratosHandler {
     const deductivos = await leerDeductivos(this.sql, doc.id);
     const retenida = garantiaRetenida(cuotas);
 
+    const gastos = await this.gastosDescontados(id);
     const movimientos: Movimiento[] = [];
     for (const c of cuotas.filter((x) => x.estado === 'APROBADA')) {
       const fecha = (c.aprobado_en ?? c.fecha_corte ?? hoyLima()).slice(0, 10);
       const etiqueta = c.tipoBD === 'ADELANTO' ? 'Adelanto' : c.tipoBD === 'GARANTIA' ? 'Devolución de la garantía' : `Valorización ${c.numero}`;
-      movimientos.push({ fecha, tipo: c.tipoBD === 'GARANTIA' ? 'GARANTIA_DEVUELTA' : 'CUOTA', descripcion: etiqueta, devengado: c.neto, ...(c.tipoBD === 'GARANTIA' ? { garantia: Math.abs(c.garantia) } : {}) });
+      movimientos.push({ fecha, tipo: c.tipoBD === 'GARANTIA' ? 'GARANTIA_DEVUELTA' : 'CUOTA', descripcion: gastos.has(c.id) ? `${etiqueta} · descuenta ${gastos.get(c.id)}` : etiqueta, devengado: c.neto, ...(c.tipoBD === 'GARANTIA' ? { garantia: Math.abs(c.garantia) } : {}) });
       if (c.tipoBD === 'VALORIZACION' && c.garantia > 0) movimientos.push({ fecha, tipo: 'GARANTIA_RETENIDA', descripcion: `Garantía de ${etiqueta}`, garantia: c.garantia });
     }
     for (const p of pagosProveedor) movimientos.push({ fecha: p.fecha_pago, tipo: 'PAGO', descripcion: p.numero, pagado: p.monto });
@@ -240,6 +241,16 @@ export class ContratosHandler {
   }
 
   // -------------------------------------------------------------- escritura
+
+  /** Rendición y comprobante de los gastos de caja chica que descontó cada cuota: así se reconocen en la cuenta corriente (plan 23, RN-25). */
+  private async gastosDescontados(idContrato: number): Promise<Map<number, string>> {
+    const filas = await sqlTag(this.sql).rows<{ id: number; gastos: string }>({ id: I, gastos: T })`
+      SELECT a.id_valorizacion AS id, string_agg((d.origen_detalle->>'rendicion') || COALESCE(' ' || (d.origen_detalle->>'comprobante'), ''), ', ' ORDER BY d.id)::text AS gastos
+        FROM valorizacion_deductivo a JOIN deductivo_proveedor d ON d.id = a.id_deductivo JOIN valorizacion v ON v.id = a.id_valorizacion
+       WHERE v.id_contrato = ${idContrato}::int AND v.estado::text = 'APROBADA' AND d.origen_detalle IS NOT NULL
+       GROUP BY a.id_valorizacion`;
+    return new Map(filas.map((f) => [f.id, f.gastos]));
+  }
 
   /** Contrato de una orden de servicio manual (o de una de presupuesto cuando el alta automática está apagada). */
   async crear(idDocumento: number, user?: AuthUser) {

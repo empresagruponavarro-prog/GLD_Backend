@@ -1,6 +1,6 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseIntPipe, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseIntPipe, Post, Query } from '@nestjs/common';
 import { ApiConflictResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { Accion, Modulo } from '../../../platform/auth/decorators/permisos.decorator.js';
+import { Accion, Modulo, TambienDesde } from '../../../platform/auth/decorators/permisos.decorator.js';
 import { CurrentUser } from '../../../platform/auth/decorators/current-user.decorator.js';
 import type { AuthUser } from '../../../platform/auth/jwt/auth-user.js';
 import { AnularDeductivoDto, CreateDeductivoDto } from './deductivos.dto.js';
@@ -17,6 +17,13 @@ export class DeductivosController {
   @ApiOperation({ summary: 'Deductivos de la orden con lo aplicado y lo pendiente' })
   listar(@Param('id', ParseIntPipe) id: number) {
     return this.handler.listar(id);
+  }
+
+  @Get('contratos/:id/constancia-descuento')
+  @TambienDesde('caja-chica')
+  @ApiOperation({ summary: 'Constancia de descuento para que la firme el contratista', description: 'Lo descontado por gastos de caja chica; con `rendicion` (id), solo los de esa rendición' })
+  constancia(@Param('id', ParseIntPipe) id: number, @Query('rendicion', new ParseIntPipe({ optional: true })) rendicion?: number) {
+    return this.handler.constancia(id, rendicion);
   }
 
   @Get('contratos/:id/materiales')

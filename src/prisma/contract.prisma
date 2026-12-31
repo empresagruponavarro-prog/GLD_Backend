@@ -259,6 +259,7 @@ enum motivo_deductivo {
   APOYO
   ADICIONAL
   OTRO
+  CAJA_CHICA
 }
 
 enum estado_deductivo {
@@ -3021,12 +3022,23 @@ model deductivo_proveedor {
   registrado_por      VarChar(255)?
   created_at          DateTime                  @default(now())
   motivo_anulacion    String?
+  // Plan 23 (F2): el gasto de caja chica que lo origina (una fila del reparto) y su rendicion. Si se anula la rendicion se suelta la fila.
+  id_caja_gasto_reparto Int?
+  id_caja_rendicion   Int?
+  // Lo que resta en Gerencia, en soles y sin el IGV que ya se quito al gasto (NULL = se calcula del monto, como en los anteriores).
+  monto_base          Decimal?
+  // Foto del gasto para la constancia: { rendicion, fecha, comprobante, descripcion, obra, paquete, importe, porcentaje, descontado, tipo_cambio }.
+  origen_detalle      Json?
   documentoOrigen     OrdenCompra               @relation(fields: [id_documento_origen], references: [id], onDelete: Restrict)
+  repartoCaja         caja_gasto_reparto?       @relation(fields: [id_caja_gasto_reparto], references: [id], onDelete: Restrict)
+  rendicionCaja       caja_rendicion?           @relation(fields: [id_caja_rendicion], references: [id], onDelete: Restrict)
   almacenDetalle      almacen_documento_detalle? @relation(fields: [id_almacen_detalle], references: [id], onDelete: SetNull)
   incidencia          obra_incidencias_rfi?     @relation(fields: [id_obra_incidencia], references: [id], onDelete: SetNull)
   aplicaciones        valorizacion_deductivo[]
   @@index([id_documento_origen])
   @@index([id_almacen_detalle])
+  @@index([id_caja_rendicion])
+  @@index([id_caja_gasto_reparto])
   @@map("deductivo_proveedor")
 }
 
@@ -3386,6 +3398,7 @@ model caja_rendicion {
   fondo          caja_fondo            @relation(fields: [id_fondo], references: [id], onDelete: Restrict)
   gastos         caja_gasto[]
   documentos     caja_rendicion_documento[]
+  deductivos     deductivo_proveedor[]
   @@index([id_fondo])
   @@map("caja_rendicion")
 }
@@ -3465,6 +3478,7 @@ model caja_gasto_reparto {
   porcentaje_deducible Decimal       @default("0")
   id_contrato          Int?
   gasto                caja_gasto    @relation(fields: [id_gasto], references: [id], onDelete: Cascade)
+  deductivos           deductivo_proveedor[]
   paquete              ppto_paquete? @relation("RepartoPaquete", fields: [id_ppto_paquete], references: [id], onDelete: SetNull)
   @@index([id_gasto])
   @@index([id_centro_costo])

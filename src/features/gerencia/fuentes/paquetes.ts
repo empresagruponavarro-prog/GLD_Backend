@@ -92,8 +92,8 @@ export async function cargarDatosOperativos(sql: AlmacenSql, idCentroCosto: numb
 
   // Gastos de caja chica de rendiciones aprobadas (plan 23), en la misma proporción de la base que usa `fuentes/gastos.ts`. Lo cargado a un
   // paquete de una versión anterior cuenta en el de la vigente.
+  const actualDe = new Map<number, number>();
   if (paquetes.length > 0) {
-    const actualDe = new Map<number, number>();
     for (const [actual, familia] of await familiasDePaquetes(sql, paquetes.map((p) => p.id))) for (const id of familia) if (!actualDe.has(id)) actualDe.set(id, actual);
     for (const p of paquetes) actualDe.set(p.id, p.id);
     const gastos = await q.rows<{ id_paquete: number; monto: string }>({ id_paquete: I, monto: T })`
@@ -109,8 +109,10 @@ export async function cargarDatosOperativos(sql: AlmacenSql, idCentroCosto: numb
     for (const g of gastos) ordenes.push({ idPaquete: actualDe.get(g.id_paquete)!, base: false, monto: Number(g.monto), proveedor: null, avance: null, gastoCaja: true });
   }
 
-  // Descuentos a contratistas (deductivos no anulados), sin IGV.
-  const deductivos = await q.rows<{ id_documento: number; monto: string; afecto_igv: boolean; moneda_id: string | null; simbolo: string | null; fecha: string }>({
+  // Descuentos a contratistas (deductivos no anulados), sin IGV. El que nace de un gasto resta del mismo paquete y por la misma base (RN-28).
+  const deductivos = await q.rows<{ id_documento: number; monto: string; afecto_igv: boolean; moneda_id: string | null; simbolo: string | null; fecha: string; base: string | null; paquete_gasto: number | null }>({
+    base: TN,
+    paquete_gasto: IN,
     id_documento: I,
     monto: T,
     afecto_igv: B,
@@ -118,14 +120,20 @@ export async function cargarDatosOperativos(sql: AlmacenSql, idCentroCosto: numb
     simbolo: TN,
     fecha: T,
   })`
-    SELECT o.id AS id_documento, d.monto::text AS monto, o.afecto_igv, o.moneda_id::text AS moneda_id, o.moneda_simbolo::text AS simbolo, d.fecha::text AS fecha
+    SELECT o.id AS id_documento, d.monto::text AS monto, o.afecto_igv, o.moneda_id::text AS moneda_id, o.moneda_simbolo::text AS simbolo, d.fecha::text AS fecha,
+           d.monto_base::text AS base, rp.id_ppto_paquete AS paquete_gasto
       FROM deductivo_proveedor d
       JOIN "documentosOrigen" o ON o.id = d.id_documento_origen
+      LEFT JOIN caja_gasto_reparto rp ON rp.id = d.id_caja_gasto_reparto
      WHERE o.id_centro_costo = ${idCentroCosto}::int AND o.id_ppto_paquete IS NOT NULL AND o.estado::text = 'REGISTRADO' AND d.estado::text <> 'ANULADO'`;
   const descuentos: DescuentoEntrada[] = [];
   for (const d of deductivos) {
-    const idPaquete = porOrden.get(d.id_documento);
+    const idPaquete = d.paquete_gasto === null ? porOrden.get(d.id_documento) : actualDe.get(d.paquete_gasto);
     if (idPaquete === undefined) continue;
+    if (d.base !== null) {
+      descuentos.push({ idPaquete, monto: Number(d.base) });
+      continue;
+    }
     const bruto = Number(d.monto);
     const sinIgv = d.afecto_igv ? bruto / (1 + IGV_PCT / 100) : bruto;
     descuentos.push({ idPaquete, monto: await conversor.aSoles(sinIgv, d.moneda_id, d.simbolo, d.fecha) });

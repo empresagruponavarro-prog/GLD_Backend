@@ -1509,6 +1509,10 @@
               {
                 "name": "OTRO",
                 "value": "OTRO"
+              },
+              {
+                "name": "CAJA_CHICA",
+                "value": "CAJA_CHICA"
               }
             ]
           },
@@ -14356,6 +14360,21 @@
               }
             },
             "relations": {
+              "deductivos": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_caja_gasto_reparto"
+                  ]
+                },
+                "to": {
+                  "model": "deductivo_proveedor",
+                  "namespace": "public"
+                }
+              },
               "gasto": {
                 "cardinality": "N:1",
                 "on": {
@@ -14629,6 +14648,21 @@
               }
             },
             "relations": {
+              "deductivos": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_caja_rendicion"
+                  ]
+                },
+                "to": {
+                  "model": "deductivo_proveedor",
+                  "namespace": "public"
+                }
+              },
               "documentos": {
                 "cardinality": "1:N",
                 "on": {
@@ -16898,6 +16932,20 @@
                   "kind": "scalar"
                 }
               },
+              "id_caja_gasto_reparto": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id_caja_rendicion": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
               "id_documento_origen": {
                 "nullable": false,
                 "type": {
@@ -16914,6 +16962,13 @@
               },
               "monto": {
                 "nullable": false,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar"
+                }
+              },
+              "monto_base": {
+                "nullable": true,
                 "type": {
                   "codecId": "pg/numeric@1",
                   "kind": "scalar"
@@ -16936,6 +16991,13 @@
                 "nullable": true,
                 "type": {
                   "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "origen_detalle": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/json@1",
                   "kind": "scalar"
                 }
               },
@@ -17020,6 +17082,36 @@
                   "model": "obra_incidencias_rfi",
                   "namespace": "public"
                 }
+              },
+              "rendicionCaja": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_caja_rendicion"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "caja_rendicion",
+                  "namespace": "public"
+                }
+              },
+              "repartoCaja": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_caja_gasto_reparto"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "caja_gasto_reparto",
+                  "namespace": "public"
+                }
               }
             },
             "storage": {
@@ -17045,6 +17137,12 @@
                 "id_almacen_detalle": {
                   "column": "id_almacen_detalle"
                 },
+                "id_caja_gasto_reparto": {
+                  "column": "id_caja_gasto_reparto"
+                },
+                "id_caja_rendicion": {
+                  "column": "id_caja_rendicion"
+                },
                 "id_documento_origen": {
                   "column": "id_documento_origen"
                 },
@@ -17054,11 +17152,17 @@
                 "monto": {
                   "column": "monto"
                 },
+                "monto_base": {
+                  "column": "monto_base"
+                },
                 "motivo": {
                   "column": "motivo"
                 },
                 "motivo_anulacion": {
                   "column": "motivo_anulacion"
+                },
+                "origen_detalle": {
+                  "column": "origen_detalle"
                 },
                 "registrado_por": {
                   "column": "registrado_por"
@@ -39505,8 +39609,8 @@
                   "prefix": "deductivo_proveedor_estado_check"
                 },
                 {
-                  "expression": "\"motivo\" IN ('MATERIAL', 'INCIDENCIA', 'PENALIDAD', 'INCUMPLIMIENTO', 'APOYO', 'ADICIONAL', 'OTRO')",
-                  "name": "deductivo_proveedor_motivo_check_949afadb",
+                  "expression": "\"motivo\" IN ('MATERIAL', 'INCIDENCIA', 'PENALIDAD', 'INCUMPLIMIENTO', 'APOYO', 'ADICIONAL', 'OTRO', 'CAJA_CHICA')",
+                  "name": "deductivo_proveedor_motivo_check_b364eed8",
                   "prefix": "deductivo_proveedor_motivo_check"
                 }
               ],
@@ -39567,6 +39671,16 @@
                   "nativeType": "int4",
                   "nullable": true
                 },
+                "id_caja_gasto_reparto": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                },
+                "id_caja_rendicion": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                },
                 "id_documento_origen": {
                   "codecId": "pg/int4@1",
                   "nativeType": "int4",
@@ -39582,6 +39696,11 @@
                   "nativeType": "numeric",
                   "nullable": false
                 },
+                "monto_base": {
+                  "codecId": "pg/numeric@1",
+                  "nativeType": "numeric",
+                  "nullable": true
+                },
                 "motivo": {
                   "codecId": "pg/text@1",
                   "nativeType": "text",
@@ -39596,6 +39715,11 @@
                 "motivo_anulacion": {
                   "codecId": "pg/text@1",
                   "nativeType": "text",
+                  "nullable": true
+                },
+                "origen_detalle": {
+                  "codecId": "pg/json@1",
+                  "nativeType": "json",
                   "nullable": true
                 },
                 "registrado_por": {
@@ -39631,6 +39755,40 @@
                     ],
                     "namespaceId": "public",
                     "tableName": "documentosOrigen"
+                  }
+                },
+                {
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "id_caja_gasto_reparto"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "deductivo_proveedor"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "caja_gasto_reparto"
+                  }
+                },
+                {
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "id_caja_rendicion"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "deductivo_proveedor"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "caja_rendicion"
                   }
                 },
                 {
@@ -39675,6 +39833,22 @@
                   ],
                   "name": "deductivo_proveedor_id_almacen_detalle_idx_5721fa31",
                   "prefix": "deductivo_proveedor_id_almacen_detalle_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "id_caja_gasto_reparto"
+                  ],
+                  "name": "deductivo_proveedor_id_caja_gasto_reparto_idx_504d57f5",
+                  "prefix": "deductivo_proveedor_id_caja_gasto_reparto_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "id_caja_rendicion"
+                  ],
+                  "name": "deductivo_proveedor_id_caja_rendicion_idx_ebd4dcc7",
+                  "prefix": "deductivo_proveedor_id_caja_rendicion_idx",
                   "unique": false
                 },
                 {
@@ -56049,7 +56223,8 @@
                 "INCUMPLIMIENTO",
                 "APOYO",
                 "ADICIONAL",
-                "OTRO"
+                "OTRO",
+                "CAJA_CHICA"
               ]
             },
             "motivo_movimiento": {
@@ -56228,7 +56403,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "e5be77db006ff2ac4c9c1f991d241df5e45073f0a83a3f000c48c8bd75b2739a"
+    "storageHash": "d35b2d6275d56fe2c42ac214277e7baf41a2873158ee2685a076c3f64ec3842a"
   },
   "capabilities": {
     "postgres": {

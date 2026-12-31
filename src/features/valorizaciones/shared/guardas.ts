@@ -1,5 +1,5 @@
 import { ConflictException } from '@nestjs/common';
-import { AlmacenSql, I, sqlTag, type Tx } from '../../almacen/shared/almacen-sql.js';
+import { AlmacenSql, I, T, sqlTag, type Tx } from '../../almacen/shared/almacen-sql.js';
 import { contratoDeDocumento, tieneMovimientoDePago } from './datos.js';
 
 /**
@@ -46,6 +46,23 @@ export async function exigirMontosEditables(sql: AlmacenSql, tx: Tx, idDocumento
     throw new ConflictException('La orden tiene un contrato de valorización con vistos: sus montos ya no se cambian. Anule las valorizaciones o corrija con un deductivo');
   }
   if (hayDescuentosSueltos) throw new ConflictException('Con contrato de valorización los descuentos se registran como deductivos, no sueltos en la orden');
+}
+
+/**
+ * RN-24 (plan 23): descuentos vigentes de la orden que nacieron de un gasto; anularla los dejaría sin contratista. Texto como el de
+ * `impedimentoPorValorizaciones`, o `null`.
+ */
+export async function impedimentoPorDescuentos(sql: AlmacenSql, tx: Tx | undefined, idDocumento: number): Promise<string | null> {
+  const filas = await sqlTag(sql).rows<{ numero: string }>({ numero: T }, tx)`
+    SELECT DISTINCT r.numero::text AS numero FROM deductivo_proveedor d JOIN caja_rendicion r ON r.id = d.id_caja_rendicion
+     WHERE d.id_documento_origen = ${idDocumento}::int AND d.estado::text <> 'ANULADO' ORDER BY 1`;
+  if (filas.length === 0) return null;
+  return `la orden tiene descuentos vigentes de caja chica (${filas.map((f) => f.numero).join(', ')}). Anúlelos primero en Valorizaciones o anule la rendición`;
+}
+
+export async function exigirSinDescuentos(sql: AlmacenSql, tx: Tx, idDocumento: number, accion: string): Promise<void> {
+  const motivo = await impedimentoPorDescuentos(sql, tx, idDocumento);
+  if (motivo) throw new ConflictException({ codigo: 'CONTRATO_CON_DESCUENTOS', message: `No se puede ${accion}: ${motivo}` });
 }
 
 /** Al anular la orden: su contrato (si lo tiene) y su adelanto pasan a ANULADO. Se llama después de `exigirSinValorizaciones`. */

@@ -6,6 +6,8 @@ import { App } from 'supertest/types';
 import { apiConSesion, borrarUsuarioE2E, crearUsuarioE2E } from './helpers/sesion.js';
 import { AppModule } from './../src/app.module.js';
 
+const SIN_DESCUENTO = { porcentaje_deducible: 0, id_contrato: null, descuento: '0.00', id_deductivo: null, estado_descuento: null };
+
 /**
  * Plan 23, F1: paquete, contratista y reparto de un gasto de caja chica entre obras y paquetes. Escribe en la BD de `DATABASE_URL` y limpia
  * sus datos (centros de costos y anexos `E2E-CR-*`).
@@ -131,8 +133,8 @@ describe('Caja chica: paquete y reparto del gasto (e2e)', () => {
     expect(r.status, JSON.stringify(r.body)).toBe(201);
     expect(r.body).toMatchObject({ id_centro_costo: obraB, destino: 'E2E-CR-B', monto: '300.00' });
     expect(r.body.reparto).toEqual([
-      { id_centro_costo: obraB, centro_costo: 'E2E-CR-B', id_ppto_paquete: pqDeB, paquete: 'E2E DE B', contratistas: [], monto: '100.00' },
-      { id_centro_costo: obraA, centro_costo: 'E2E-CR-A', id_ppto_paquete: pqVidrios, paquete: 'E2E VIDRIOS', contratistas: ['E2E-CR-CONTRATISTA'], monto: '200.00' },
+      { id_centro_costo: obraB, centro_costo: 'E2E-CR-B', id_ppto_paquete: pqDeB, paquete: 'E2E DE B', contratistas: [], monto: '100.00', ...SIN_DESCUENTO },
+      { id_centro_costo: obraA, centro_costo: 'E2E-CR-A', id_ppto_paquete: pqVidrios, paquete: 'E2E VIDRIOS', contratistas: ['E2E-CR-CONTRATISTA'], monto: '200.00', ...SIN_DESCUENTO },
     ]);
     const empresas = (await db.query('select count(*)::int as id from empresas')).rows[0].id;
     if (empresas > 1) expect(r.body.avisos).toContain('El reparto incluye obras de otra empresa.');

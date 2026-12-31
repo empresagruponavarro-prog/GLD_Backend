@@ -4,7 +4,7 @@ import { pageParams, toPaginated, type Paginated } from '../../../platform/db/pa
 import { DB, type Database } from '../../../prisma/prisma.module.js';
 import { AlmacenSql, B, I, IN, T, TN, sqlTag, type Tx } from '../../almacen/shared/almacen-sql.js';
 import { insertarFondoCajaChica } from '../../caja-chica/shared/crear-fondo.js';
-import { exigirMontosEditables, exigirSinValorizaciones } from '../../valorizaciones/shared/guardas.js';
+import { exigirMontosEditables, exigirSinDescuentos, exigirSinValorizaciones } from '../../valorizaciones/shared/guardas.js';
 import { impedimentosDePagoYAlmacen, marcarDocumentoAnulado } from '../shared/anular-documento.js';
 import { InventarioLedger } from '../../almacen/shared/inventario-ledger.js';
 import { CotizacionHandler } from '../../requerimientos/cotizaciones/cotizacion.handler.js';
@@ -473,6 +473,7 @@ export class AdministracionHandler {
       const [impedimento] = await impedimentosDePagoYAlmacen(this.sql, tx, id);
       if (impedimento) throw new ConflictException(`El documento ${impedimento}`);
       await exigirSinValorizaciones(this.sql, tx, id, 'anular el documento');
+      await exigirSinDescuentos(this.sql, tx, id, 'anular el documento');
 
       await marcarDocumentoAnulado(this.sql, tx, id, dto.motivo ?? '');
     });
