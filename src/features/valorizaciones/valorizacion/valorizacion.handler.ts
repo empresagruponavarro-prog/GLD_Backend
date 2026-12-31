@@ -147,7 +147,7 @@ export class ValorizacionHandler {
         })),
         deductivos: calc.aplicaciones.map((a) => {
           const d = deds.find((x) => x.id === a.id);
-          return { id: a.id, descripcion: d?.descripcion ?? null, motivo: d?.motivo ?? null, monto: m2(a.monto) };
+          return { id: a.id, descripcion: d?.descripcion ?? null, motivo: d?.motivo ?? null, monto: m2(a.monto), origen: d?.origen ?? null };
         }),
       };
     }
@@ -164,6 +164,7 @@ export class ValorizacionHandler {
     const aplicados = await q.rows<{ id: number; descripcion: string; motivo: string; monto: string }>({ id: I, descripcion: T, motivo: T, monto: T })`
       SELECT d.id, d.descripcion::text AS descripcion, d.motivo::text AS motivo, a.monto::text AS monto
         FROM valorizacion_deductivo a JOIN deductivo_proveedor d ON d.id = a.id_deductivo WHERE a.id_valorizacion = ${id}::int ORDER BY d.id`;
+    const origenes = new Map((aplicados.length > 0 ? await leerDeductivos(this.sql, doc.id) : []).map((d) => [d.id, d.origen]));
     return {
       ...cabecera,
       fecha_corte: cuota.fecha_corte,
@@ -198,7 +199,8 @@ export class ValorizacionHandler {
           saldo: m2(Math.max((l?.monto ?? 0) * factor - acumulado, 0)),
         };
       }),
-      deductivos: aplicados,
+      // De qué gasto u orden viene cada descuento (plan 23, RN-25): lo imprime la valorización.
+      deductivos: aplicados.map((a) => ({ ...a, origen: origenes.get(a.id) ?? null })),
     };
   }
 

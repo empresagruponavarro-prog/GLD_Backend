@@ -209,6 +209,12 @@ describe('Descuento al contratista (e2e)', () => {
     await db.query('insert into valorizacion_deductivo (id_valorizacion, id_deductivo, monto) values ($1, $2, 300)', [v, d.id]);
     expect((await anular(r.id).expect(409)).body).toMatchObject({ codigo: 'DEDUCTIVO_APLICADO', message: expect.stringContaining('en borrador') });
     expect((await detalle(r.id)).estado).toBe('APROBADA');
+    // RN-25: la valorización dice de qué rendición y paquete viene, en borrador y ya aprobada.
+    for (const estado of ['BORRADOR', 'APROBADA']) {
+      await db.query('update valorizacion set estado = $2 where id = $1', [v, estado]);
+      const cuota = (await api().get(`/valorizaciones/cuotas/${v}`).expect(200)).body;
+      expect(cuota.deductivos).toMatchObject([{ id: d.id, motivo: 'CAJA_CHICA', origen: { rendicion: r.numero, paquete: 'E2E VIDRIOS', porcentaje: 100 } }]);
+    }
     await db.query('delete from valorizacion where id = $1', [v]);
     await anular(r.id).expect(bien);
     await borrarGasto(r.gasto);
