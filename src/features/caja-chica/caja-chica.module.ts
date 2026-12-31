@@ -15,7 +15,7 @@ import { RendicionesHandler } from './rendiciones/rendiciones.handler.js';
 
 /**
  * Caja chica (prueba): fondos a cargo de un responsable, gastos boleta por boleta, rendiciones con revisión y pago.
- * Es autónoma: sus tablas (`caja_*`) no tienen llaves hacia el resto, así que quitar este módulo no afecta a nada más.
+ * Sus tablas (`caja_*`) no tienen llaves hacia el resto, salvo el paquete de obra al que se carga cada parte del gasto (plan 23).
  */
 @Module({
   imports: [PrismaModule, AlmacenModule, PlatformAuthModule],

@@ -4,6 +4,7 @@
  * Por paquete:
  *  - **adjudicado base** = órdenes nacidas de la adjudicación de Procura (incluidas las internas) de los presupuestos que no son adicionales;
  *  - **adicionales** = las demás órdenes del paquete (registro directo, FUR manual) y todas las de un presupuesto adicional;
+ *  - los **gastos de caja chica** cargados al paquete (plan 23) suman a los adicionales, pero no lo dan por adjudicado;
  *  - **adicional del cliente** = Meta de los presupuestos Adicionales aprobados que caen en el paquete (los de la misma categoría);
  *  - **margen base** = Meta − adjudicado base;
  *  - **margen considerado** = (Meta + adicional del cliente) − (adjudicado base + adicionales).
@@ -37,6 +38,8 @@ export interface OrdenEntrada {
   proveedor: string | null;
   /** Avance del contratista (0–100) de su última valorización aprobada; `null` si no tiene contrato o valorización. */
   avance: number | null;
+  /** Es un gasto de caja chica, no una orden. */
+  gastoCaja?: boolean;
 }
 
 export interface DescuentoEntrada {
@@ -142,11 +145,13 @@ export function calcularResultadoOperativo(
     let adicionalesC = 0;
     let ponderado = 0;
     let pesoAvance = 0;
+    let conOrden = false;
     const contratistas: string[] = [];
     for (const o of ordenes.filter((x) => idsPaquete.has(x.idPaquete))) {
       const c = aC(o.monto);
       if (o.base && !delAdicional.has(o.idPaquete)) baseC += c;
       else adicionalesC += c;
+      if (!o.gastoCaja && c > 0) conOrden = true;
       if (o.proveedor && !contratistas.includes(o.proveedor)) contratistas.push(o.proveedor);
       if (o.avance !== null && c > 0) {
         ponderado += o.avance * c;
@@ -155,7 +160,7 @@ export function calcularResultadoOperativo(
     }
     const descontadoC = descuentos.filter((d) => idsPaquete.has(d.idPaquete)).reduce((a, d) => a + aC(d.monto), 0);
 
-    const adjudicado = baseC > 0 || adicionalesC > 0;
+    const adjudicado = conOrden;
     const sinBase = baseC === 0;
     const margenBaseC = sinBase ? null : metaC - baseC;
     const margenConsideradoC = adjudicado ? metaC + adicionalClienteC - (baseC + adicionalesC) : null;
@@ -191,7 +196,7 @@ export function calcularResultadoOperativo(
 
   // Totales: solo cuentan como adjudicados los paquetes con costo; el Meta de los demás se informa aparte.
   const suma = (f: (x: FilaOperativa) => number): number => filas.reduce((a, x) => a + aC(f(x)), 0);
-  const conCosto = filas.filter((f) => f.adjudicado_total > 0);
+  const conCosto = filas.filter((f) => f.margen_considerado !== null);
   const metaTotalC = suma((f) => f.meta);
   const metaAdjudicadaC = conCosto.reduce((a, f) => a + aC(f.meta), 0);
   const adicionalClienteC = suma((f) => f.adicional_cliente);

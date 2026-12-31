@@ -17,6 +17,9 @@ import {
   type TipoComprobante,
   type TipoFondo,
 } from '../caja-chica.reglas.js';
+import { exigirPaqueteDelCc } from '../../presupuestos/procura/shared/paquete-de-cc.js';
+import { contratistasDePaquetes } from '../../valorizaciones/shared/contratistas-de-paquete.js';
+import { errorReparto, type FilaReparto } from '../reparto.js';
 import { AccesoCajaService } from '../shared/acceso-caja.service.js';
 import { SincronizarPagosService } from '../shared/sincronizar-pagos.service.js';
 import type { CreateGastoDto } from './gastos.dto.js';
@@ -65,6 +68,18 @@ export interface EvidenciaDto {
   es_pdf: boolean;
 }
 
+/** Una parte del gasto: obra, paquete y cuánto (plan 23). */
+export interface RepartoGastoDto {
+  id_centro_costo: number;
+  centro_costo: string;
+  /** `null` = gasto general de la obra, o un centro de costos sin paquetes. */
+  id_ppto_paquete: number | null;
+  paquete: string | null;
+  /** A quién se le adjudicó el paquete (vacío = sin contratista). */
+  contratistas: string[];
+  monto: string;
+}
+
 export interface GastoDto {
   id: number;
   id_fondo: number;
@@ -93,6 +108,8 @@ export interface GastoDto {
   id_centro_costo: number | null;
   /** Nombre del centro de costos (en gastos anteriores, el destino escrito a mano). */
   destino: string;
+  /** Obras y paquetes entre los que se reparte (vacío solo en gastos anteriores sin centro de costos). */
+  reparto: RepartoGastoDto[];
   /** Incidencia de la obra enlazada (fondo fijo) y su código. */
   id_obra_incidencia: number | null;
   incidencia: string | null;
@@ -190,9 +207,11 @@ export class GastosHandler {
       porGasto.set(a.id_gasto, [...(porGasto.get(a.id_gasto) ?? []), { id: a.id, nombre: a.nombre, bytes: a.bytes, es_pdf: a.nombre.toLowerCase().endsWith('.pdf') }]);
     }
     const tope = await this.topeMovilidad();
+    const repartos = await this.leerRepartos(idFondo, idGasto);
 
     return filas.map((f) => {
       const evidencias = porGasto.get(f.id) ?? [];
+      const partes = repartos.get(f.id) ?? [];
       return {
         id: f.id,
         id_fondo: f.id_fondo,
@@ -219,6 +238,7 @@ export class GastosHandler {
         descripcion: f.descripcion,
         id_centro_costo: f.id_centro_costo,
         destino: f.destino,
+        reparto: partes.map(({ id_empresa: _empresa, ...p }) => p),
         id_obra_incidencia: f.id_obra_incidencia,
         incidencia: f.incidencia,
         nota: f.nota,
@@ -230,12 +250,38 @@ export class GastosHandler {
           archivos: evidencias.length,
           movilidadDelDia: Number(f.movilidad_dia),
           topeMovilidad: tope,
+          otraEmpresa: partes.length > 1 && f.id_empresa !== null && partes.some((p) => p.id_empresa !== null && p.id_empresa !== f.id_empresa),
         }),
         estado_rendicion: f.estado_rendicion,
         situacion: f.repuesto ? ('REPUESTO' as const) : f.id_rendicion === null ? ('SIN_RENDIR' as const) : ('EN_RENDICION' as const),
         editable: editable(f),
       };
     });
+  }
+
+  /** Las partes de cada gasto, con el nombre de la obra, del paquete y de su contratista. */
+  private async leerRepartos(idFondo: number, idGasto: number): Promise<Map<number, (RepartoGastoDto & { id_empresa: number | null })[]>> {
+    const filas = await sqlTag(this.sql).rows<{
+      id_gasto: number; id_centro_costo: number; centro_costo: string; id_empresa: number | null; id_ppto_paquete: number | null; paquete: string | null; monto: string;
+    }>({ id_gasto: I, id_centro_costo: I, centro_costo: T, id_empresa: IN, id_ppto_paquete: IN, paquete: TN, monto: T })`
+      SELECT rp.id_gasto, rp.id_centro_costo, COALESCE(c.centro_costo, 'Centro de costos ' || rp.id_centro_costo::text)::text AS centro_costo, c.id_empresa,
+             rp.id_ppto_paquete, pq.nombre::text AS paquete, rp.monto::text AS monto
+        FROM caja_gasto_reparto rp
+             JOIN caja_gasto g ON g.id = rp.id_gasto
+             LEFT JOIN "CentroCostos" c ON c.id = rp.id_centro_costo
+             LEFT JOIN ppto_paquete pq ON pq.id = rp.id_ppto_paquete
+       WHERE (${idFondo}::int = 0 OR g.id_fondo = ${idFondo}::int) AND (${idGasto}::int = 0 OR g.id = ${idGasto}::int)
+       ORDER BY rp.id_gasto, rp.orden, rp.id`;
+    const paquetes = [...new Set(filas.flatMap((f) => (f.id_ppto_paquete === null ? [] : [f.id_ppto_paquete])))];
+    const contratistas = await contratistasDePaquetes(this.sql, paquetes);
+    const porGasto = new Map<number, (RepartoGastoDto & { id_empresa: number | null })[]>();
+    for (const { id_gasto, ...f } of filas) {
+      const lista = porGasto.get(id_gasto) ?? [];
+      const suyos = f.id_ppto_paquete === null ? [] : (contratistas.get(f.id_ppto_paquete) ?? []);
+      lista.push({ ...f, contratistas: [...new Set(suyos.map((c) => c.nombre))], monto: r2(Number(f.monto)).toFixed(2) });
+      porGasto.set(id_gasto, lista);
+    }
+    return porGasto;
   }
 
   private async topeMovilidad(): Promise<number | null> {
@@ -274,11 +320,12 @@ export class GastosHandler {
                                 nro_operacion, id_proveedor, proveedor_ruc, proveedor_nombre, base, igv, es_movilidad, origen, destino_movilidad, motivo_movilidad, registrado_por,
                                 id_obra_incidencia)
         VALUES (${dto.id_fondo}::int, ${dto.fecha}::date, ${String(dto.monto)}::numeric, NULLIF(${d.comprobante}::text, ''), ${dto.descripcion.trim()}::text,
-                ${dto.id_centro_costo}::int, ${d.destino}::text, NULLIF(${d.nota}::text, ''), NULLIF(${d.idEmpresa}::int, 0), ${dto.tipo_comprobante}::text, ${dto.medio_pago}::text,
+                ${d.idCentroCosto}::int, ${d.destino}::text, NULLIF(${d.nota}::text, ''), NULLIF(${d.idEmpresa}::int, 0), ${dto.tipo_comprobante}::text, ${dto.medio_pago}::text,
                 NULLIF(${d.operacion}::text, ''), NULLIF(${d.idProveedor}::int, 0), NULLIF(${d.ruc}::text, ''), NULLIF(${d.proveedor}::text, ''),
                 NULLIF(${d.base}::text, '')::numeric, NULLIF(${d.igv}::text, '')::numeric, ${d.movilidad}::boolean, NULLIF(${d.origen}::text, ''),
                 NULLIF(${d.hacia}::text, ''), NULLIF(${d.motivo}::text, ''), ${quien}::text, NULLIF(${dto.id_obra_incidencia ?? 0}::int, 0))
         RETURNING id`;
+      await this.guardarReparto(fila.id, d.reparto, tx);
       return fila.id;
     });
     return this.obtener(id);
@@ -295,15 +342,63 @@ export class GastosHandler {
       await sqlTag(this.sql).run(tx)`
         UPDATE caja_gasto
            SET fecha = ${dto.fecha}::date, monto = ${String(dto.monto)}::numeric, comprobante = NULLIF(${d.comprobante}::text, ''), descripcion = ${dto.descripcion.trim()}::text,
-               id_centro_costo = ${dto.id_centro_costo}::int, destino = ${d.destino}::text, nota = NULLIF(${d.nota}::text, ''), id_empresa = NULLIF(${d.idEmpresa}::int, 0),
+               id_centro_costo = ${d.idCentroCosto}::int, destino = ${d.destino}::text, nota = NULLIF(${d.nota}::text, ''), id_empresa = NULLIF(${d.idEmpresa}::int, 0),
                tipo_comprobante = ${dto.tipo_comprobante}::text, medio_pago = ${dto.medio_pago}::text, nro_operacion = NULLIF(${d.operacion}::text, ''),
                id_proveedor = NULLIF(${d.idProveedor}::int, 0), proveedor_ruc = NULLIF(${d.ruc}::text, ''), proveedor_nombre = NULLIF(${d.proveedor}::text, ''),
                base = NULLIF(${d.base}::text, '')::numeric, igv = NULLIF(${d.igv}::text, '')::numeric, es_movilidad = ${d.movilidad}::boolean,
                origen = NULLIF(${d.origen}::text, ''), destino_movilidad = NULLIF(${d.hacia}::text, ''), motivo_movilidad = NULLIF(${d.motivo}::text, ''),
                id_obra_incidencia = NULLIF(${dto.id_obra_incidencia ?? 0}::int, 0)
          WHERE id = ${id}::int`;
+      await this.guardarReparto(id, d.reparto, tx);
     });
     return this.obtener(id);
+  }
+
+  private async guardarReparto(idGasto: number, filas: readonly FilaReparto[], tx: Tx): Promise<void> {
+    const q = sqlTag(this.sql);
+    await q.run(tx)`DELETE FROM caja_gasto_reparto WHERE id_gasto = ${idGasto}::int`;
+    for (const [orden, f] of filas.entries()) {
+      await q.run(tx)`
+        INSERT INTO caja_gasto_reparto (id_gasto, orden, id_centro_costo, id_ppto_paquete, monto)
+        VALUES (${idGasto}::int, ${orden}::int, ${f.id_centro_costo}::int, NULLIF(${f.id_ppto_paquete ?? 0}::int, 0), ${String(f.monto)}::numeric)`;
+    }
+  }
+
+  /**
+   * Las partes del gasto, ya validadas (plan 23). Quien no envía `reparto` carga todo a su centro de costos; si solo corrige otros datos
+   * de un gasto que ya estaba repartido, se conserva como estaba. Un paquete que el gasto ya tenía se respeta aunque su presupuesto se esté
+   * versionando.
+   */
+  private async resolverReparto(dto: CreateGastoDto, idGasto: number, idCcFondo: number | null, tx: Tx): Promise<FilaReparto[]> {
+    const q = sqlTag(this.sql);
+    const previas = (
+      await q.rows<{ id_centro_costo: number; id_ppto_paquete: number | null; monto: string }>({ id_centro_costo: I, id_ppto_paquete: IN, monto: T }, tx)`
+        SELECT id_centro_costo, id_ppto_paquete, monto::text AS monto FROM caja_gasto_reparto WHERE id_gasto = ${idGasto}::int ORDER BY orden, id`
+    ).map((p) => ({ ...p, monto: Number(p.monto) }));
+    if (!dto.reparto) {
+      const sirve = previas[0]?.id_centro_costo === dto.id_centro_costo && r2(previas.reduce((a, p) => a + p.monto, 0)) === r2(dto.monto);
+      return sirve ? previas : [{ id_centro_costo: dto.id_centro_costo, id_ppto_paquete: null, monto: dto.monto }];
+    }
+
+    const filas: FilaReparto[] = dto.reparto.map((f) => ({ id_centro_costo: f.id_centro_costo, id_ppto_paquete: f.id_ppto_paquete, monto: f.monto }));
+    const ccs = [...new Set(filas.map((f) => f.id_centro_costo))].join(',');
+    const existentes = await q.rows<{ id: number; con_paquetes: boolean }>({ id: I, con_paquetes: B }, tx)`
+      SELECT c.id, EXISTS (SELECT 1 FROM ppto_paquete pq JOIN "ppto_Principal" p ON p.id = pq.id_presupuesto
+                            WHERE p.id_centro_costo = c.id AND p.estado_ppto::text IN ('APROBADO', 'ENTREGADO', 'LIQUIDADO')) AS con_paquetes
+        FROM "CentroCostos" c WHERE c.id = ANY(string_to_array(${ccs}::text, ',')::int[])`;
+    const falta = filas.find((f) => !existentes.some((c) => c.id === f.id_centro_costo));
+    if (falta) throw new BadRequestException(`El centro de costos ${falta.id_centro_costo} no existe`);
+    const problema = errorReparto(filas, dto.monto, {
+      conPaquetes: new Set(existentes.filter((c) => c.con_paquetes).map((c) => c.id)),
+      id_centro_costo_fondo: idCcFondo,
+    });
+    if (problema) throw new BadRequestException(problema);
+    for (const f of filas) {
+      if (!f.id_ppto_paquete) continue;
+      const yaEra = previas.some((p) => p.id_centro_costo === f.id_centro_costo && p.id_ppto_paquete === f.id_ppto_paquete);
+      if (!yaEra) await exigirPaqueteDelCc(this.sql, f.id_ppto_paquete, f.id_centro_costo, tx);
+    }
+    return filas;
   }
 
   /**
@@ -322,14 +417,16 @@ export class GastosHandler {
         FROM caja_fondo f WHERE f.id = ${dto.id_fondo}::int FOR UPDATE OF f`;
     if (!f) throw new NotFoundException(`El fondo ${dto.id_fondo} no existe`);
 
+    const reparto = await this.resolverReparto(dto, idGasto, f.tipo === 'FONDO_FIJO' ? f.id_cc : null, tx);
+    const idCentroCosto = reparto[0].id_centro_costo;
     const [cc] = await q.rows<{ nombre: string; id_empresa: number | null }>({ nombre: T, id_empresa: IN }, tx)`
-      SELECT centro_costo::text AS nombre, id_empresa FROM "CentroCostos" WHERE id = ${dto.id_centro_costo}::int`;
-    if (!cc) throw new BadRequestException(`El centro de costos ${dto.id_centro_costo} no existe`);
+      SELECT centro_costo::text AS nombre, id_empresa FROM "CentroCostos" WHERE id = ${idCentroCosto}::int`;
+    if (!cc) throw new BadRequestException(`El centro de costos ${idCentroCosto} no existe`);
 
     if (dto.id_obra_incidencia !== undefined) {
       if (f.tipo !== 'FONDO_FIJO') throw new BadRequestException('Solo un gasto del fondo fijo se enlaza a una incidencia de la obra');
       const [i] = await q.rows<{ id: number }>({ id: I }, tx)`
-        SELECT id FROM obra_incidencias_rfi WHERE id = ${dto.id_obra_incidencia}::int AND id_centro_costo = ${dto.id_centro_costo}::int`;
+        SELECT id FROM obra_incidencias_rfi WHERE id = ${dto.id_obra_incidencia}::int AND id_centro_costo = ${idCentroCosto}::int`;
       if (!i) throw new BadRequestException('La incidencia no es de esa obra');
     }
 
@@ -381,7 +478,7 @@ export class GastosHandler {
 
     const problema = errorGasto(
       {
-        fecha: dto.fecha, monto: dto.monto, descripcion: dto.descripcion, id_centro_costo: dto.id_centro_costo, tipo_comprobante: dto.tipo_comprobante,
+        fecha: dto.fecha, monto: dto.monto, descripcion: dto.descripcion, id_centro_costo: idCentroCosto, tipo_comprobante: dto.tipo_comprobante,
         comprobante, nota: dto.nota, proveedor_ruc: ruc, proveedor_nombre: proveedor, base: dto.base, igv: dto.igv, es_movilidad: movilidad,
         origen, destino_movilidad: hacia, motivo_movilidad: motivo,
       },
@@ -408,6 +505,8 @@ export class GastosHandler {
       dto.tipo_comprobante !== 'FACTURA' ? null : dto.base !== undefined || dto.igv !== undefined ? { base: dto.base ?? 0, igv: dto.igv ?? 0 } : desglosarIgv(dto.monto);
     return {
       comprobante,
+      idCentroCosto,
+      reparto,
       destino: cc.nombre,
       nota: dto.nota?.trim() ?? '',
       idEmpresa: dto.id_empresa ?? cc.id_empresa ?? f.id_empresa ?? 0,

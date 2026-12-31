@@ -2395,6 +2395,7 @@ model ppto_paquete {
   documentos              OrdenCompra[]     @relation("DocumentoPaquete")
   avances                 obra_paquete_semana[] @relation("PaqueteAvance")
   actividadesObra         obra_paquete_actividad[]
+  repartosCaja            caja_gasto_reparto[] @relation("RepartoPaquete")
   @@unique([id_presupuesto, codigo])
   reversiones             ppto_paquete_reversion[] @relation("PaqueteReversiones")
   @@index([id_presupuesto])
@@ -3437,6 +3438,7 @@ model caja_gasto {
   // Plan 19 (RN-31): incidencia de la obra a la que se enlaza un gasto del fondo fijo (obra_incidencias_rfi.id, sin FK).
   id_obra_incidencia Int?
   archivos          caja_gasto_archivo[]
+  repartos          caja_gasto_reparto[]
   repuesto        Boolean         @default(false)
   registrado_por  VarChar(255)?
   created_at      DateTime        @default(now())
@@ -3449,6 +3451,27 @@ model caja_gasto {
 }
 
 // Evidencias del gasto (fotos y PDF). La clave es `caja-chica/gastos/<id_gasto>/<archivo>`.
+// Plan 23: a qué obras y paquetes se carga un gasto. Todo gasto con centro de costos tiene al menos una fila y sus montos suman el del gasto;
+// `caja_gasto.id_centro_costo` y `destino` son el espejo de la primera. Paquete NULL = gasto general de la obra (o un centro sin paquetes).
+model caja_gasto_reparto {
+  id                   Int           @id @default(autoincrement())
+  id_gasto             Int
+  orden                Int           @default(0)
+  // CentroCostos.id, sin FK, como en el resto de la caja chica.
+  id_centro_costo      Int
+  id_ppto_paquete      Int?
+  monto                Decimal
+  // Lo que se descuenta al contratista del paquete (F2): 0 = no es deducible.
+  porcentaje_deducible Decimal       @default("0")
+  id_contrato          Int?
+  gasto                caja_gasto    @relation(fields: [id_gasto], references: [id], onDelete: Cascade)
+  paquete              ppto_paquete? @relation("RepartoPaquete", fields: [id_ppto_paquete], references: [id], onDelete: SetNull)
+  @@index([id_gasto])
+  @@index([id_centro_costo])
+  @@index([id_ppto_paquete])
+  @@map("caja_gasto_reparto")
+}
+
 model caja_gasto_archivo {
   id             Int        @id @default(autoincrement())
   id_gasto       Int

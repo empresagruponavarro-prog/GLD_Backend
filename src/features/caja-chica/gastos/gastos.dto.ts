@@ -1,8 +1,21 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsBoolean, IsIn, IsInt, IsNumber, IsOptional, IsString, Matches, MaxLength, Min, MinLength } from 'class-validator';
+import { Type } from 'class-transformer';
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsIn, IsInt, IsNumber, IsOptional, IsString, Matches, MaxLength, Min, MinLength, ValidateNested } from 'class-validator';
 import { MEDIOS_PAGO, TIPOS_COMPROBANTE, type MedioPago, type TipoComprobante } from '../caja-chica.reglas.js';
 
 const FECHA_REGEX = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Una parte del gasto: a qué obra y paquete se carga y cuánto (plan 23). */
+export class FilaRepartoDto {
+  @ApiProperty({ description: '`CentroCostos.id`' }) @IsInt() @Min(1)
+  id_centro_costo: number;
+
+  @ApiPropertyOptional({ nullable: true, type: Number, description: '`ppto_paquete.id` de la obra; `null` = gasto general de la obra. Si la obra tiene paquetes hay que enviarlo' }) @IsOptional() @IsInt() @Min(1)
+  id_ppto_paquete?: number | null;
+
+  @ApiProperty({ example: 200 }) @IsNumber({ maxDecimalPlaces: 2 }) @Min(0.01)
+  monto: number;
+}
 
 /** Un gasto de caja chica, boleta por boleta (formato de rendición, plan 19). Sin comprobante también se registra y queda marcado. */
 export class CreateGastoDto {
@@ -20,6 +33,10 @@ export class CreateGastoDto {
 
   @ApiProperty({ description: '`CentroCostos.id`: todo gasto se carga a un centro de costos' }) @IsInt() @Min(1)
   id_centro_costo: number;
+
+  @ApiPropertyOptional({ type: FilaRepartoDto, isArray: true, description: 'Obras y paquetes entre los que se reparte; suman el monto y la primera es la obra principal (manda sobre `id_centro_costo`). Sin él, todo va a `id_centro_costo`' })
+  @IsOptional() @IsArray() @ArrayMinSize(1) @ArrayMaxSize(30) @ValidateNested({ each: true }) @Type(() => FilaRepartoDto)
+  reparto?: FilaRepartoDto[];
 
   @ApiPropertyOptional({ description: 'Incidencia de la obra que originó el gasto (solo en el fondo fijo)' }) @IsOptional() @IsInt() @Min(1)
   id_obra_incidencia?: number;

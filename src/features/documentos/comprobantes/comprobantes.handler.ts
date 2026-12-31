@@ -368,13 +368,15 @@ export class ComprobantesHandler {
       id_centro_costo: number | null; centro_costo: string | null; tipo_fondo: string; n: number;
     }>({ id: I, fecha: T, tipo: TN, comprobante: TN, proveedor: TN, monto: T, id_centro_costo: IN, centro_costo: TN, tipo_fondo: T, n: I })`
       SELECT g.id, g.fecha::text AS fecha, g.tipo_comprobante::text AS tipo, g.comprobante::text AS comprobante,
-             COALESCE(g.proveedor_nombre, g.proveedor_ruc)::text AS proveedor, g.monto::text AS monto, g.id_centro_costo, cc.centro_costo::text AS centro_costo,
+             COALESCE(g.proveedor_nombre, g.proveedor_ruc)::text AS proveedor, g.monto::text AS monto, g.id_centro_costo,
+             COALESCE((SELECT string_agg(DISTINCT c2.centro_costo, ' · ') FROM caja_gasto_reparto rp JOIN "CentroCostos" c2 ON c2.id = rp.id_centro_costo WHERE rp.id_gasto = g.id),
+                      cc.centro_costo)::text AS centro_costo,
              f.tipo::text AS tipo_fondo, (SELECT count(*)::int FROM caja_gasto_archivo a WHERE a.id_gasto = g.id) AS n
         FROM caja_gasto g
         JOIN caja_fondo f ON f.id = g.id_fondo
         LEFT JOIN "CentroCostos" cc ON cc.id = g.id_centro_costo
        WHERE g.tipo_comprobante IS NOT NULL AND g.tipo_comprobante::text <> 'SIN_COMPROBANTE'
-         AND g.fecha >= ${desde}::date AND g.fecha <= ${hasta}::date AND (${cc}::int = 0 OR g.id_centro_costo = ${cc}::int)
+         AND g.fecha >= ${desde}::date AND g.fecha <= ${hasta}::date AND (${cc}::int = 0 OR EXISTS (SELECT 1 FROM caja_gasto_reparto rp WHERE rp.id_gasto = g.id AND rp.id_centro_costo = ${cc}::int))
        ORDER BY g.fecha DESC, g.id DESC LIMIT 500`;
     return filas.map((g) => ({
       id_gasto: g.id,

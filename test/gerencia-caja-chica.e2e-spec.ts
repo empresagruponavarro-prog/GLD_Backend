@@ -28,11 +28,19 @@ describe('Gerencia: caja chica por obra (e2e)', () => {
     await db.query(`delete from "CentroCostos" where centro_costo like 'E2E-GER-CC-%'`);
     await db.query(`delete from anexos where "Anexo" = 'E2E-GER-CC Trabajador'`);
   };
-  const gasto = (idRend: number | null, idCc: number | null, monto: number) =>
-    db.query(
-      `insert into caja_gasto (id_fondo, id_rendicion, fecha, monto, descripcion, id_centro_costo, destino) values ($1, $2, '2026-11-10', $3, 'E2E CAJA', $4, 'OBRA')`,
-      [fondo, idRend, monto, idCc],
-    );
+  /** Sin `partes`, todo el gasto va a su centro de costos; `base` solo en facturas. */
+  const gasto = async (idRend: number | null, idCc: number | null, monto: number, partes?: [number, number][], base: number | null = null) => {
+    const id = (
+      await db.query(
+        `insert into caja_gasto (id_fondo, id_rendicion, fecha, monto, descripcion, id_centro_costo, destino, base) values ($1, $2, '2026-11-10', $3, 'E2E CAJA', $4, 'OBRA', $5) returning id`,
+        [fondo, idRend, monto, idCc, base],
+      )
+    ).rows[0].id;
+    for (const [orden, [cc, parte]] of (partes ?? (idCc === null ? [] : [[idCc, monto] as [number, number]])).entries()) {
+      await db.query(`insert into caja_gasto_reparto (id_gasto, orden, id_centro_costo, monto) values ($1, $2, $3, $4)`, [id, orden, cc, parte]);
+    }
+    return id as number;
+  };
   const costoCaja = async (...ids: number[]) => {
     const g = await cargarGastosObras(sql, ids);
     return Object.fromEntries(ids.map((id) => [id, (g.porObra.get(id) ?? []).filter((x) => x.claseDocumento === 'CAJA_CHICA').reduce((a, x) => a + x.monto, 0)]));
@@ -81,6 +89,18 @@ describe('Gerencia: caja chica por obra (e2e)', () => {
     await db.query(`update caja_rendicion set estado = 'ANULADA' where id = $1`, [rendAprobada]);
     expect((await costoCaja(obraA))[obraA]).toBe(0);
     await db.query(`update caja_rendicion set estado = 'APROBADA' where id = $1`, [rendAprobada]);
+  });
+
+  it('un gasto repartido carga a cada obra su parte de la base, y la suma cuadra al céntimo (plan 23)', async () => {
+    const id = await gasto(rendAprobada, obraA, 100, [[obraA, 33.33], [obraB, 66.67]], 84.75);
+    try {
+      const c = await costoCaja(obraA, obraB);
+      expect(c[obraA]).toBeCloseTo(100 + 28.25, 2);
+      expect(c[obraB]).toBeCloseTo(80 + 56.5, 2);
+      expect((await costoCaja(obraB))[obraB]).toBeCloseTo(136.5, 2); // pedida sola, la misma parte
+    } finally {
+      await db.query('delete from caja_gasto where id = $1', [id]);
+    }
   });
 
   it('el documento CCH de la rendición no se cuenta otra vez', async () => {

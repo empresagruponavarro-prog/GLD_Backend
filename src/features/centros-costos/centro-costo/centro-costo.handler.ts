@@ -493,7 +493,9 @@ export class CentroCostoHandler {
   /** Suma de los gastos de caja chica de la obra cuya rendición ya está aprobada o pagada. */
   private async gastosCajaChicaAprobados(idCentroCosto: number): Promise<number> {
     const orm = this.db.orm.public;
-    const gastos = await orm.caja_gasto.where((g) => g.id_centro_costo.eq(idCentroCosto)).all();
+    const partes = await orm.caja_gasto_reparto.where((r) => r.id_centro_costo.eq(idCentroCosto)).all();
+    if (partes.length === 0) return 0;
+    const gastos = await orm.caja_gasto.where((g) => g.id.in([...new Set(partes.map((p) => p.id_gasto))])).all();
     const ids = new Set(gastos.map((g) => g.id_rendicion).filter((x): x is number => x !== null));
     if (ids.size === 0) return 0;
     const [aprobadas, pagadas] = await Promise.all([
@@ -501,7 +503,8 @@ export class CentroCostoHandler {
       orm.caja_rendicion.where((r) => r.estado.eq('PAGADA')).all(),
     ]);
     const validas = new Set([...aprobadas, ...pagadas].map((r) => r.id));
-    return gastos.filter((g) => g.id_rendicion !== null && ids.has(g.id_rendicion) && validas.has(g.id_rendicion)).reduce((a, g) => a + toNumber(g.monto), 0);
+    const aprobados = new Set(gastos.filter((g) => g.id_rendicion !== null && validas.has(g.id_rendicion)).map((g) => g.id));
+    return partes.filter((p) => aprobados.has(p.id_gasto)).reduce((a, p) => a + toNumber(p.monto), 0);
   }
 
   async getResumenFinanciero(id: number): Promise<CentroCostoResumenResponseDto> {

@@ -297,7 +297,11 @@ export class PaquetesHandler {
       const ids = new Set(origenes.map((p) => p.id));
       const suyos = datos.items.filter((i) => i.idPaquete !== null && ids.has(i.idPaquete));
       await asignarItems(this.sql, tx, destino.id, this.movimiento(datos, suyos, { id: destino.id, nombre: destino.nombre, conCotizaciones: false }));
-      for (const p of origenes) await this.borrar(tx, p.id);
+      for (const p of origenes) {
+        // Plan 23: lo que caja chica ya cargó al paquete que desaparece pasa al que queda.
+        await sqlTag(this.sql).run(tx)`UPDATE caja_gasto_reparto SET id_ppto_paquete = ${destino.id}::int WHERE id_ppto_paquete = ${p.id}::int`;
+        await this.borrar(tx, p.id);
+      }
 
       const { nombre, recortado } = nombreUnion(unidos.map((p) => p.nombre));
       const idCategoria = dto.id_categoria ?? destino.idCategoria;
@@ -316,6 +320,7 @@ export class PaquetesHandler {
       if (p.cotizaciones.length > 0) throw conCotizaciones(p.nombre);
       if (datos.items.some((i) => i.idPaquete === p.id && i.cubierto)) throw itemCubierto(p.nombre);
       await this.exigirSinAvance(tx, p);
+      await this.exigirSinGastos(tx, p);
       await this.borrar(tx, p.id); // sus ítems quedan «Sin paquete» (FK ON DELETE SET NULL)
     });
     return r.resumen;
@@ -425,6 +430,17 @@ export class PaquetesHandler {
       throw new ConflictException({
         codigo: 'PAQUETE_CON_AVANCE',
         message: `El paquete «${paquete.nombre}» tiene avance de obra registrado: bórrelo en el control de avance de la obra antes de eliminar o unir el paquete`,
+      });
+    }
+  }
+
+  /** Plan 23: un paquete con gastos de caja chica no se elimina; al unirlo, sus gastos pasan al otro. */
+  private async exigirSinGastos(tx: Tx, paquete: { id: number; nombre: string }): Promise<void> {
+    const [fila] = await sqlTag(this.sql).rows<{ id: number }>({ id: I }, tx)`SELECT id FROM caja_gasto_reparto WHERE id_ppto_paquete = ${paquete.id}::int LIMIT 1`;
+    if (fila) {
+      throw new ConflictException({
+        codigo: 'PAQUETE_CON_GASTOS',
+        message: `El paquete «${paquete.nombre}» tiene gastos de caja chica: únalo a otro paquete en lugar de eliminarlo`,
       });
     }
   }

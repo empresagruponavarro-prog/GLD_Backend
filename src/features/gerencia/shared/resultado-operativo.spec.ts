@@ -32,6 +32,14 @@ describe('semaforoDe', () => {
 });
 
 describe('calcularResultadoOperativo', () => {
+  it('un gasto de caja chica suma a los adicionales, pero no da por adjudicado un paquete sin órdenes (plan 23)', () => {
+    const caja = (idPaquete: number, monto: number) => ord(idPaquete, monto, { base: false, gastoCaja: true });
+    const r = calcularResultadoOperativo([pq(1, 'ELECTRICAS', 10000), pq(2, 'PINTURA', 5000)], [ord(1, 9000), caja(1, 100), caja(2, 50)], [], U);
+    expect(fila(r, 1)).toMatchObject({ adjudicado_base: 9000, adicionales: 100, margen_considerado: 900 });
+    expect(fila(r, 2)).toMatchObject({ adicionales: 50, margen_considerado: null, semaforo: 'SIN_ADJUDICAR' });
+    expect(r.totales).toMatchObject({ meta_sin_adjudicar: 5000, margen_considerado: 900 });
+  });
+
   it('margen base y considerado de un paquete adjudicado con ahorro', () => {
     const r = calcularResultadoOperativo([pq(1, 'ELECTRICAS', 10000)], [ord(1, 9000, { proveedor: 'ELECTRO SAC' })], [], U);
     expect(fila(r, 1)).toMatchObject({

@@ -33,7 +33,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'43346d2fc6dcfa63894ed34b1d408615e71a7126ec5575f2d34d5252bff7f339'>;
+  StorageHashBase<'e5be77db006ff2ac4c9c1f991d241df5e45073f0a83a3f000c48c8bd75b2739a'>;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
@@ -576,6 +576,16 @@ export type FieldOutputTypes = {
       readonly bytes: CodecTypes['pg/int4@1']['output'];
       readonly registrado_por: Varchar<255> | null;
       readonly created_at: CodecTypes['pg/timestamptz-temporal@1']['output'];
+    };
+    readonly caja_gasto_reparto: {
+      readonly id: CodecTypes['pg/int4@1']['output'];
+      readonly id_gasto: CodecTypes['pg/int4@1']['output'];
+      readonly orden: CodecTypes['pg/int4@1']['output'];
+      readonly id_centro_costo: CodecTypes['pg/int4@1']['output'];
+      readonly id_ppto_paquete: CodecTypes['pg/int4@1']['output'] | null;
+      readonly monto: CodecTypes['pg/numeric@1']['output'];
+      readonly porcentaje_deducible: CodecTypes['pg/numeric@1']['output'];
+      readonly id_contrato: CodecTypes['pg/int4@1']['output'] | null;
     };
     readonly caja_parametro: { readonly clave: Varchar<60>; readonly valor: Varchar<120> };
     readonly caja_rendicion: {
@@ -2789,6 +2799,16 @@ export type FieldInputTypes = {
       readonly bytes: CodecTypes['pg/int4@1']['input'];
       readonly registrado_por: CodecTypes['sql/varchar@1']['input'] | null;
       readonly created_at: CodecTypes['pg/timestamptz-temporal@1']['input'];
+    };
+    readonly caja_gasto_reparto: {
+      readonly id: CodecTypes['pg/int4@1']['input'];
+      readonly id_gasto: CodecTypes['pg/int4@1']['input'];
+      readonly orden: CodecTypes['pg/int4@1']['input'];
+      readonly id_centro_costo: CodecTypes['pg/int4@1']['input'];
+      readonly id_ppto_paquete: CodecTypes['pg/int4@1']['input'] | null;
+      readonly monto: CodecTypes['pg/numeric@1']['input'];
+      readonly porcentaje_deducible: CodecTypes['pg/numeric@1']['input'];
+      readonly id_contrato: CodecTypes['pg/int4@1']['input'] | null;
     };
     readonly caja_parametro: {
       readonly clave: CodecTypes['sql/varchar@1']['input'];
@@ -5009,6 +5029,16 @@ export type StorageColumnTypes = {
       readonly nombre: Varchar<200>;
       readonly registrado_por: Varchar<255> | null;
     };
+    readonly caja_gasto_reparto: {
+      readonly id: CodecTypes['pg/int4@1']['output'];
+      readonly id_centro_costo: CodecTypes['pg/int4@1']['output'];
+      readonly id_contrato: CodecTypes['pg/int4@1']['output'] | null;
+      readonly id_gasto: CodecTypes['pg/int4@1']['output'];
+      readonly id_ppto_paquete: CodecTypes['pg/int4@1']['output'] | null;
+      readonly monto: CodecTypes['pg/numeric@1']['output'];
+      readonly orden: CodecTypes['pg/int4@1']['output'];
+      readonly porcentaje_deducible: CodecTypes['pg/numeric@1']['output'];
+    };
     readonly caja_parametro: { readonly clave: Varchar<60>; readonly valor: Varchar<120> };
     readonly caja_rendicion: {
       readonly aprobado_en: CodecTypes['pg/timestamptz-temporal@1']['output'] | null;
@@ -7221,6 +7251,16 @@ export type StorageColumnInputTypes = {
       readonly id_gasto: CodecTypes['pg/int4@1']['input'];
       readonly nombre: CodecTypes['sql/varchar@1']['input'];
       readonly registrado_por: CodecTypes['sql/varchar@1']['input'] | null;
+    };
+    readonly caja_gasto_reparto: {
+      readonly id: CodecTypes['pg/int4@1']['input'];
+      readonly id_centro_costo: CodecTypes['pg/int4@1']['input'];
+      readonly id_contrato: CodecTypes['pg/int4@1']['input'] | null;
+      readonly id_gasto: CodecTypes['pg/int4@1']['input'];
+      readonly id_ppto_paquete: CodecTypes['pg/int4@1']['input'] | null;
+      readonly monto: CodecTypes['pg/numeric@1']['input'];
+      readonly orden: CodecTypes['pg/int4@1']['input'];
+      readonly porcentaje_deducible: CodecTypes['pg/numeric@1']['input'];
     };
     readonly caja_parametro: {
       readonly clave: CodecTypes['sql/varchar@1']['input'];
@@ -11940,6 +11980,110 @@ type ContractBase = Omit<
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'caja_gasto';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly caja_gasto_reparto: {
+              columns: {
+                readonly id: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                };
+                readonly id_gasto: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                };
+                readonly orden: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
+                  };
+                };
+                readonly id_centro_costo: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                };
+                readonly id_ppto_paquete: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                };
+                readonly monto: {
+                  readonly nativeType: 'numeric';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly nullable: false;
+                };
+                readonly porcentaje_deducible: {
+                  readonly nativeType: 'numeric';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/numeric@1', '0'>;
+                  };
+                };
+                readonly id_contrato: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'caja_gasto_reparto_id_gasto_idx_49186d3a';
+                  readonly prefix: 'caja_gasto_reparto_id_gasto_idx';
+                  readonly columns: readonly ['id_gasto'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'caja_gasto_reparto_id_centro_costo_idx_8c84570b';
+                  readonly prefix: 'caja_gasto_reparto_id_centro_costo_idx';
+                  readonly columns: readonly ['id_centro_costo'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'caja_gasto_reparto_id_ppto_paquete_idx_0712a876';
+                  readonly prefix: 'caja_gasto_reparto_id_ppto_paquete_idx';
+                  readonly columns: readonly ['id_ppto_paquete'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'caja_gasto_reparto';
+                    readonly columns: readonly ['id_gasto'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'caja_gasto';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'caja_gasto_reparto';
+                    readonly columns: readonly ['id_ppto_paquete'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ppto_paquete';
                     readonly columns: readonly ['id'];
                   };
                 },
@@ -27781,6 +27925,10 @@ type ContractBase = Omit<
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'caja_gasto';
     };
+    readonly caja_gasto_reparto: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'caja_gasto_reparto';
+    };
     readonly caja_gasto_archivo: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'caja_gasto_archivo';
@@ -30971,6 +31119,17 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['id'];
                 };
               };
+              readonly repartos: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'caja_gasto_reparto';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['id_gasto'];
+                };
+              };
             };
             readonly storage: {
               readonly table: 'caja_gasto';
@@ -31078,6 +31237,80 @@ type ContractBase = Omit<
                 readonly bytes: { readonly column: 'bytes' };
                 readonly registrado_por: { readonly column: 'registrado_por' };
                 readonly created_at: { readonly column: 'created_at' };
+              };
+            };
+          };
+          readonly caja_gasto_reparto: {
+            readonly fields: {
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly id_gasto: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly orden: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly id_centro_costo: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly id_ppto_paquete: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly monto: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/numeric@1' };
+              };
+              readonly porcentaje_deducible: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/numeric@1' };
+              };
+              readonly id_contrato: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+            };
+            readonly relations: {
+              readonly gasto: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'caja_gasto';
+                };
+                readonly cardinality: 'N:1';
+                readonly on: {
+                  readonly localFields: readonly ['id_gasto'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly paquete: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ppto_paquete';
+                };
+                readonly cardinality: 'N:1';
+                readonly on: {
+                  readonly localFields: readonly ['id_ppto_paquete'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'caja_gasto_reparto';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly id: { readonly column: 'id' };
+                readonly id_gasto: { readonly column: 'id_gasto' };
+                readonly orden: { readonly column: 'orden' };
+                readonly id_centro_costo: { readonly column: 'id_centro_costo' };
+                readonly id_ppto_paquete: { readonly column: 'id_ppto_paquete' };
+                readonly monto: { readonly column: 'monto' };
+                readonly porcentaje_deducible: { readonly column: 'porcentaje_deducible' };
+                readonly id_contrato: { readonly column: 'id_contrato' };
               };
             };
           };
@@ -43639,6 +43872,17 @@ type ContractBase = Omit<
                 readonly on: {
                   readonly localFields: readonly ['id_presupuesto'];
                   readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly repartosCaja: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'caja_gasto_reparto';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['id_ppto_paquete'];
                 };
               };
               readonly requerimientos: {

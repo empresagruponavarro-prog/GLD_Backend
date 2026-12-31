@@ -143,6 +143,8 @@ export interface ContextoAvisos {
   movilidadDelDia: number;
   /** Tope diario de movilidad; `null` = Contabilidad aún no lo definió. */
   topeMovilidad: number | null;
+  /** El gasto se reparte y alguna de sus obras es de otra empresa (plan 23, RN-09). */
+  otraEmpresa?: boolean;
 }
 
 /** Cosas que conviene revisar del gasto; no bloquean (RN-37, RN-43). */
@@ -154,6 +156,7 @@ export function avisosGasto(g: { fecha: string; es_movilidad: boolean }, c: Cont
   if (g.es_movilidad && c.topeMovilidad !== null && r2(c.movilidadDelDia) > c.topeMovilidad) {
     avisos.push(`La movilidad del día (${soles(c.movilidadDelDia)}) pasa el tope de ${soles(c.topeMovilidad)}.`);
   }
+  if (c.otraEmpresa) avisos.push('El reparto incluye obras de otra empresa.');
   return avisos;
 }
 

@@ -401,7 +401,9 @@ export class RendicionesHandler {
          SET id_empresa = COALESCE((SELECT c.id_empresa FROM "CentroCostos" c WHERE c.id = g.id_centro_costo), (SELECT f.id_empresa FROM caja_fondo f WHERE f.id = g.id_fondo))
        WHERE g.id_rendicion = ${id}::int AND g.id_empresa IS NULL`;
     const gastos = await q.rows<{ id_empresa: number | null; id_centro_costo: number | null; monto: string }>({ id_empresa: IN, id_centro_costo: IN, monto: T }, tx)`
-      SELECT id_empresa, id_centro_costo, monto::text AS monto FROM caja_gasto WHERE id_rendicion = ${id}::int`;
+      SELECT g.id_empresa, g.monto::text AS monto,
+             CASE WHEN (SELECT COUNT(DISTINCT rp.id_centro_costo) FROM caja_gasto_reparto rp WHERE rp.id_gasto = g.id) > 1 THEN NULL ELSE g.id_centro_costo END AS id_centro_costo
+        FROM caja_gasto g WHERE g.id_rendicion = ${id}::int`;
     const grupos = agruparPorEmpresa(gastos.map((g) => ({ ...g, monto: Number(g.monto) })));
     if (grupos.length === 0 || grupos.some((g) => !(g.monto > 0))) throw new ConflictException('La rendición no tiene importe: no se puede aprobar');
 

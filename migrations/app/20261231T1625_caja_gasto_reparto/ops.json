@@ -1,0 +1,265 @@
+[
+  {
+    "id": "table.caja_gasto_reparto",
+    "label": "Create table \"caja_gasto_reparto\"",
+    "summary": "Creates table \"caja_gasto_reparto\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "caja_gasto_reparto"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"caja_gasto_reparto\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"caja_gasto_reparto\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"caja_gasto_reparto\"",
+        "sql": "CREATE TABLE \"public\".\"caja_gasto_reparto\" (\n  \"id\" SERIAL NOT NULL,\n  \"id_centro_costo\" int4 NOT NULL,\n  \"id_contrato\" int4,\n  \"id_gasto\" int4 NOT NULL,\n  \"id_ppto_paquete\" int4,\n  \"monto\" numeric NOT NULL,\n  \"orden\" int4 DEFAULT 0 NOT NULL,\n  \"porcentaje_deducible\" numeric DEFAULT '0'::numeric NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"caja_gasto_reparto\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"caja_gasto_reparto\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.caja_gasto_reparto.caja_gasto_reparto_id_centro_costo_idx_8c84570b",
+    "label": "Create index \"caja_gasto_reparto_id_centro_costo_idx_8c84570b\" on \"caja_gasto_reparto\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "caja_gasto_reparto_id_centro_costo_idx_8c84570b",
+        "table": "caja_gasto_reparto"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"caja_gasto_reparto_id_centro_costo_idx_8c84570b\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"caja_gasto_reparto_id_centro_costo_idx_8c84570b\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"caja_gasto_reparto_id_centro_costo_idx_8c84570b\"",
+        "sql": "CREATE INDEX \"caja_gasto_reparto_id_centro_costo_idx_8c84570b\" ON \"public\".\"caja_gasto_reparto\" (\"id_centro_costo\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"caja_gasto_reparto_id_centro_costo_idx_8c84570b\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"caja_gasto_reparto_id_centro_costo_idx_8c84570b\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.caja_gasto_reparto.caja_gasto_reparto_id_gasto_idx_49186d3a",
+    "label": "Create index \"caja_gasto_reparto_id_gasto_idx_49186d3a\" on \"caja_gasto_reparto\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "caja_gasto_reparto_id_gasto_idx_49186d3a",
+        "table": "caja_gasto_reparto"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"caja_gasto_reparto_id_gasto_idx_49186d3a\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"caja_gasto_reparto_id_gasto_idx_49186d3a\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"caja_gasto_reparto_id_gasto_idx_49186d3a\"",
+        "sql": "CREATE INDEX \"caja_gasto_reparto_id_gasto_idx_49186d3a\" ON \"public\".\"caja_gasto_reparto\" (\"id_gasto\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"caja_gasto_reparto_id_gasto_idx_49186d3a\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"caja_gasto_reparto_id_gasto_idx_49186d3a\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.caja_gasto_reparto.caja_gasto_reparto_id_ppto_paquete_idx_0712a876",
+    "label": "Create index \"caja_gasto_reparto_id_ppto_paquete_idx_0712a876\" on \"caja_gasto_reparto\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "caja_gasto_reparto_id_ppto_paquete_idx_0712a876",
+        "table": "caja_gasto_reparto"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"caja_gasto_reparto_id_ppto_paquete_idx_0712a876\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"caja_gasto_reparto_id_ppto_paquete_idx_0712a876\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"caja_gasto_reparto_id_ppto_paquete_idx_0712a876\"",
+        "sql": "CREATE INDEX \"caja_gasto_reparto_id_ppto_paquete_idx_0712a876\" ON \"public\".\"caja_gasto_reparto\" (\"id_ppto_paquete\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"caja_gasto_reparto_id_ppto_paquete_idx_0712a876\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"caja_gasto_reparto_id_ppto_paquete_idx_0712a876\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.caja_gasto_reparto.caja_gasto_reparto_id_gasto_fkey",
+    "label": "Add foreign key \"caja_gasto_reparto_id_gasto_fkey\" on \"caja_gasto_reparto\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "caja_gasto_reparto_id_gasto_fkey",
+        "table": "caja_gasto_reparto"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"caja_gasto_reparto_id_gasto_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "caja_gasto_reparto_id_gasto_fkey",
+          "public",
+          "\"public\".\"caja_gasto_reparto\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"caja_gasto_reparto_id_gasto_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"caja_gasto_reparto\"\nADD CONSTRAINT \"caja_gasto_reparto_id_gasto_fkey\"\nFOREIGN KEY (\"id_gasto\")\nREFERENCES \"public\".\"caja_gasto\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"caja_gasto_reparto_id_gasto_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "caja_gasto_reparto_id_gasto_fkey",
+          "public",
+          "\"public\".\"caja_gasto_reparto\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.caja_gasto_reparto.caja_gasto_reparto_id_ppto_paquete_fkey",
+    "label": "Add foreign key \"caja_gasto_reparto_id_ppto_paquete_fkey\" on \"caja_gasto_reparto\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "caja_gasto_reparto_id_ppto_paquete_fkey",
+        "table": "caja_gasto_reparto"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"caja_gasto_reparto_id_ppto_paquete_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "caja_gasto_reparto_id_ppto_paquete_fkey",
+          "public",
+          "\"public\".\"caja_gasto_reparto\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"caja_gasto_reparto_id_ppto_paquete_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"caja_gasto_reparto\"\nADD CONSTRAINT \"caja_gasto_reparto_id_ppto_paquete_fkey\"\nFOREIGN KEY (\"id_ppto_paquete\")\nREFERENCES \"public\".\"ppto_paquete\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"caja_gasto_reparto_id_ppto_paquete_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "caja_gasto_reparto_id_ppto_paquete_fkey",
+          "public",
+          "\"public\".\"caja_gasto_reparto\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "data.caja_gasto_reparto.existentes",
+    "label": "Una fila de reparto por cada gasto que ya tiene centro de costos",
+    "summary": "Copia obra y monto de caja_gasto a caja_gasto_reparto",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "caja_gasto_reparto"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "Insertar la fila de cada gasto",
+        "sql": "INSERT INTO \"public\".\"caja_gasto_reparto\" (\"id_gasto\", \"orden\", \"id_centro_costo\", \"monto\")\n            SELECT g.\"id\", 0, g.\"id_centro_costo\", g.\"monto\" FROM \"public\".\"caja_gasto\" g\n             WHERE g.\"id_centro_costo\" IS NOT NULL\n               AND NOT EXISTS (SELECT 1 FROM \"public\".\"caja_gasto_reparto\" r WHERE r.\"id_gasto\" = g.\"id\")\n             ORDER BY g.\"id\"",
+        "params": []
+      }
+    ],
+    "postcheck": []
+  }
+]

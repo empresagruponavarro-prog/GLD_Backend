@@ -73,6 +73,7 @@ describe('centro-costo', () => {
           },
           CajaEgresosRetail: { where: vi.fn(() => ({ aggregate: cajaAggregate })) },
           // Caja chica nueva: sin gastos aprobados en esta obra.
+          caja_gasto_reparto: { where: vi.fn(() => ({ all: vi.fn().mockResolvedValue([]) })) },
           caja_gasto: { where: vi.fn(() => ({ all: vi.fn().mockResolvedValue([]) })) },
           caja_rendicion: { where: vi.fn(() => ({ all: vi.fn().mockResolvedValue([]) })) },
           Egresos_DocCompra: { aggregate: egresosAggregate, where: vi.fn(() => ({ aggregate: egresosAggregate })) },

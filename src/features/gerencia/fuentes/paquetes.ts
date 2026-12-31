@@ -1,6 +1,8 @@
 import { AlmacenSql, B, I, IN, T, TN, sqlTag } from '../../almacen/shared/almacen-sql.js';
 import { ConversorSoles } from '../../tesoreria/shared/conversor-soles.js';
 import { IGV_PCT } from '../../tesoreria/shared/tributos.js';
+import { csv } from '../../almacen/shared/oc-saldos.js';
+import { familiasDePaquetes } from '../../operaciones-obra/shared/avances-paquete.js';
 import { esAdicional } from '../../presupuestos/aprobacion/estados.js';
 import type { DescuentoEntrada, ModalidadPaquete, OrdenEntrada, PaqueteEntrada } from '../shared/resultado-operativo.js';
 
@@ -86,6 +88,25 @@ export async function cargarDatosOperativos(sql: AlmacenSql, idCentroCosto: numb
       proveedor: o.proveedor,
       avance: o.avance === null ? null : Number(o.avance),
     });
+  }
+
+  // Gastos de caja chica de rendiciones aprobadas (plan 23), en la misma proporción de la base que usa `fuentes/gastos.ts`. Lo cargado a un
+  // paquete de una versión anterior cuenta en el de la vigente.
+  if (paquetes.length > 0) {
+    const actualDe = new Map<number, number>();
+    for (const [actual, familia] of await familiasDePaquetes(sql, paquetes.map((p) => p.id))) for (const id of familia) if (!actualDe.has(id)) actualDe.set(id, actual);
+    for (const p of paquetes) actualDe.set(p.id, p.id);
+    const gastos = await q.rows<{ id_paquete: number; monto: string }>({ id_paquete: I, monto: T })`
+      SELECT g.id_ppto_paquete AS id_paquete, SUM(round(g.total * g.hasta / g.pagado, 2) - round(g.total * (g.hasta - g.parte) / g.pagado, 2))::text AS monto
+        FROM (SELECT rp.id_ppto_paquete, rp.monto AS parte, SUM(rp.monto) OVER (PARTITION BY rp.id_gasto ORDER BY rp.orden, rp.id) AS hasta,
+                     x.monto AS pagado, COALESCE(x.base, x.monto) AS total
+                FROM caja_gasto_reparto rp
+                JOIN caja_gasto x ON x.id = rp.id_gasto
+                JOIN caja_rendicion r ON r.id = x.id_rendicion AND r.estado::text IN ('APROBADA', 'PAGADA')
+               WHERE EXISTS (SELECT 1 FROM caja_gasto_reparto mia WHERE mia.id_gasto = rp.id_gasto AND mia.id_centro_costo = ${idCentroCosto}::int)) g
+       WHERE g.id_ppto_paquete = ANY(string_to_array(${csv([...actualDe.keys()])}::text, ',')::int[])
+       GROUP BY g.id_ppto_paquete`;
+    for (const g of gastos) ordenes.push({ idPaquete: actualDe.get(g.id_paquete)!, base: false, monto: Number(g.monto), proveedor: null, avance: null, gastoCaja: true });
   }
 
   // Descuentos a contratistas (deductivos no anulados), sin IGV.
