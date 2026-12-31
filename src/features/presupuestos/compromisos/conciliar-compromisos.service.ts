@@ -714,10 +714,16 @@ export class ConciliarCompromisosService {
     g: { lineas: Array<{ idProducto: number; codigo: string; tipoProducto: string; cantidad: string; precio: string; idRequerimientoDetalle: number | null; monto: number }>; idCategoria: number; monto: number },
     idCopia: number,
   ): Promise<DocumentoCompromiso[]> {
+    const [ccEmp] =
+      ctx.ppto.id_centro_costo !== null
+        ? await sqlTag(this.sql).rows<{ id_empresa: number | null }>({ id_empresa: IN }, ctx.tx)`
+            SELECT id_empresa FROM "CentroCostos" WHERE id = ${ctx.ppto.id_centro_costo}::int`
+        : [];
     const doc = await insertarDocumentoOrigen(this.sql, this.ledger, ctx.tx, {
       clase,
       tipoOc: clase === 'ORDEN_SERVICIO' ? 'SERVICIO' : 'PRODUCTO',
       idCentroCosto: ctx.ppto.id_centro_costo,
+      idEmpresa: ccEmp?.id_empresa ?? null,
       idFase: fur.id_fase,
       idArea: null,
       idAnexo: cab.idProveedor,
