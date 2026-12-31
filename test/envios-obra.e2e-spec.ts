@@ -1,4 +1,5 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { hoyLima } from '../src/features/operaciones-obra/shared/obra-shared.js';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
 import 'dotenv/config';
@@ -287,7 +288,10 @@ describe('Envíos a la obra (e2e)', () => {
   });
 
   it('el check list: lo que retorna sale como préstamo hasta el fin vigente y su destino se registra (volvió, otra obra, no retornó)', async () => {
-    await db.query(`update "CentroCostos" set fecha_inicio = '2026-01-05', fecha_fin_prog = '2027-03-31' where id = $1`, [cc]);
+    // Todo se cuenta desde hoy: el préstamo es un despacho y su semana la mira la prueba del avance automático (RN-32).
+    const hoy = hoyLima();
+    const enDias = (n: number) => new Date(Date.parse(`${hoy}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+    await db.query(`update "CentroCostos" set fecha_inicio = '2026-01-05', fecha_fin_prog = $2::date where id = $1`, [cc, enDias(101)]);
     const e = await preparador().post(envios()).send({ numero: 1, fecha_programada: '2026-12-31', nombre: 'check list' }).expect(201);
     await preparador().put(envios(`/${e.body.id}`)).send({ lineas: [{ id_producto: pD, cantidad: 3, retorna: true }] }).expect(200);
     const ap = await admin().post(envios(`/${e.body.id}/aprobar`)).send({}).expect(201);
@@ -296,15 +300,15 @@ describe('Envíos a la obra (e2e)', () => {
     expect(p.prestamo).toHaveLength(1);
     expect(p.salida).toHaveLength(0);
     // sin responsable ni residente en la obra: se pide
-    await admin().post(envios(`/${e.body.id}/prestamo`)).send({ id_almacen: almacen, fecha_prestamo: '2026-12-20' }).expect(400);
-    await admin().post(envios(`/${e.body.id}/prestamo`)).send({ id_almacen: almacen, fecha_prestamo: '2026-12-20', id_responsable: trabajador }).expect(201);
+    await admin().post(envios(`/${e.body.id}/prestamo`)).send({ id_almacen: almacen, fecha_prestamo: hoy }).expect(400);
+    await admin().post(envios(`/${e.body.id}/prestamo`)).send({ id_almacen: almacen, fecha_prestamo: hoy, id_responsable: trabajador }).expect(201);
     const pre = (await db.query(`select id, dias_autorizados, fecha_prevista_retorno::text as fin, id_obra_envio from almacen_prestamo where id_obra_envio = $1`, [e.body.id])).rows[0];
     expect(pre.dias_autorizados).toBe(101);
-    expect(pre.fin).toBe('2027-03-31');
+    expect(pre.fin).toBe(enDias(101));
     // Una reprogramación mueve el fin vigente y con él la fecha de retorno de lo prestado (RN-75).
     await admin().post(`/operaciones/obra/${cc}/reprogramaciones`).send({ desde: '2026-06-01', dias: 10, motivo: 'FUERZA_MAYOR', detalle: 'lluvias' }).expect(201);
     const movido = (await db.query(`select dias_autorizados, fecha_prevista_retorno::text as fin from almacen_prestamo where id_obra_envio = $1`, [e.body.id])).rows[0];
-    expect(movido).toMatchObject({ dias_autorizados: 111, fin: '2027-04-10' });
+    expect(movido).toMatchObject({ dias_autorizados: 111, fin: enDias(111) });
     pre.dias_autorizados = movido.dias_autorizados;
     pre.fin = movido.fin;
     const d = (await admin().get(envios(`/${e.body.id}`)).expect(200)).body;
@@ -320,10 +324,10 @@ describe('Envíos a la obra (e2e)', () => {
     await destino([{ id_prestamo_detalle: linea, cantidad: 9, destino: 'VOLVIO' }]).expect(400);
     await destino([{ id_prestamo_detalle: linea, cantidad: 1, destino: 'NO_RETORNO' }]).expect(400); // sin motivo
     await destino([{ id_prestamo_detalle: linea, cantidad: 1, destino: 'OTRA_OBRA' }]).expect(400); // sin obra destino
-    await destino([{ id_prestamo_detalle: linea, cantidad: 1, destino: 'VOLVIO', fecha: '2026-12-21' }]).expect(200);
-    const noRet = await destino([{ id_prestamo_detalle: linea, cantidad: 1, destino: 'NO_RETORNO', motivo: 'Se perdió en la tienda', fecha: '2026-12-21' }]);
+    await destino([{ id_prestamo_detalle: linea, cantidad: 1, destino: 'VOLVIO', fecha: hoy }]).expect(200);
+    const noRet = await destino([{ id_prestamo_detalle: linea, cantidad: 1, destino: 'NO_RETORNO', motivo: 'Se perdió en la tienda', fecha: hoy }]);
     if (noRet.status !== 200) throw new Error(JSON.stringify(noRet.body));
-    const fin = await destino([{ id_prestamo_detalle: linea, cantidad: 1, destino: 'OTRA_OBRA', id_centro_costo_destino: ccSinPpto, id_responsable_destino: trabajador, fecha: '2026-12-21' }]);
+    const fin = await destino([{ id_prestamo_detalle: linea, cantidad: 1, destino: 'OTRA_OBRA', id_centro_costo_destino: ccSinPpto, id_responsable_destino: trabajador, fecha: hoy }]);
     if (fin.status !== 200) throw new Error(JSON.stringify(fin.body));
     expect(fin.body[0].destinos.map((x: { condicion: string }) => x.condicion)).toEqual(['OPERATIVO', 'NO_RETORNADO', 'OTRA_OBRA']);
     expect(fin.body[0].pendiente).toBe('0');
