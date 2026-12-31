@@ -109,6 +109,20 @@ export class AdministracionHandler {
     const { total_filas: _t, ...doc } = row;
     const q = sqlTag(this.sql);
 
+    let idEmpresa = doc.id_empresa;
+    let empresa = doc.empresa;
+    if (idEmpresa === null && doc.id_centro_costo !== null) {
+      const [empCc] = await q.rows<{ id_empresa: number | null; empresa: string | null }>({ id_empresa: IN, empresa: TN })`
+        SELECT cc.id_empresa, e.razon_social::text AS empresa
+          FROM "CentroCostos" cc
+          LEFT JOIN empresas e ON e.id_empresa = cc.id_empresa
+         WHERE cc.id = ${doc.id_centro_costo}::int`;
+      if (empCc?.id_empresa !== null && empCc?.id_empresa !== undefined) {
+        idEmpresa = empCc.id_empresa;
+        empresa = empCc.empresa;
+      }
+    }
+
     const lineas = await q.rows<Record<string, unknown>>({
       id: I,
       codigo: TN,
@@ -184,6 +198,8 @@ export class AdministracionHandler {
 
     return {
       ...doc,
+      id_empresa: idEmpresa,
+      empresa,
       lineas,
       programaciones,
       pagos,
