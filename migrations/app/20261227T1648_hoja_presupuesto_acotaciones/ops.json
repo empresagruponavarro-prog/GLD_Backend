@@ -1,0 +1,170 @@
+[
+  {
+    "id": "column.public.ppto_DetalleItems.Acotacion",
+    "label": "Add column \"Acotacion\" to \"ppto_DetalleItems\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "Acotacion",
+        "table": "ppto_DetalleItems"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"Acotacion\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ppto_DetalleItems",
+          "Acotacion"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"Acotacion\"",
+        "sql": "ALTER TABLE \"public\".\"ppto_DetalleItems\" ADD COLUMN \"Acotacion\" character varying(500)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"Acotacion\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ppto_DetalleItems",
+          "Acotacion"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.ppto_DetalleItems.Subtitulo",
+    "label": "Add column \"Subtitulo\" to \"ppto_DetalleItems\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "Subtitulo",
+        "table": "ppto_DetalleItems"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"Subtitulo\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ppto_DetalleItems",
+          "Subtitulo"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"Subtitulo\"",
+        "sql": "ALTER TABLE \"public\".\"ppto_DetalleItems\" ADD COLUMN \"Subtitulo\" character varying(120)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"Subtitulo\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ppto_DetalleItems",
+          "Subtitulo"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.ppto_Plantillas_Items.Acotacion",
+    "label": "Add column \"Acotacion\" to \"ppto_Plantillas_Items\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "Acotacion",
+        "table": "ppto_Plantillas_Items"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"Acotacion\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ppto_Plantillas_Items",
+          "Acotacion"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"Acotacion\"",
+        "sql": "ALTER TABLE \"public\".\"ppto_Plantillas_Items\" ADD COLUMN \"Acotacion\" character varying(500)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"Acotacion\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ppto_Plantillas_Items",
+          "Acotacion"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.ppto_Plantillas_Items.Subtitulo",
+    "label": "Add column \"Subtitulo\" to \"ppto_Plantillas_Items\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "Subtitulo",
+        "table": "ppto_Plantillas_Items"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"Subtitulo\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ppto_Plantillas_Items",
+          "Subtitulo"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"Subtitulo\"",
+        "sql": "ALTER TABLE \"public\".\"ppto_Plantillas_Items\" ADD COLUMN \"Subtitulo\" character varying(120)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"Subtitulo\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ppto_Plantillas_Items",
+          "Subtitulo"
+        ]
+      }
+    ]
+  }
+]

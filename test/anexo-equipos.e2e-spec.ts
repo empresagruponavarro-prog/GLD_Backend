@@ -412,4 +412,91 @@ describe('Equipos asignados a un trabajador (e2e)', () => {
       }
     }
   });
+
+  it('guarda los datos de compra (factura, fecha, valor en libros, PECOSA), los conserva al editar otra cosa y permite borrarlos', async () => {
+    const { body: equipo } = await api()
+      .post('/maestros/anexo/equipos')
+      .send({
+        codigoBien, serie: `E2E-COMPRA-${Date.now()}`, localId, nivelId, ambienteId, areaId,
+        facturaCompra: ' F001-00012345 ', fechaCompra: '2026-03-15', valorLibros: 3250.5, nroPecosa: 'PEC-000123',
+      })
+      .expect(201);
+    expect(equipo).toMatchObject({ facturaCompra: 'F001-00012345', fechaCompra: '2026-03-15', valorLibros: 3250.5, nroPecosa: 'PEC-000123' });
+
+    // Editar otra cosa no los toca.
+    const { body: igual } = await api().patch(`/maestros/anexo/equipos/${equipo.id}`).send({ estado: 'EN_REPARACION' }).expect(200);
+    expect(igual).toMatchObject({ facturaCompra: 'F001-00012345', valorLibros: 3250.5, nroPecosa: 'PEC-000123' });
+
+    // Cambia uno y borra otro con null.
+    const { body: cambiado } = await api().patch(`/maestros/anexo/equipos/${equipo.id}`).send({ valorLibros: 1800, nroPecosa: null }).expect(200);
+    expect(cambiado).toMatchObject({ facturaCompra: 'F001-00012345', fechaCompra: '2026-03-15', valorLibros: 1800, nroPecosa: null });
+
+    // Valores inválidos.
+    await api().patch(`/maestros/anexo/equipos/${equipo.id}`).send({ valorLibros: -5 }).expect(400);
+    await api().patch(`/maestros/anexo/equipos/${equipo.id}`).send({ fechaCompra: '15/03/2026' }).expect(400);
+  });
+
+  it('edita marca, modelo, serie, estado, responsable y características de un equipo registrado', async () => {
+    const serieInicial = `E2E-ED1-${Date.now()}`;
+    const serieOtra = `E2E-ED2-${Date.now()}`;
+    const { body: otro } = await api()
+      .post('/maestros/anexo/equipos')
+      .send({ codigoBien, serie: serieOtra, localId, nivelId, ambienteId, areaId })
+      .expect(201);
+    const { body: equipo } = await api()
+      .post('/maestros/anexo/equipos')
+      .send({ codigoBien, serie: serieInicial, localId, nivelId, ambienteId, areaId })
+      .expect(201);
+
+    // No permite repetir la serie de otra unidad del mismo bien.
+    await api().patch(`/maestros/anexo/equipos/${equipo.id}`).send({ serie: serieOtra }).expect(409);
+
+    // Edita marca, modelo, serie, estado, características y asigna responsable en una sola operación.
+    const { body: editado } = await api()
+      .patch(`/maestros/anexo/equipos/${equipo.id}`)
+      .send({
+        marca: 'Dell',
+        modelo: 'Latitude 5440',
+        serie: `${serieInicial}-MOD`,
+        estado: 'EN_REPARACION',
+        caracteristicas: { RAM: '64 GB' },
+        anexoId: trabajadorId,
+        fechaAsignacion: '2026-11-10',
+      })
+      .expect(200);
+
+    expect(editado).toMatchObject({
+      id: equipo.id,
+      marca: 'DELL',
+      modelo: 'LATITUDE 5440',
+      serie: `${serieInicial}-MOD`,
+      estado: 'En reparación',
+      responsableId: trabajadorId,
+      fechaAsignacion: '2026-11-10',
+      caracteristicas: { RAM: '64 GB' },
+    });
+
+    // Marca/Modelo/Color también pueden venir dentro de `caracteristicas` (con espacio o distinta mayúscula): se guardan una sola vez
+    // y el campo explícito manda (antes daba «Internal server error» por la llave única).
+    const { body: repetido } = await api()
+      .patch(`/maestros/anexo/equipos/${equipo.id}`)
+      .send({ marca: 'Samsung', caracteristicas: { 'Marca ': 'LG', Marca: 'Sony', MARCA: 'HP', RAM: '8 GB' } })
+      .expect(200);
+    expect(repetido.marca).toBe('SAMSUNG');
+    expect(repetido.caracteristicas).toMatchObject({ RAM: '8 GB' });
+    const filasMarca = await db.query(`select count(*)::int as n from activo_fijo_caracteristica where id_activo_fijo = $1 and upper(trim(nombre)) = 'MARCA'`, [equipo.id]);
+    expect(filasMarca.rows[0].n).toBe(1);
+
+    // Dejar sin responsable (null) registra la devolución en el historial.
+    const { body: devuelto } = await api()
+      .patch(`/maestros/anexo/equipos/${equipo.id}`)
+      .send({ anexoId: null, fechaAsignacion: '2026-11-12' })
+      .expect(200);
+    expect(devuelto.responsableId).toBeNull();
+    const { body: historial } = await api().get(`/maestros/anexo/equipos/${equipo.id}/historial`).expect(200);
+    expect(historial.map((h: { movimiento: string }) => h.movimiento)).toEqual(['Devolución', 'Asignación']);
+
+    await api().patch('/maestros/anexo/equipos/999999999').send({ serie: 'X' }).expect(404);
+    expect(otro.id).toBeGreaterThan(0);
+  });
 });

@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { PlatformAuthModule } from '../../platform/auth/platform-auth.module.js';
 import { PrismaModule } from '../../prisma/prisma.module.js';
 import { AlmacenModule } from '../almacen/almacen.module.js';
 import { AprobacionPresupuestoController } from './aprobacion/aprobacion.controller.js';
@@ -37,6 +38,12 @@ import { MetradosPresupuestoHandler } from './detalle-items/metrados-presupuesto
 import { ReprorrateoService } from './cotizaciones-ppto/reprorrateo.service.js';
 import { PresupuestoMetaController } from './presupuesto-meta/presupuesto-meta.controller.js';
 import { PresupuestoMetaHandler } from './presupuesto-meta/presupuesto-meta.handler.js';
+import { HojaPresupuestoController } from './hoja/hoja.controller.js';
+import { HojaPresupuestoHandler } from './hoja/hoja.handler.js';
+import { ResumenCategoriasController } from './resumen-categorias/resumen-categorias.controller.js';
+import { ResumenCategoriasHandler } from './resumen-categorias/resumen-categorias.handler.js';
+import { ImportarItemizadoController } from './importar-itemizado/importar-itemizado.controller.js';
+import { ImportarItemizadoHandler } from './importar-itemizado/importar-itemizado.handler.js';
 import { AdjudicadoController } from './adjudicado/adjudicado.controller.js';
 import { AdjudicadoHandler } from './adjudicado/adjudicado.handler.js';
 import { OperacionesObraModule } from '../operaciones-obra/operaciones-obra.module.js';
@@ -49,7 +56,7 @@ import { ReversionController } from './procura/reversion.controller.js';
 import { ReversionHandler } from './procura/reversion.handler.js';
 
 @Module({
-  imports: [PrismaModule, AlmacenModule, OperacionesObraModule],
+  imports: [PrismaModule, PlatformAuthModule, AlmacenModule, OperacionesObraModule],
   controllers: [
     PptoFasesController,
     PptoFasesCategoriasController,
@@ -68,6 +75,9 @@ import { ReversionHandler } from './procura/reversion.handler.js';
     CotizacionPptoController,
     CompromisosPresupuestoController,
     PresupuestoMetaController,
+    HojaPresupuestoController,
+    ResumenCategoriasController,
+    ImportarItemizadoController,
     AdjudicadoController,
     PaquetesController,
     BandejaProcuraController,
@@ -93,6 +103,9 @@ import { ReversionHandler } from './procura/reversion.handler.js';
     CompromisosHandler,
     ReprorrateoService,
     PresupuestoMetaHandler,
+    HojaPresupuestoHandler,
+    ResumenCategoriasHandler,
+    ImportarItemizadoHandler,
     AdjudicadoHandler,
     PaquetesHandler,
     ConfirmacionHandler,

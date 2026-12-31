@@ -74,6 +74,9 @@ export class MetaItemDto {
   @ApiProperty({ example: '4375.00' }) total_base: string;
   @ApiProperty({ example: '3937.50' }) total_meta: string;
   @ApiPropertyOptional({ nullable: true, type: String, description: 'Categoría del producto o servicio del ítem' }) categoria: string | null;
+  @ApiProperty({ description: 'Su cantidad es el total de su hoja de metrados y no se escribe a mano (plan 21)' }) tiene_metrado: boolean;
+  @ApiPropertyOptional({ nullable: true, type: String, description: 'Nota interna de la partida (plan 22): no va en lo que recibe el contratista' }) acotacion: string | null;
+  @ApiPropertyOptional({ nullable: true, type: String, description: 'Título que agrupa a los ítems seguidos que lo comparten (plan 22)' }) subtitulo: string | null;
 }
 
 export class MetaSubfaseNodoDto {

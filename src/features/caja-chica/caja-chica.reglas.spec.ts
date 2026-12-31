@@ -12,6 +12,7 @@ import {
   errorRendicion,
   r2,
   saldoDelFondo,
+  siguienteNumeroExceso,
   siguienteNumeroRendicion,
   transicion,
   type ContextoAjuste,
@@ -21,8 +22,7 @@ import {
   errorConstitucion,
   errorDevolucion,
   lunesDeSemana,
-  rendicionSemanalPendiente,
-} from './caja-chica.reglas.js';
+  rendicionSemanalPendiente, errorCierreNuevo, errorDeposito, excesoDeCaja, sobranteDeCaja } from './caja-chica.reglas.js';
 
 const gasto = (p: Partial<DatosGasto> = {}): DatosGasto => ({ fecha: '2026-11-24', monto: 100, descripcion: 'Movilidad', id_centro_costo: 7, tipo_comprobante: 'SIN_COMPROBANTE', ...p });
 const factura = (p: Partial<DatosGasto> = {}) => gasto({ tipo_comprobante: 'FACTURA', comprobante: 'F001-123', proveedor_ruc: '20123456789', proveedor_nombre: 'Fierrosol SAC', ...p });
@@ -46,6 +46,12 @@ describe('caja chica · gasto', () => {
     expect(errorGasto(gasto({ monto: 0 }), ctx())).toMatch(/mayor que cero/);
     expect(errorGasto(gasto({ fecha: '2026-12-05' }), ctx())).toMatch(/futura/);
     expect(errorGasto(factura({ comprobante: 'f001-1' }), ctx({ comprobanteRepetido: true }))).toMatch(/F001-1/);
+    expect(errorGasto(factura({ comprobante: 'f001-1' }), ctx({ comprobanteRepetido: true, repetidoEn: 'la caja chica de Renzo' }))).toMatch(/ya existe.*Renzo/);
+  });
+
+  it('rechaza un número de operación ya registrado en cualquier fondo', () => {
+    expect(errorGasto(factura(), ctx({ operacionRepetida: true, operacion: '00613389', operacionRepetidaEn: 'la caja chica de Renzo' }))).toMatch(/00613389 ya existe.*Renzo/);
+    expect(errorGasto(factura(), ctx({ operacionRepetida: false }))).toBeNull();
   });
   it('un gasto mayor al saldo exige nota', () => {
     expect(errorGasto(gasto({ monto: 600 }), ctx())).toMatch(/supera el saldo/);
@@ -158,6 +164,12 @@ describe('caja chica · numeración', () => {
     expect(siguienteNumeroRendicion([])).toBe('RC-0001');
     expect(siguienteNumeroRendicion(['RC-0001', 'RC-0007', 'RC-0003'])).toBe('RC-0008');
   });
+
+  it('numera el exceso con el número de apertura y sufijo -A, -B…', () => {
+    expect(siguienteNumeroExceso('CCH-000018', [])).toBe('CCH-000018-A');
+    expect(siguienteNumeroExceso('CCH-000018', ['cch-000018-a'])).toBe('CCH-000018-B');
+    expect(siguienteNumeroExceso(' CCH-000018 ', ['CCH-000018-A', 'CCH-000018-B'])).toBe('CCH-000018-C');
+  });
 });
 
 describe('rendición: revisión, empresas y pagos (plan 19)', () => {
@@ -225,5 +237,40 @@ describe('fondo fijo de la obra (plan 19, AJ-4)', () => {
     expect(errorDevolucion(c, 250)).toMatch(/saldo a devolver es S\/ 300/);
     expect(errorDevolucion({ ...c, gastadoSinReponer: 40, saldo: 260 }, 260)).toMatch(/no se reponen/);
     expect(errorDevolucion({ ...c, rendicionesSinTerminar: 1 }, 300)).toMatch(/sin terminar/);
+  });
+});
+
+describe('modelo nuevo de caja chica', () => {
+  it('exceso y sobrante salen de lo entregado y lo gastado', () => {
+    expect(excesoDeCaja(2000, 2700)).toBe(700);
+    expect(sobranteDeCaja(2000, 2700)).toBe(0);
+    expect(excesoDeCaja(2000, 1800)).toBe(0);
+    expect(sobranteDeCaja(2000, 1800)).toBe(200);
+    expect(excesoDeCaja(2000, 2000)).toBe(0);
+    expect(sobranteDeCaja(2000, 2000)).toBe(0);
+  });
+
+  const cierre = { estado: 'ABIERTO' as const, aperturaPagada: true, gastosSinRendir: 0, rendicionesSinTerminar: 0, sobrante: 0, depositado: false };
+
+  it('cierra solo con la apertura pagada, todo rendido y el sobrante depositado', () => {
+    expect(errorCierreNuevo(cierre)).toBeNull();
+    expect(errorCierreNuevo({ ...cierre, estado: 'CERRADO' })).toMatch(/ya está cerrado/);
+    expect(errorCierreNuevo({ ...cierre, aperturaPagada: false })).toMatch(/apertura/);
+    expect(errorCierreNuevo({ ...cierre, gastosSinRendir: 2 })).toMatch(/2 gasto/);
+    expect(errorCierreNuevo({ ...cierre, rendicionesSinTerminar: 1 })).toMatch(/sin terminar/);
+    expect(errorCierreNuevo({ ...cierre, sobrante: 200 })).toMatch(/depósito del sobrante/);
+    expect(errorCierreNuevo({ ...cierre, sobrante: 200, depositado: true })).toBeNull();
+  });
+
+  const dep = { estado: 'ABIERTO' as const, gastosSinRendir: 0, rendicionesSinTerminar: 0, sobrante: 200, yaDepositado: false };
+
+  it('el depósito debe ser el sobrante exacto, con fecha y operación', () => {
+    expect(errorDeposito(200, '2026-12-28', '0045', '2026-12-28', dep)).toBeNull();
+    expect(errorDeposito(150, '2026-12-28', '0045', '2026-12-28', dep)).toMatch(/igual al sobrante/);
+    expect(errorDeposito(200, '2026-12-29', '0045', '2026-12-28', dep)).toMatch(/futura/);
+    expect(errorDeposito(200, '2026-12-28', '  ', '2026-12-28', dep)).toMatch(/número de operación/);
+    expect(errorDeposito(200, '2026-12-28', '0045', '2026-12-28', { ...dep, yaDepositado: true })).toMatch(/ya fue registrado/);
+    expect(errorDeposito(200, '2026-12-28', '0045', '2026-12-28', { ...dep, gastosSinRendir: 1 })).toMatch(/Primero rinda/);
+    expect(errorDeposito(10, '2026-12-28', '0045', '2026-12-28', { ...dep, sobrante: 0 })).toMatch(/no tiene sobrante/);
   });
 });
