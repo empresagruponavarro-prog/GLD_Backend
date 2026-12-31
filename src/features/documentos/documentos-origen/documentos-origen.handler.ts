@@ -3,12 +3,22 @@ import { BadRequestException, ConflictException, Inject, Injectable, NotFoundExc
 import { and, or } from '@prisma/orm-postgres/orm-client';
 import type { CodecTypes, Varchar } from '@prisma/orm-postgres/target/codec-types';
 import { pageParams, toPaginated, type Paginated } from '../../../platform/db/pagination.js';
+import type { AuthUser } from '../../../platform/auth/jwt/auth-user.js';
 import { DB, type Database } from '../../../prisma/prisma.module.js';
-import { AlmacenSql, B, I, T, sqlTag, type Tx } from '../../almacen/shared/almacen-sql.js';
+import { AlmacenSql, B, I, IN, T, sqlTag, type Tx } from '../../almacen/shared/almacen-sql.js';
 import { InventarioLedger } from '../../almacen/shared/inventario-ledger.js';
 import { SERIE_POR_CLASE } from '../../tesoreria/shared/tributos.js';
 import { contratoDeDocumento } from '../../valorizaciones/shared/datos.js';
+import {
+  anularDeductivoDeOrden,
+  contratoParaOrden,
+  descuentoDeOrden,
+  leerOrdenGasto,
+  sincronizarDeductivoDeOrden,
+  type DescuentoOrdenDto,
+} from '../../valorizaciones/shared/deductivo-de-origen.js';
 import { exigirMontosEditables } from '../../valorizaciones/shared/guardas.js';
+import { exigirPaqueteDelCc } from '../../presupuestos/procura/shared/paquete-de-cc.js';
 import {
   csv,
   estadoRecepcionPorOc,
@@ -65,7 +75,13 @@ type DocumentoOrigenUpdateData = Partial<{
   fecha_creacion: InstantInput;
   hora_creacion: Varchar<10>;
   cotizacion: Varchar255;
+  id_ppto_paquete: number | null;
+  porcentaje_deducible: string | null;
+  id_contrato_deducible: number | null;
 }>;
+
+/** Paquete y descuento al contratista ya resueltos (plan 23). */
+type Imputacion = { idPaquete: number | null; idCategoria: number | null; porcentaje: number; idContrato: number | null };
 
 type DocumentoOrigenRow = {
   id: number;
@@ -97,6 +113,9 @@ type DocumentoOrigenRow = {
   hora_creacion: string | null;
   cotizacion: string | null;
   id_requerimiento: number | null;
+  id_ppto_paquete: number | null;
+  porcentaje_deducible: string | null;
+  id_contrato_deducible: number | null;
 };
 
 @Injectable()
@@ -137,9 +156,10 @@ export class DocumentosOrigenHandler {
       this.getNombresFase(data),
       this.getNombresCentroCosto(data),
     ]);
-    const [recepcionPorOc, furPorId] = await Promise.all([
+    const [recepcionPorOc, furPorId, paquetePorId] = await Promise.all([
       estadoRecepcionPorOc(this.sql, data.map((row) => row.id)),
       this.getNumerosRequerimiento(data.map((row) => row.id_requerimiento)),
+      this.getNombresPaquete(data),
     ]);
     const items = data.map((row) =>
       toResponse(row, {
@@ -148,6 +168,7 @@ export class DocumentosOrigenHandler {
           row.id_centro_costo === null ? null : (centrosPorId.get(row.id_centro_costo) ?? null),
         numeroRequerimiento: row.id_requerimiento === null ? null : (furPorId.get(row.id_requerimiento) ?? null),
         estadoRecepcion: recepcionPorOc.get(row.id) ?? null,
+        nombrePaquete: row.id_ppto_paquete === null ? null : (paquetePorId.get(row.id_ppto_paquete) ?? null),
       }),
     );
 
@@ -301,7 +322,7 @@ export class DocumentosOrigenHandler {
 
   /** Arma la respuesta de detalle (nombres, lineas con saldos de recepcion y estado de recepcion). */
   private async respuestaCompleta(row: DocumentoOrigenRow): Promise<DocumentoOrigenResponseDto> {
-    const [nombreFase, nombreCentroCosto, nombreCategoria, nombreAnexo, detalles, recepcionPorOc, furPorId] =
+    const [nombreFase, nombreCentroCosto, nombreCategoria, nombreAnexo, detalles, recepcionPorOc, furPorId, paquetePorId, descuento] =
       await Promise.all([
         this.getNombreFase(row.id_fase),
         this.getNombreCentroCosto(row.id_centro_costo),
@@ -310,6 +331,8 @@ export class DocumentosOrigenHandler {
         this.getDetalles(row.id),
         estadoRecepcionPorOc(this.sql, [row.id]),
         this.getNumerosRequerimiento([row.id_requerimiento]),
+        this.getNombresPaquete([row]),
+        descuentoDeOrden(this.sql, row.id),
       ]);
 
     return toResponse(row, {
@@ -320,7 +343,17 @@ export class DocumentosOrigenHandler {
       nombreAnexo,
       numeroRequerimiento: row.id_requerimiento === null ? null : (furPorId.get(row.id_requerimiento) ?? null),
       estadoRecepcion: recepcionPorOc.get(row.id) ?? null,
+      nombrePaquete: row.id_ppto_paquete === null ? null : (paquetePorId.get(row.id_ppto_paquete) ?? null),
+      descuento,
     });
+  }
+
+  private async getNombresPaquete(rows: DocumentoOrigenRow[]): Promise<Map<number, string>> {
+    const ids = [...new Set(rows.flatMap((row) => row.id_ppto_paquete ?? []))];
+    if (ids.length === 0) return new Map();
+    const filas = await sqlTag(this.sql).rows<{ id: number; nombre: string }>({ id: I, nombre: T })`
+      SELECT id, nombre::text AS nombre FROM ppto_paquete WHERE id = ANY(string_to_array(${csv(ids)}::text, ',')::int[])`;
+    return new Map(filas.map((f) => [f.id, f.nombre]));
   }
 
   private async getNumerosRequerimiento(ids: Array<number | null>): Promise<Map<number, string>> {
@@ -353,7 +386,7 @@ export class DocumentosOrigenHandler {
     return fase?.FaseProyecto ?? null;
   }
 
-  async create(dto: CreateDocumentoOrigenDto): Promise<DocumentoOrigenResponseDto> {
+  async create(dto: CreateDocumentoOrigenDto, user?: AuthUser): Promise<DocumentoOrigenResponseDto> {
     const detalles = dto.detalles ?? [];
     if (dto.id_requerimiento === undefined) {
       if (detalles.some((d) => d.id_requerimiento_detalle !== undefined)) {
@@ -361,7 +394,7 @@ export class DocumentosOrigenHandler {
       }
       await this.validarSubfasesDeLineas(undefined, dto.id_centro_costo, detalles);
       // También sin FUR corre en transacción: el correlativo y la orden se confirman juntos.
-      const id = await this.db.transaction((tx) => this.crearOc(tx, dto));
+      const id = await this.db.transaction((tx) => this.crearOc(tx, dto, user?.usuario ?? 'SISTEMA', null));
       return this.getById(id);
     }
 
@@ -375,7 +408,7 @@ export class DocumentosOrigenHandler {
         id_fase: dto.id_fase ?? fur.id_fase ?? undefined,
       };
       await this.validarSubfasesDeLineas(tx, conDefaults.id_centro_costo, detalles);
-      return this.crearOc(tx, conDefaults, fur.id_ppto_paquete);
+      return this.crearOc(tx, conDefaults, user?.usuario ?? 'SISTEMA', fur.id_ppto_paquete);
     });
     // La respuesta se arma despues del commit: dentro de la transaccion las lecturas por otra conexion no ven lo creado.
     return this.getById(id);
@@ -396,9 +429,10 @@ export class DocumentosOrigenHandler {
   /**
    * Crea la orden con su correlativo `OC-`/`OS-` (la misma serie que usan la aprobación y Procura, plan 17).
    * El número no se digita: el que mande el cliente se ignora.
-   * `idPaquete`: el paquete de procura del FUR del que nace la orden (plan 15).
+   * `paqueteDelFur`: el paquete de procura del FUR del que nace la orden (plan 15).
    */
-  private async crearOc(tx: Tx, dto: CreateDocumentoOrigenDto, idPaquete?: number | null): Promise<number> {
+  private async crearOc(tx: Tx, dto: CreateDocumentoOrigenDto, quien: string, paqueteDelFur: number | null): Promise<number> {
+    const imputacion = await this.resolverImputacion(tx, dto, null, paqueteDelFur);
     const orm = tx.orm.public as unknown as Orm;
     const detalles = dto.detalles ?? [];
     await this.assertProductosExisten(detalles);
@@ -412,7 +446,7 @@ export class DocumentosOrigenHandler {
       numero_oc: toVarchar(numero),
       numero_documento: toVarchar<20>(numero),
       id_centro_costo: dto.id_centro_costo,
-      id_categoria: dto.id_categoria,
+      id_categoria: imputacion.idCategoria ?? undefined,
       id_fase: dto.id_fase,
       periodo: toVarchar(dto.periodo),
       mes: toVarchar(dto.mes),
@@ -435,11 +469,62 @@ export class DocumentosOrigenHandler {
       hora_creacion: toVarchar<10>(dto.hora_creacion),
       cotizacion: toVarchar(dto.cotizacion),
       id_requerimiento: dto.id_requerimiento,
-      id_ppto_paquete: idPaquete ?? undefined,
+      id_ppto_paquete: imputacion.idPaquete ?? undefined,
+      porcentaje_deducible: imputacion.porcentaje > 0 ? toDecimalString(imputacion.porcentaje) : undefined,
+      id_contrato_deducible: imputacion.idContrato ?? undefined,
       clase_documento: clase,
     });
     await this.createDetalles(orm, row.id, dto.id_oc, detalles);
+    await sincronizarDeductivoDeOrden(this.sql, tx, row.id, quien, null);
     return row.id;
+  }
+
+  /**
+   * Plan 23 (RN-11 a RN-15): el paquete de la orden (el del FUR no se cambia), su categoría y a qué contratista se descuenta. Al editar solo
+   * se vuelve a comprobar lo que cambia, para no trabar una orden cuyo presupuesto o contratista ya no están vigentes.
+   */
+  private async resolverImputacion(
+    tx: Tx,
+    dto: UpdateDocumentoOrigenDto,
+    actual: DocumentoOrigenRow | null,
+    paqueteDelFur: number | null,
+  ): Promise<Imputacion> {
+    const idCc = dto.id_centro_costo ?? actual?.id_centro_costo ?? null;
+    const paqueteActual = actual?.id_ppto_paquete ?? null;
+    if (paqueteDelFur !== null && dto.id_ppto_paquete !== undefined && dto.id_ppto_paquete !== paqueteDelFur && dto.id_ppto_paquete !== paqueteActual) {
+      throw new BadRequestException({ codigo: 'PAQUETE_INVALIDO', message: 'El paquete de una orden que nace de un requerimiento es el del requerimiento: no se cambia' });
+    }
+    const idPaquete = dto.id_ppto_paquete !== undefined ? dto.id_ppto_paquete : (paqueteActual ?? (actual ? null : paqueteDelFur));
+    const cambiaPaquete = idPaquete !== paqueteActual;
+    if (idPaquete !== null && idPaquete !== paqueteDelFur && (cambiaPaquete || idCc !== (actual?.id_centro_costo ?? null))) {
+      if (idCc === null) throw new BadRequestException({ codigo: 'PAQUETE_INVALIDO', message: 'Para imputar a un paquete indique el centro de costos' });
+      await exigirPaqueteDelCc(this.sql, idPaquete, idCc, tx);
+    }
+
+    let idCategoria = dto.id_categoria ?? actual?.id_categoria ?? null;
+    if (idPaquete !== null && (cambiaPaquete || dto.id_categoria !== undefined)) {
+      const [p] = await sqlTag(this.sql).rows<{ id_categoria: number | null }>({ id_categoria: IN }, tx)`SELECT id_categoria FROM ppto_paquete WHERE id = ${idPaquete}::int`;
+      idCategoria = p?.id_categoria ?? idCategoria;
+    }
+
+    const porcentaje = dto.porcentaje_deducible !== undefined ? (dto.porcentaje_deducible ?? 0) : Number(actual?.porcentaje_deducible ?? 0);
+    if (porcentaje <= 0) return { idPaquete, idCategoria, porcentaje: 0, idContrato: null };
+    const contratoActual = actual?.id_contrato_deducible ?? null;
+    const idContrato = dto.id_contrato_deducible !== undefined ? dto.id_contrato_deducible : cambiaPaquete ? null : contratoActual;
+    const idAnexo = dto.id_anexo ?? actual?.id_anexo ?? null;
+    const igual = !cambiaPaquete && contratoActual !== null && (idContrato ?? contratoActual) === contratoActual && idAnexo === actual?.id_anexo;
+    return {
+      idPaquete,
+      idCategoria,
+      porcentaje,
+      idContrato: igual ? contratoActual : await contratoParaOrden(this.sql, tx, { id_ppto_paquete: idPaquete, id_anexo: idAnexo, id_contrato: idContrato }),
+    };
+  }
+
+  private async paqueteDelRequerimiento(tx: Tx, id: number | null): Promise<number | null> {
+    if (id === null) return null;
+    const [r] = await sqlTag(this.sql).rows<{ id: number | null }>({ id: IN }, tx)`SELECT id_ppto_paquete AS id FROM requerimiento WHERE id = ${id}::int`;
+    return r?.id ?? null;
   }
 
   /**
@@ -581,7 +666,7 @@ export class DocumentosOrigenHandler {
     return result;
   }
 
-  async update(id: number, dto: UpdateDocumentoOrigenDto): Promise<DocumentoOrigenResponseDto> {
+  async update(id: number, dto: UpdateDocumentoOrigenDto, user?: AuthUser): Promise<DocumentoOrigenResponseDto> {
     const current = await this.db.orm.public.OrdenCompra.first({ id });
     if (!current) throw new NotFoundException(`Documento de origen ${id} no encontrado`);
 
@@ -597,7 +682,16 @@ export class DocumentosOrigenHandler {
     }
 
     await this.db.transaction(async (tx) => {
-      exigirCamposDeCabecera(await this.bloquearOc(tx, id), dto);
+      const estado = await this.bloquearOc(tx, id);
+      exigirCamposDeCabecera(estado, dto);
+      const imputacion = await this.resolverImputacion(tx, dto, current, await this.paqueteDelRequerimiento(tx, current.id_requerimiento));
+      if (imputacion.idPaquete !== current.id_ppto_paquete) {
+        const contrato = await contratoDeDocumento(this.sql, id, tx);
+        if (contrato && (contrato.estado === 'VIGENTE' || contrato.estado === 'LIQUIDADO')) {
+          throw new ConflictException('La orden tiene un contrato de valorización con vistos: su paquete ya no se cambia, porque el avance se mide con él');
+        }
+      }
+      const antes = await leerOrdenGasto(this.sql, tx, id);
       if (reemplazaDetalles) {
         if (await tieneRecepciones(this.sql, id, tx)) {
           throw new ConflictException('La OC ya tiene recepciones en almacén; su detalle no se puede reemplazar');
@@ -621,7 +715,8 @@ export class DocumentosOrigenHandler {
         await this.validarContraRequerimiento(tx, current.id_requerimiento, dto.detalles ?? [], id);
       }
       if (reemplazaDetalles) await this.validarSubfasesDeLineas(tx, dto.id_centro_costo ?? current.id_centro_costo, dto.detalles ?? []);
-      await this.aplicarUpdate(tx.orm.public as unknown as Orm, id, dto, current, reemplazaDetalles);
+      await this.aplicarUpdate(tx.orm.public as unknown as Orm, id, dto, current, reemplazaDetalles, imputacion);
+      await sincronizarDeductivoDeOrden(this.sql, tx, id, user?.usuario ?? 'SISTEMA', antes);
     });
     return this.getById(id);
   }
@@ -632,13 +727,18 @@ export class DocumentosOrigenHandler {
     dto: UpdateDocumentoOrigenDto,
     current: DocumentoOrigenRow,
     reemplazaDetalles: boolean,
+    imputacion: Imputacion,
   ): Promise<void> {
-    const data: DocumentoOrigenUpdateData = {};
+    const data: DocumentoOrigenUpdateData = {
+      id_ppto_paquete: imputacion.idPaquete,
+      porcentaje_deducible: imputacion.porcentaje > 0 ? toDecimalString(imputacion.porcentaje) : null,
+      id_contrato_deducible: imputacion.idContrato,
+    };
+    if (imputacion.idCategoria !== null) data.id_categoria = imputacion.idCategoria;
     if (dto.id_oc !== undefined) data.id_oc = toVarchar(dto.id_oc);
     if (dto.tipo_costo !== undefined) data.tipo_costo = toVarchar(dto.tipo_costo);
     if (dto.tipo_oc !== undefined) data.tipo_oc = toVarchar(dto.tipo_oc);
     if (dto.id_centro_costo !== undefined) data.id_centro_costo = dto.id_centro_costo;
-    if (dto.id_categoria !== undefined) data.id_categoria = dto.id_categoria;
     if (dto.id_fase !== undefined) data.id_fase = dto.id_fase;
     if (dto.periodo !== undefined) data.periodo = toVarchar(dto.periodo);
     if (dto.mes !== undefined) data.mes = toVarchar(dto.mes);
@@ -701,6 +801,7 @@ export class DocumentosOrigenHandler {
                EXISTS (SELECT 1 FROM conformidad_servicio WHERE id_documento_origen = ${id}::int) AS conformidad`;
       if (hist.comprobantes) throw new ConflictException({ codigo: 'ORDEN_CON_COMPROBANTES', message: 'La orden tiene comprobantes registrados (aunque estén anulados): anúlela en lugar de eliminarla' });
       if (hist.conformidad) throw new ConflictException({ codigo: 'ORDEN_CON_CONFORMIDAD', message: 'La orden de servicio ya tiene su conformidad: anúlela en lugar de eliminarla' });
+      await anularDeductivoDeOrden(this.sql, tx, id, 'eliminó');
       const orm = tx.orm.public as unknown as Orm;
       // Primero eliminar el detalle (FK); al borrar la OC se libera el saldo del requerimiento.
       await orm.OrdenCompraDetalle.where((d) => d.id_orden_compra.eq(id)).delete();
@@ -782,6 +883,8 @@ type ResponseExtras = {
   nombreAnexo?: string | null;
   numeroRequerimiento?: string | null;
   estadoRecepcion?: EstadoRecepcion | null;
+  nombrePaquete?: string | null;
+  descuento?: DescuentoOrdenDto | null;
 };
 
 function toResponse(row: DocumentoOrigenRow, extras: ResponseExtras = {}): DocumentoOrigenResponseDto {
@@ -821,6 +924,11 @@ function toResponse(row: DocumentoOrigenRow, extras: ResponseExtras = {}): Docum
     id_requerimiento: row.id_requerimiento,
     numero_requerimiento: extras.numeroRequerimiento ?? null,
     estado_recepcion: extras.estadoRecepcion ?? null,
+    id_ppto_paquete: row.id_ppto_paquete ?? null,
+    nombre_paquete: extras.nombrePaquete ?? null,
+    porcentaje_deducible: row.porcentaje_deducible ?? null,
+    id_contrato_deducible: row.id_contrato_deducible ?? null,
+    descuento: extras.descuento ?? null,
     detalles: extras.detalles ?? [],
   };
 }

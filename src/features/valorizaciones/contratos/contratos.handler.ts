@@ -242,10 +242,10 @@ export class ContratosHandler {
 
   // -------------------------------------------------------------- escritura
 
-  /** Rendición y comprobante de los gastos de caja chica que descontó cada cuota: así se reconocen en la cuenta corriente (plan 23, RN-25). */
+  /** Rendición y comprobante de los gastos de caja chica, o número de la orden, que descontó cada cuota: así se reconocen en la cuenta corriente (plan 23, RN-25). */
   private async gastosDescontados(idContrato: number): Promise<Map<number, string>> {
     const filas = await sqlTag(this.sql).rows<{ id: number; gastos: string }>({ id: I, gastos: T })`
-      SELECT a.id_valorizacion AS id, string_agg((d.origen_detalle->>'rendicion') || COALESCE(' ' || (d.origen_detalle->>'comprobante'), ''), ', ' ORDER BY d.id)::text AS gastos
+      SELECT a.id_valorizacion AS id, string_agg(COALESCE(d.origen_detalle->>'rendicion', d.origen_detalle->>'orden') || COALESCE(' ' || (d.origen_detalle->>'comprobante'), ''), ', ' ORDER BY d.id)::text AS gastos
         FROM valorizacion_deductivo a JOIN deductivo_proveedor d ON d.id = a.id_deductivo JOIN valorizacion v ON v.id = a.id_valorizacion
        WHERE v.id_contrato = ${idContrato}::int AND v.estado::text = 'APROBADA' AND d.origen_detalle IS NOT NULL
        GROUP BY a.id_valorizacion`;

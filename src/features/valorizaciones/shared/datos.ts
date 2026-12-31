@@ -321,9 +321,13 @@ export async function montosAnterioresPorLinea(sql: AlmacenSql, idContrato: numb
 
 // ───────────────────────────────────────────────────────────── deductivos
 
-/** Foto del gasto que originó el descuento (plan 23): importes en soles; `tipo_cambio` solo si el contrato está en otra moneda. */
+/**
+ * Foto del gasto que originó el descuento (plan 23): importes en soles; `tipo_cambio` solo si el contrato está en otra moneda. Nace de una
+ * rendición de caja chica o de una orden: solo una de las dos tiene número.
+ */
 export interface OrigenDeductivo {
-  rendicion: string;
+  rendicion: string | null;
+  orden?: string | null;
   fecha: string;
   comprobante: string | null;
   descripcion: string;
@@ -355,6 +359,8 @@ export interface DeductivoFila {
   pendiente: number;
   /** Rendición de caja chica de la que nació y la foto de su gasto (`null` en los demás). */
   id_caja_rendicion: number | null;
+  /** Orden de compra o de servicio de la que nació. */
+  id_orden_gasto: number | null;
   origen: OrigenDeductivo | null;
 }
 
@@ -364,13 +370,13 @@ export async function leerDeductivos(sql: AlmacenSql, idDocumento: number, tx?: 
   const filas = await q.rows<Record<string, string | number | null>>(
     {
       id: I, id_documento_origen: I, motivo: T, fecha: T, descripcion: T, monto: T, estado: T, id_almacen_detalle: IN, cantidad: TN, id_obra_incidencia: IN,
-      sustento_url: TN, registrado_por: TN, motivo_anulacion: TN, aplicado: T, id_caja_rendicion: IN, origen: TN,
+      sustento_url: TN, registrado_por: TN, motivo_anulacion: TN, aplicado: T, id_caja_rendicion: IN, id_orden_gasto: IN, origen: TN,
     },
     tx,
   )`
     SELECT d.id, d.id_documento_origen, d.motivo::text AS motivo, d.fecha::text AS fecha, d.descripcion::text AS descripcion, d.monto::text AS monto,
            d.estado::text AS estado, d.id_almacen_detalle, d.cantidad::text AS cantidad, d.id_obra_incidencia, d.sustento_url::text AS sustento_url,
-           d.registrado_por::text AS registrado_por, d.motivo_anulacion, d.id_caja_rendicion, d.origen_detalle::text AS origen,
+           d.registrado_por::text AS registrado_por, d.motivo_anulacion, d.id_caja_rendicion, d.id_orden_gasto, d.origen_detalle::text AS origen,
            COALESCE((SELECT SUM(a.monto) FROM valorizacion_deductivo a JOIN valorizacion v ON v.id = a.id_valorizacion
                       WHERE a.id_deductivo = d.id AND v.estado::text = 'APROBADA'), 0)::text AS aplicado
       FROM deductivo_proveedor d WHERE d.id_documento_origen = ${idDocumento}::int ORDER BY d.fecha, d.id`;
@@ -392,6 +398,7 @@ export async function leerDeductivos(sql: AlmacenSql, idDocumento: number, tx?: 
       registrado_por: r['registrado_por'] as string | null,
       motivo_anulacion: r['motivo_anulacion'] as string | null,
       id_caja_rendicion: r['id_caja_rendicion'] as number | null,
+      id_orden_gasto: r['id_orden_gasto'] as number | null,
       origen: r['origen'] === null ? null : (JSON.parse(r['origen'] as string) as OrigenDeductivo),
       aplicado,
       pendiente: Math.max(redondear(monto - aplicado), 0),

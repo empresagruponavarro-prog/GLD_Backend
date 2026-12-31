@@ -260,6 +260,7 @@ enum motivo_deductivo {
   ADICIONAL
   OTRO
   CAJA_CHICA
+  COMPRA
 }
 
 enum estado_deductivo {
@@ -1297,7 +1298,11 @@ model OrdenCompra {
   detalles              OrdenCompraDetalle[]
   almacenDocumentos     almacen_documento[]
   contratoValorizacion  contrato_valorizacion?
-  deductivos            deductivo_proveedor[]
+  deductivos            deductivo_proveedor[] @relation("DeductivoContratista")
+  // Plan 23 (F3): parte de lo pagado con esta orden que se descuenta al contratista de su paquete (sin FK: el contrato puede anularse).
+  porcentaje_deducible  Decimal?
+  id_contrato_deducible Int?
+  deductivosDelGasto    deductivo_proveedor[] @relation("DeductivoOrdenGasto")
   // Plan 18: orden interna (el taller propio). Cuenta como costo de la obra, pero Tesoreria no la lista ni se paga.
   interna               Boolean @default(false)
   // Plan 19: empresa que paga el documento; solo la llenan los CCH de caja chica (sin FK).
@@ -3025,11 +3030,14 @@ model deductivo_proveedor {
   // Plan 23 (F2): el gasto de caja chica que lo origina (una fila del reparto) y su rendicion. Si se anula la rendicion se suelta la fila.
   id_caja_gasto_reparto Int?
   id_caja_rendicion   Int?
+  // Plan 23 (F3): la orden de compra o de servicio que se le descuenta. Si se elimina la orden queda la foto en origen_detalle.
+  id_orden_gasto      Int?
   // Lo que resta en Gerencia, en soles y sin el IGV que ya se quito al gasto (NULL = se calcula del monto, como en los anteriores).
   monto_base          Decimal?
-  // Foto del gasto para la constancia: { rendicion, fecha, comprobante, descripcion, obra, paquete, importe, porcentaje, descontado, tipo_cambio }.
+  // Foto del gasto para la constancia: { rendicion u orden, fecha, comprobante, descripcion, obra, paquete, importe, porcentaje, descontado, tipo_cambio }.
   origen_detalle      Json?
-  documentoOrigen     OrdenCompra               @relation(fields: [id_documento_origen], references: [id], onDelete: Restrict)
+  documentoOrigen     OrdenCompra               @relation("DeductivoContratista", fields: [id_documento_origen], references: [id], onDelete: Restrict)
+  ordenGasto          OrdenCompra?              @relation("DeductivoOrdenGasto", fields: [id_orden_gasto], references: [id], onDelete: SetNull)
   repartoCaja         caja_gasto_reparto?       @relation(fields: [id_caja_gasto_reparto], references: [id], onDelete: Restrict)
   rendicionCaja       caja_rendicion?           @relation(fields: [id_caja_rendicion], references: [id], onDelete: Restrict)
   almacenDetalle      almacen_documento_detalle? @relation(fields: [id_almacen_detalle], references: [id], onDelete: SetNull)
@@ -3039,6 +3047,7 @@ model deductivo_proveedor {
   @@index([id_almacen_detalle])
   @@index([id_caja_rendicion])
   @@index([id_caja_gasto_reparto])
+  @@index([id_orden_gasto])
   @@map("deductivo_proveedor")
 }
 

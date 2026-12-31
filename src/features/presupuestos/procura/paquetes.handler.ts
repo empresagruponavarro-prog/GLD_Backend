@@ -298,7 +298,8 @@ export class PaquetesHandler {
       const suyos = datos.items.filter((i) => i.idPaquete !== null && ids.has(i.idPaquete));
       await asignarItems(this.sql, tx, destino.id, this.movimiento(datos, suyos, { id: destino.id, nombre: destino.nombre, conCotizaciones: false }));
       for (const p of origenes) {
-        // Plan 23: lo que caja chica ya cargó al paquete que desaparece pasa al que queda.
+        // Plan 23: lo que caja chica y las órdenes registradas a mano ya cargaron al paquete que desaparece pasa al que queda.
+        await sqlTag(this.sql).run(tx)`UPDATE "documentosOrigen" SET id_ppto_paquete = ${destino.id}::int WHERE id_ppto_paquete = ${p.id}::int`;
         await sqlTag(this.sql).run(tx)`UPDATE caja_gasto_reparto SET id_ppto_paquete = ${destino.id}::int WHERE id_ppto_paquete = ${p.id}::int`;
         await this.borrar(tx, p.id);
       }
@@ -434,13 +435,15 @@ export class PaquetesHandler {
     }
   }
 
-  /** Plan 23: un paquete con gastos de caja chica no se elimina; al unirlo, sus gastos pasan al otro. */
+  /** Plan 23: un paquete con gastos de caja chica u órdenes vigentes no se elimina; al unirlo, pasan al otro. */
   private async exigirSinGastos(tx: Tx, paquete: { id: number; nombre: string }): Promise<void> {
-    const [fila] = await sqlTag(this.sql).rows<{ id: number }>({ id: I }, tx)`SELECT id FROM caja_gasto_reparto WHERE id_ppto_paquete = ${paquete.id}::int LIMIT 1`;
+    const [fila] = await sqlTag(this.sql).rows<{ id: number }>({ id: I }, tx)`
+      SELECT id FROM caja_gasto_reparto WHERE id_ppto_paquete = ${paquete.id}::int
+      UNION ALL SELECT id FROM "documentosOrigen" WHERE id_ppto_paquete = ${paquete.id}::int AND estado::text <> 'ANULADO' LIMIT 1`;
     if (fila) {
       throw new ConflictException({
         codigo: 'PAQUETE_CON_GASTOS',
-        message: `El paquete «${paquete.nombre}» tiene gastos de caja chica: únalo a otro paquete en lugar de eliminarlo`,
+        message: `El paquete «${paquete.nombre}» tiene gastos de caja chica u órdenes: únalo a otro paquete en lugar de eliminarlo`,
       });
     }
   }

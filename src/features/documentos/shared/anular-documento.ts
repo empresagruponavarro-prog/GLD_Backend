@@ -1,4 +1,5 @@
 import { AlmacenSql, I, sqlTag, type Tx } from '../../almacen/shared/almacen-sql.js';
+import { anularDeductivoDeOrden } from '../../valorizaciones/shared/deductivo-de-origen.js';
 import { anularContratoDeDocumento } from '../../valorizaciones/shared/guardas.js';
 
 /**
@@ -20,8 +21,11 @@ export async function impedimentosDePagoYAlmacen(sql: AlmacenSql, tx: Tx | undef
   return impedimentos;
 }
 
-/** Deja el documento `ANULADO`, con el motivo en sus comentarios, y su contrato de valorización con él. Las guardas van antes. */
+/**
+ * Deja el documento `ANULADO`, con el motivo en sus comentarios, y con él su contrato de valorización y lo que se descontaba por él a otro
+ * contratista (409 si ese descuento ya está en una valorización). Las demás guardas van antes. */
 export async function marcarDocumentoAnulado(sql: AlmacenSql, tx: Tx, id: number, motivo: string): Promise<void> {
+  await anularDeductivoDeOrden(sql, tx, id, 'anuló');
   await sqlTag(sql).run(tx)`
     UPDATE "documentosOrigen" SET estado = 'ANULADO',
            comentarios = CASE WHEN ${motivo !== ''}::boolean

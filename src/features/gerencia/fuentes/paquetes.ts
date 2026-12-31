@@ -77,12 +77,18 @@ export async function cargarDatosOperativos(sql: AlmacenSql, idCentroCosto: numb
       FROM "documentosOrigen" o
       LEFT JOIN anexos a ON a.id = o.id_anexo
      WHERE o.id_centro_costo = ${idCentroCosto}::int AND o.estado::text = 'REGISTRADO' AND o.id_ppto_paquete IS NOT NULL`;
+  // Lo cargado a mano al paquete de una versión anterior (caja chica u órdenes) cuenta en el de la vigente.
+  const actualDe = new Map<number, number>();
+  if (paquetes.length > 0) {
+    for (const [actual, familia] of await familiasDePaquetes(sql, paquetes.map((p) => p.id))) for (const id of familia) if (!actualDe.has(id)) actualDe.set(id, actual);
+    for (const p of paquetes) actualDe.set(p.id, p.id);
+  }
   const ordenes: OrdenEntrada[] = [];
   const porOrden = new Map<number, number>();
   for (const o of ordenesBd) {
     porOrden.set(o.id, o.id_paquete);
     ordenes.push({
-      idPaquete: o.id_paquete,
+      idPaquete: o.base ? o.id_paquete : (actualDe.get(o.id_paquete) ?? o.id_paquete),
       base: o.base,
       monto: await conversor.aSoles(Number(o.monto), o.moneda_id, o.simbolo, o.fecha),
       proveedor: o.proveedor,
@@ -90,12 +96,8 @@ export async function cargarDatosOperativos(sql: AlmacenSql, idCentroCosto: numb
     });
   }
 
-  // Gastos de caja chica de rendiciones aprobadas (plan 23), en la misma proporción de la base que usa `fuentes/gastos.ts`. Lo cargado a un
-  // paquete de una versión anterior cuenta en el de la vigente.
-  const actualDe = new Map<number, number>();
+  // Gastos de caja chica de rendiciones aprobadas (plan 23), en la misma proporción de la base que usa `fuentes/gastos.ts`.
   if (paquetes.length > 0) {
-    for (const [actual, familia] of await familiasDePaquetes(sql, paquetes.map((p) => p.id))) for (const id of familia) if (!actualDe.has(id)) actualDe.set(id, actual);
-    for (const p of paquetes) actualDe.set(p.id, p.id);
     const gastos = await q.rows<{ id_paquete: number; monto: string }>({ id_paquete: I, monto: T })`
       SELECT g.id_ppto_paquete AS id_paquete, SUM(round(g.total * g.hasta / g.pagado, 2) - round(g.total * (g.hasta - g.parte) / g.pagado, 2))::text AS monto
         FROM (SELECT rp.id_ppto_paquete, rp.monto AS parte, SUM(rp.monto) OVER (PARTITION BY rp.id_gasto ORDER BY rp.orden, rp.id) AS hasta,
@@ -121,10 +123,11 @@ export async function cargarDatosOperativos(sql: AlmacenSql, idCentroCosto: numb
     fecha: T,
   })`
     SELECT o.id AS id_documento, d.monto::text AS monto, o.afecto_igv, o.moneda_id::text AS moneda_id, o.moneda_simbolo::text AS simbolo, d.fecha::text AS fecha,
-           d.monto_base::text AS base, rp.id_ppto_paquete AS paquete_gasto
+           d.monto_base::text AS base, COALESCE(rp.id_ppto_paquete, g.id_ppto_paquete) AS paquete_gasto
       FROM deductivo_proveedor d
       JOIN "documentosOrigen" o ON o.id = d.id_documento_origen
       LEFT JOIN caja_gasto_reparto rp ON rp.id = d.id_caja_gasto_reparto
+      LEFT JOIN "documentosOrigen" g ON g.id = d.id_orden_gasto
      WHERE o.id_centro_costo = ${idCentroCosto}::int AND o.id_ppto_paquete IS NOT NULL AND o.estado::text = 'REGISTRADO' AND d.estado::text <> 'ANULADO'`;
   const descuentos: DescuentoEntrada[] = [];
   for (const d of deductivos) {

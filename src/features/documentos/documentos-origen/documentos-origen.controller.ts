@@ -17,6 +17,8 @@ import {
   ListDocumentosOrigenQueryDto,
   UpdateDocumentoOrigenDto,
 } from './documentos-origen.dto.js';
+import { CurrentUser } from '../../../platform/auth/decorators/current-user.decorator.js';
+import type { AuthUser } from '../../../platform/auth/jwt/auth-user.js';
 import { LecturaCompartida, Modulo } from '../../../platform/auth/decorators/permisos.decorator.js';
 
 @ApiTags('documentos / origen')
@@ -54,8 +56,8 @@ export class DocumentosOrigenController {
   @Post()
   @ApiOperation({ summary: 'Crear un documento de origen' })
   @ApiCreatedResponse({ type: DocumentoOrigenResponseDto })
-  create(@Body() dto: CreateDocumentoOrigenDto): Promise<DocumentoOrigenResponseDto> {
-    return this.handler.create(dto);
+  create(@Body() dto: CreateDocumentoOrigenDto, @CurrentUser() user?: AuthUser): Promise<DocumentoOrigenResponseDto> {
+    return this.handler.create(dto, user);
   }
 
   @Patch(':id')
@@ -66,8 +68,9 @@ export class DocumentosOrigenController {
   update(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateDocumentoOrigenDto,
+    @CurrentUser() user?: AuthUser,
   ): Promise<DocumentoOrigenResponseDto> {
-    return this.handler.update(id, dto);
+    return this.handler.update(id, dto, user);
   }
   @Delete(':id')
   @ApiOperation({ summary: 'Eliminar un documento de origen' })

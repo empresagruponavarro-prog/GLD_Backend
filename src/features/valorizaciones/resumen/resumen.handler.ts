@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { AlmacenSql, I, IN, T, TN, sqlTag } from '../../almacen/shared/almacen-sql.js';
 import { esSoles } from '../../tesoreria/shared/tributos.js';
+import { ordenesYaDescontadas } from '../shared/deductivo-de-origen.js';
 import { redondear2 } from '../shared/cuota.js';
 import { leerContrato, leerCuotas, leerDeductivos, leerDocumento, leerPagos, montosDe, type CuotaFila, type DocContrato } from '../shared/datos.js';
 import { resumenMontos, type AdicionalResumen, type CuotaResumen } from '../shared/resumen-montos.js';
@@ -15,6 +16,8 @@ export interface PecosaPendiente {
   cantidad: string;
   costo_unitario: string;
   monto: string;
+  /** RN-16 (plan 23): órdenes con este producto que ya se le descuentan. Solo avisa. */
+  ya_descontado_en: string | null;
 }
 
 const etiquetaDe = (tipo: string, numero: number): string =>
@@ -191,8 +194,9 @@ export class ResumenContratoHandler {
   /** Líneas de salidas de consumo de la obra entregadas al contratista y sin ningún deductivo vigente. No se descuentan solas. */
   private async pecosasPendientes(doc: DocContrato): Promise<PecosaPendiente[]> {
     if (doc.id_anexo === null || doc.id_centro_costo === null) return [];
-    const filas = await sqlTag(this.sql).rows<{ id: number; documento: string; fecha: string; producto: string | null; cantidad: string; costo: string }>({
+    const filas = await sqlTag(this.sql).rows<{ id: number; documento: string; fecha: string; producto: string | null; cantidad: string; costo: string; id_producto: number }>({
       id: I,
+      id_producto: I,
       documento: T,
       fecha: T,
       producto: TN,
@@ -200,7 +204,7 @@ export class ResumenContratoHandler {
       costo: T,
     })`
       SELECT l.id, d.numero::text AS documento, d.fecha::text AS fecha, p.descripcion::text AS producto, l.cantidad::text AS cantidad,
-             COALESCE(l.costo_unitario, 0)::text AS costo
+             COALESCE(l.costo_unitario, 0)::text AS costo, l.id_producto
         FROM almacen_documento_detalle l
         JOIN almacen_documento d ON d.id = l.id_documento
         JOIN producto p ON p.id = l.id_producto
@@ -208,6 +212,7 @@ export class ResumenContratoHandler {
          AND d.naturaleza::text = 'SALIDA' AND d.motivo::text = 'CONSUMO' AND d.estado::text <> 'ANULADO'
          AND NOT EXISTS (SELECT 1 FROM deductivo_proveedor x WHERE x.id_almacen_detalle = l.id AND x.estado::text <> 'ANULADO')
        ORDER BY d.fecha, l.id`;
+    const ordenes = await ordenesYaDescontadas(this.sql, doc.id_centro_costo, doc.id_anexo);
     return filas.map((f) => ({
       id_almacen_detalle: f.id,
       documento: f.documento,
@@ -216,6 +221,7 @@ export class ResumenContratoHandler {
       cantidad: String(Number(f.cantidad)),
       costo_unitario: m2(Number(f.costo)),
       monto: m2(redondear2(Number(f.cantidad) * Number(f.costo))),
+      ya_descontado_en: ordenes.get(f.id_producto) ?? null,
     }));
   }
 }

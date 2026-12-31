@@ -3,6 +3,7 @@ import type { AuthUser } from '../../../platform/auth/jwt/auth-user.js';
 import { DB, type Database } from '../../../prisma/prisma.module.js';
 import { AlmacenSql, I, IN, T, TN, sqlTag, type Tx } from '../../almacen/shared/almacen-sql.js';
 import { redondear2 } from '../shared/cuota.js';
+import { ordenesYaDescontadas } from '../shared/deductivo-de-origen.js';
 import { leerContrato, leerDeductivos, leerDocumento, type ContratoFila } from '../shared/datos.js';
 import { m2 } from '../shared/serializar.js';
 import type { AnularDeductivoDto, CreateDeductivoDto } from './deductivos.dto.js';
@@ -37,16 +38,17 @@ export class DeductivosHandler {
     if (!doc?.id_centro_costo) return [];
     const q = sqlTag(this.sql);
     const filas = await q.rows<Record<string, string | number | null>>(
-      { id: I, documento: T, fecha: T, producto: TN, cantidad: T, costo_unitario: T, cobrado: T },
+      { id: I, documento: T, fecha: T, producto: TN, cantidad: T, costo_unitario: T, cobrado: T, id_producto: I },
     )`
       SELECT l.id, d.numero::text AS documento, d.fecha::text AS fecha, p.descripcion::text AS producto, l.cantidad::text AS cantidad,
              COALESCE(l.costo_unitario, 0)::text AS costo_unitario,
-             COALESCE((SELECT SUM(x.cantidad) FROM deductivo_proveedor x WHERE x.id_almacen_detalle = l.id AND x.estado::text <> 'ANULADO'), 0)::text AS cobrado
+             COALESCE((SELECT SUM(x.cantidad) FROM deductivo_proveedor x WHERE x.id_almacen_detalle = l.id AND x.estado::text <> 'ANULADO'), 0)::text AS cobrado, l.id_producto
         FROM almacen_documento_detalle l
         JOIN almacen_documento d ON d.id = l.id_documento
         JOIN producto p ON p.id = l.id_producto
        WHERE d.id_centro_costo = ${doc.id_centro_costo}::int AND d.naturaleza::text = 'SALIDA' AND d.motivo::text = 'CONSUMO' AND d.estado::text <> 'ANULADO'
        ORDER BY d.fecha DESC, l.id`;
+    const ordenes = await ordenesYaDescontadas(this.sql, doc.id_centro_costo, doc.id_anexo);
     return filas.map((f) => {
       const cantidad = Number(f['cantidad']);
       const cobrado = Number(f['cobrado']);
@@ -59,6 +61,8 @@ export class DeductivosHandler {
         costo_unitario: m2(Number(f['costo_unitario'])),
         cobrado: String(cobrado),
         saldo: String(Math.max(redondear2(cantidad - cobrado), 0)),
+        /** RN-16 (plan 23): órdenes con este producto que ya se le descuentan al mismo contratista. Solo avisa. */
+        ya_descontado_en: ordenes.get(f['id_producto'] as number) ?? null,
       };
     });
   }
@@ -118,14 +122,16 @@ export class DeductivosHandler {
   }
 
   /**
-   * Constancia de descuento (plan 23, RN-29): lo descontado a este contratista por los gastos de una rendición, o de todas. Lo anulado se
+   * Constancia de descuento (plan 23, RN-29): lo descontado a este contratista por los gastos de una rendición, por una orden, o por todo. Lo anulado se
    * lista, pero no suma; si todo está anulado, la hoja sale «ANULADO».
    */
-  async constancia(idContrato: number, idRendicion?: number) {
+  async constancia(idContrato: number, idRendicion?: number, idOrden?: number) {
     const c = await this.contrato(idContrato);
     const doc = await leerDocumento(this.sql, c.id_documento_origen);
-    const lista = (await leerDeductivos(this.sql, c.id_documento_origen)).filter((d) => d.origen && (idRendicion === undefined || d.id_caja_rendicion === idRendicion));
-    if (!doc || lista.length === 0) throw new NotFoundException('Este contrato no tiene descuentos de caja chica de esa rendición');
+    const lista = (await leerDeductivos(this.sql, c.id_documento_origen)).filter(
+      (d) => d.origen && (idRendicion === undefined || d.id_caja_rendicion === idRendicion) && (idOrden === undefined || d.id_orden_gasto === idOrden),
+    );
+    if (!doc || lista.length === 0) throw new NotFoundException('Este contrato no tiene descuentos de esa rendición u orden');
     const [prov] = await sqlTag(this.sql).rows<{ ruc: string | null; empresa: string | null; empresa_ruc: string | null }>({ ruc: TN, empresa: TN, empresa_ruc: TN })`
       SELECT a."NumeroDocIde"::text AS ruc, e.razon_social::text AS empresa, e.ruc::text AS empresa_ruc
         FROM "documentosOrigen" o LEFT JOIN anexos a ON a.id = o.id_anexo LEFT JOIN "CentroCostos" cc ON cc.id = o.id_centro_costo
@@ -137,7 +143,8 @@ export class DeductivosHandler {
       contratista: { nombre: doc.proveedor, ruc: prov?.ruc ?? null },
       empresa: { nombre: prov?.empresa ?? null, ruc: prov?.empresa_ruc ?? null },
       orden: { numero: doc.numero_documento, centro_costo: doc.centro_costo, moneda_simbolo: doc.moneda_simbolo },
-      rendiciones: [...new Set(lista.map((d) => d.origen!.rendicion))],
+      rendiciones: [...new Set(lista.flatMap((d) => d.origen!.rendicion ?? []))],
+      ordenes: [...new Set(lista.flatMap((d) => d.origen!.orden ?? []))],
       fecha: lista[lista.length - 1].fecha,
       anulado: vigentes.length === 0,
       filas: lista.map((d) => ({ ...d.origen!, id_deductivo: d.id, monto: m2(d.monto), estado: d.estado, motivo_anulacion: d.motivo_anulacion })),

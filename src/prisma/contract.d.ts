@@ -33,7 +33,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'d35b2d6275d56fe2c42ac214277e7baf41a2873158ee2685a076c3f64ec3842a'>;
+  StorageHashBase<'8da0c6c98832c5731560dcef4be0eb3f789810020e77e58074bd47504a347c28'>;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
@@ -951,7 +951,8 @@ export type FieldOutputTypes = {
         | 'APOYO'
         | 'ADICIONAL'
         | 'OTRO'
-        | 'CAJA_CHICA';
+        | 'CAJA_CHICA'
+        | 'COMPRA';
       readonly fecha: CodecTypes['pg/date-string@1']['output'];
       readonly descripcion: Varchar<300>;
       readonly monto: CodecTypes['pg/numeric@1']['output'];
@@ -965,6 +966,7 @@ export type FieldOutputTypes = {
       readonly motivo_anulacion: CodecTypes['pg/text@1']['output'] | null;
       readonly id_caja_gasto_reparto: CodecTypes['pg/int4@1']['output'] | null;
       readonly id_caja_rendicion: CodecTypes['pg/int4@1']['output'] | null;
+      readonly id_orden_gasto: CodecTypes['pg/int4@1']['output'] | null;
       readonly monto_base: CodecTypes['pg/numeric@1']['output'] | null;
       readonly origen_detalle: CodecTypes['pg/json@1']['output'] | null;
     };
@@ -1742,6 +1744,8 @@ export type FieldOutputTypes = {
       readonly retencion_manual: CodecTypes['pg/bool@1']['output'];
       readonly id_cotizacion: CodecTypes['pg/int4@1']['output'] | null;
       readonly id_ppto_paquete: CodecTypes['pg/int4@1']['output'] | null;
+      readonly porcentaje_deducible: CodecTypes['pg/numeric@1']['output'] | null;
+      readonly id_contrato_deducible: CodecTypes['pg/int4@1']['output'] | null;
       readonly interna: CodecTypes['pg/bool@1']['output'];
       readonly id_empresa: CodecTypes['pg/int4@1']['output'] | null;
       readonly id_orden_base: CodecTypes['pg/int4@1']['output'] | null;
@@ -3188,7 +3192,8 @@ export type FieldInputTypes = {
         | 'APOYO'
         | 'ADICIONAL'
         | 'OTRO'
-        | 'CAJA_CHICA';
+        | 'CAJA_CHICA'
+        | 'COMPRA';
       readonly fecha: CodecTypes['pg/date-string@1']['input'];
       readonly descripcion: CodecTypes['sql/varchar@1']['input'];
       readonly monto: CodecTypes['pg/numeric@1']['input'];
@@ -3202,6 +3207,7 @@ export type FieldInputTypes = {
       readonly motivo_anulacion: CodecTypes['pg/text@1']['input'] | null;
       readonly id_caja_gasto_reparto: CodecTypes['pg/int4@1']['input'] | null;
       readonly id_caja_rendicion: CodecTypes['pg/int4@1']['input'] | null;
+      readonly id_orden_gasto: CodecTypes['pg/int4@1']['input'] | null;
       readonly monto_base: CodecTypes['pg/numeric@1']['input'] | null;
       readonly origen_detalle: CodecTypes['pg/json@1']['input'] | null;
     };
@@ -3982,6 +3988,8 @@ export type FieldInputTypes = {
       readonly retencion_manual: CodecTypes['pg/bool@1']['input'];
       readonly id_cotizacion: CodecTypes['pg/int4@1']['input'] | null;
       readonly id_ppto_paquete: CodecTypes['pg/int4@1']['input'] | null;
+      readonly porcentaje_deducible: CodecTypes['pg/numeric@1']['input'] | null;
+      readonly id_contrato_deducible: CodecTypes['pg/int4@1']['input'] | null;
       readonly interna: CodecTypes['pg/bool@1']['input'];
       readonly id_empresa: CodecTypes['pg/int4@1']['input'] | null;
       readonly id_orden_base: CodecTypes['pg/int4@1']['input'] | null;
@@ -5426,6 +5434,7 @@ export type StorageColumnTypes = {
       readonly id_caja_rendicion: CodecTypes['pg/int4@1']['output'] | null;
       readonly id_documento_origen: CodecTypes['pg/int4@1']['output'];
       readonly id_obra_incidencia: CodecTypes['pg/int4@1']['output'] | null;
+      readonly id_orden_gasto: CodecTypes['pg/int4@1']['output'] | null;
       readonly monto: CodecTypes['pg/numeric@1']['output'];
       readonly monto_base: CodecTypes['pg/numeric@1']['output'] | null;
       readonly motivo:
@@ -5436,7 +5445,8 @@ export type StorageColumnTypes = {
         | 'APOYO'
         | 'ADICIONAL'
         | 'OTRO'
-        | 'CAJA_CHICA';
+        | 'CAJA_CHICA'
+        | 'COMPRA';
       readonly motivo_anulacion: CodecTypes['pg/text@1']['output'] | null;
       readonly origen_detalle: CodecTypes['pg/json@1']['output'] | null;
       readonly registrado_por: Varchar<255> | null;
@@ -5570,6 +5580,7 @@ export type StorageColumnTypes = {
       readonly id_area: CodecTypes['pg/int4@1']['output'] | null;
       readonly id_categoria: CodecTypes['pg/int4@1']['output'] | null;
       readonly id_centro_costo: CodecTypes['pg/int4@1']['output'] | null;
+      readonly id_contrato_deducible: CodecTypes['pg/int4@1']['output'] | null;
       readonly id_cotizacion: CodecTypes['pg/int4@1']['output'] | null;
       readonly id_empresa: CodecTypes['pg/int4@1']['output'] | null;
       readonly id_fase: CodecTypes['pg/int4@1']['output'] | null;
@@ -5587,6 +5598,7 @@ export type StorageColumnTypes = {
       readonly numero_oc: Varchar<255> | null;
       readonly oc_pdf: Varchar<255> | null;
       readonly periodo: Varchar<255> | null;
+      readonly porcentaje_deducible: CodecTypes['pg/numeric@1']['output'] | null;
       readonly recepcion_sin_guia_en: CodecTypes['pg/timestamptz-temporal@1']['output'] | null;
       readonly recepcion_sin_guia_motivo: CodecTypes['pg/text@1']['output'] | null;
       readonly recepcion_sin_guia_por: Varchar<255> | null;
@@ -7663,6 +7675,7 @@ export type StorageColumnInputTypes = {
       readonly id_caja_rendicion: CodecTypes['pg/int4@1']['input'] | null;
       readonly id_documento_origen: CodecTypes['pg/int4@1']['input'];
       readonly id_obra_incidencia: CodecTypes['pg/int4@1']['input'] | null;
+      readonly id_orden_gasto: CodecTypes['pg/int4@1']['input'] | null;
       readonly monto: CodecTypes['pg/numeric@1']['input'];
       readonly monto_base: CodecTypes['pg/numeric@1']['input'] | null;
       readonly motivo:
@@ -7673,7 +7686,8 @@ export type StorageColumnInputTypes = {
         | 'APOYO'
         | 'ADICIONAL'
         | 'OTRO'
-        | 'CAJA_CHICA';
+        | 'CAJA_CHICA'
+        | 'COMPRA';
       readonly motivo_anulacion: CodecTypes['pg/text@1']['input'] | null;
       readonly origen_detalle: CodecTypes['pg/json@1']['input'] | null;
       readonly registrado_por: CodecTypes['sql/varchar@1']['input'] | null;
@@ -7810,6 +7824,7 @@ export type StorageColumnInputTypes = {
       readonly id_area: CodecTypes['pg/int4@1']['input'] | null;
       readonly id_categoria: CodecTypes['pg/int4@1']['input'] | null;
       readonly id_centro_costo: CodecTypes['pg/int4@1']['input'] | null;
+      readonly id_contrato_deducible: CodecTypes['pg/int4@1']['input'] | null;
       readonly id_cotizacion: CodecTypes['pg/int4@1']['input'] | null;
       readonly id_empresa: CodecTypes['pg/int4@1']['input'] | null;
       readonly id_fase: CodecTypes['pg/int4@1']['input'] | null;
@@ -7827,6 +7842,7 @@ export type StorageColumnInputTypes = {
       readonly numero_oc: CodecTypes['sql/varchar@1']['input'] | null;
       readonly oc_pdf: CodecTypes['sql/varchar@1']['input'] | null;
       readonly periodo: CodecTypes['sql/varchar@1']['input'] | null;
+      readonly porcentaje_deducible: CodecTypes['pg/numeric@1']['input'] | null;
       readonly recepcion_sin_guia_en: CodecTypes['pg/timestamptz-temporal@1']['input'] | null;
       readonly recepcion_sin_guia_motivo: CodecTypes['pg/text@1']['input'] | null;
       readonly recepcion_sin_guia_por: CodecTypes['sql/varchar@1']['input'] | null;
@@ -14839,6 +14855,11 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/int4@1';
                   readonly nullable: true;
                 };
+                readonly id_orden_gasto: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                };
                 readonly monto_base: {
                   readonly nativeType: 'numeric';
                   readonly codecId: 'pg/numeric@1';
@@ -14878,6 +14899,12 @@ type ContractBase = Omit<
                   readonly unique: false;
                 },
                 {
+                  readonly name: 'deductivo_proveedor_id_orden_gasto_idx_b89c9531';
+                  readonly prefix: 'deductivo_proveedor_id_orden_gasto_idx';
+                  readonly columns: readonly ['id_orden_gasto'];
+                  readonly unique: false;
+                },
+                {
                   readonly name: 'deductivo_proveedor_id_obra_incidencia_idx_fe4f8ed6';
                   readonly prefix: 'deductivo_proveedor_id_obra_incidencia_idx';
                   readonly columns: readonly ['id_obra_incidencia'];
@@ -14890,6 +14917,18 @@ type ContractBase = Omit<
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'deductivo_proveedor';
                     readonly columns: readonly ['id_documento_origen'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'documentosOrigen';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'deductivo_proveedor';
+                    readonly columns: readonly ['id_orden_gasto'];
                   };
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
@@ -15894,6 +15933,16 @@ type ContractBase = Omit<
                   readonly nullable: true;
                 };
                 readonly id_ppto_paquete: {
+                  readonly nativeType: 'int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                };
+                readonly porcentaje_deducible: {
+                  readonly nativeType: 'numeric';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly nullable: true;
+                };
+                readonly id_contrato_deducible: {
                   readonly nativeType: 'int4';
                   readonly codecId: 'pg/int4@1';
                   readonly nullable: true;
@@ -27348,6 +27397,7 @@ type ContractBase = Omit<
                 'ADICIONAL',
                 'OTRO',
                 'CAJA_CHICA',
+                'COMPRA',
               ];
             };
             readonly motivo_movimiento: {
@@ -34733,6 +34783,10 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
+              readonly id_orden_gasto: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
               readonly monto_base: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/numeric@1' };
@@ -34787,6 +34841,17 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['id'];
                 };
               };
+              readonly ordenGasto: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'OrdenCompra';
+                };
+                readonly cardinality: 'N:1';
+                readonly on: {
+                  readonly localFields: readonly ['id_orden_gasto'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
               readonly rendicionCaja: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -34830,6 +34895,7 @@ type ContractBase = Omit<
                 readonly motivo_anulacion: { readonly column: 'motivo_anulacion' };
                 readonly id_caja_gasto_reparto: { readonly column: 'id_caja_gasto_reparto' };
                 readonly id_caja_rendicion: { readonly column: 'id_caja_rendicion' };
+                readonly id_orden_gasto: { readonly column: 'id_orden_gasto' };
                 readonly monto_base: { readonly column: 'monto_base' };
                 readonly origen_detalle: { readonly column: 'origen_detalle' };
               };
@@ -41171,6 +41237,14 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
+              readonly porcentaje_deducible: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/numeric@1' };
+              };
+              readonly id_contrato_deducible: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
               readonly interna: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
@@ -41320,6 +41394,17 @@ type ContractBase = Omit<
                 readonly on: {
                   readonly localFields: readonly ['id'];
                   readonly targetFields: readonly ['id_documento_origen'];
+                };
+              };
+              readonly deductivosDelGasto: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'deductivo_proveedor';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['id_orden_gasto'];
                 };
               };
               readonly detalles: {
@@ -41477,6 +41562,8 @@ type ContractBase = Omit<
                 readonly retencion_manual: { readonly column: 'retencion_manual' };
                 readonly id_cotizacion: { readonly column: 'id_cotizacion' };
                 readonly id_ppto_paquete: { readonly column: 'id_ppto_paquete' };
+                readonly porcentaje_deducible: { readonly column: 'porcentaje_deducible' };
+                readonly id_contrato_deducible: { readonly column: 'id_contrato_deducible' };
                 readonly interna: { readonly column: 'interna' };
                 readonly id_empresa: { readonly column: 'id_empresa' };
                 readonly id_orden_base: { readonly column: 'id_orden_base' };
@@ -48228,6 +48315,7 @@ type ContractBase = Omit<
               { readonly name: 'ADICIONAL'; readonly value: 'ADICIONAL' },
               { readonly name: 'OTRO'; readonly value: 'OTRO' },
               { readonly name: 'CAJA_CHICA'; readonly value: 'CAJA_CHICA' },
+              { readonly name: 'COMPRA'; readonly value: 'COMPRA' },
             ];
           };
           readonly estado_deductivo: {

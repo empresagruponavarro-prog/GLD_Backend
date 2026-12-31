@@ -255,7 +255,7 @@ export async function consultarDocumentos(
                        ccp.descripcion::text AS centro_costo_principal, o.id_area, ar.nombre::text AS area_nombre,
                        o.id_requerimiento, r.numero::text AS numero_requerimiento, o.fecha_emision::date::text AS fecha_emision,
                        o.id_ppto_paquete, pq.codigo::text AS paquete_codigo, pq.nombre::text AS paquete_nombre,
-                       (COALESCE(pq.pago_simple, false) OR o.id_orden_base IS NOT NULL) AS pago_simple,
+                       (COALESCE(pq.pago_simple AND r.origen::text = 'PPTO_ADJUDICACION', false) OR o.id_orden_base IS NOT NULL) AS pago_simple,
                        NOT EXISTS (SELECT 1 FROM comprobante cp WHERE cp.id_documento_origen = o.id AND cp.estado::text = 'VIGENTE'
                                       AND cp.tipo::text IN ('FACTURA', 'BOLETA', 'RECIBO_HONORARIOS')) AS sin_comprobante,
                        pqp."IdPresupuesto"::text AS paquete_presupuesto,

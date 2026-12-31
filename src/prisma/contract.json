@@ -1513,6 +1513,10 @@
               {
                 "name": "CAJA_CHICA",
                 "value": "CAJA_CHICA"
+              },
+              {
+                "name": "COMPRA",
+                "value": "COMPRA"
               }
             ]
           },
@@ -8565,6 +8569,13 @@
                   "kind": "scalar"
                 }
               },
+              "id_contrato_deducible": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
               "id_cotizacion": {
                 "nullable": true,
                 "type": {
@@ -8706,6 +8717,13 @@
                   "typeParams": {
                     "length": 255
                   }
+                }
+              },
+              "porcentaje_deducible": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar"
                 }
               },
               "recepcion_sin_guia_en": {
@@ -8964,6 +8982,21 @@
                   "namespace": "public"
                 }
               },
+              "deductivosDelGasto": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "id_orden_gasto"
+                  ]
+                },
+                "to": {
+                  "model": "deductivo_proveedor",
+                  "namespace": "public"
+                }
+              },
               "detalles": {
                 "cardinality": "1:N",
                 "on": {
@@ -9180,6 +9213,9 @@
                 "id_centro_costo": {
                   "column": "id_centro_costo"
                 },
+                "id_contrato_deducible": {
+                  "column": "id_contrato_deducible"
+                },
                 "id_cotizacion": {
                   "column": "id_cotizacion"
                 },
@@ -9230,6 +9266,9 @@
                 },
                 "periodo": {
                   "column": "periodo"
+                },
+                "porcentaje_deducible": {
+                  "column": "porcentaje_deducible"
                 },
                 "recepcion_sin_guia_en": {
                   "column": "recepcion_sin_guia_en"
@@ -16960,6 +16999,13 @@
                   "kind": "scalar"
                 }
               },
+              "id_orden_gasto": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
               "monto": {
                 "nullable": false,
                 "type": {
@@ -17083,6 +17129,21 @@
                   "namespace": "public"
                 }
               },
+              "ordenGasto": {
+                "cardinality": "N:1",
+                "on": {
+                  "localFields": [
+                    "id_orden_gasto"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "OrdenCompra",
+                  "namespace": "public"
+                }
+              },
               "rendicionCaja": {
                 "cardinality": "N:1",
                 "on": {
@@ -17148,6 +17209,9 @@
                 },
                 "id_obra_incidencia": {
                   "column": "id_obra_incidencia"
+                },
+                "id_orden_gasto": {
+                  "column": "id_orden_gasto"
                 },
                 "monto": {
                   "column": "monto"
@@ -39609,8 +39673,8 @@
                   "prefix": "deductivo_proveedor_estado_check"
                 },
                 {
-                  "expression": "\"motivo\" IN ('MATERIAL', 'INCIDENCIA', 'PENALIDAD', 'INCUMPLIMIENTO', 'APOYO', 'ADICIONAL', 'OTRO', 'CAJA_CHICA')",
-                  "name": "deductivo_proveedor_motivo_check_b364eed8",
+                  "expression": "\"motivo\" IN ('MATERIAL', 'INCIDENCIA', 'PENALIDAD', 'INCUMPLIMIENTO', 'APOYO', 'ADICIONAL', 'OTRO', 'CAJA_CHICA', 'COMPRA')",
+                  "name": "deductivo_proveedor_motivo_check_0d577425",
                   "prefix": "deductivo_proveedor_motivo_check"
                 }
               ],
@@ -39691,6 +39755,11 @@
                   "nativeType": "int4",
                   "nullable": true
                 },
+                "id_orden_gasto": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                },
                 "monto": {
                   "codecId": "pg/numeric@1",
                   "nativeType": "numeric",
@@ -39745,6 +39814,23 @@
                   "source": {
                     "columns": [
                       "id_documento_origen"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "deductivo_proveedor"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "documentosOrigen"
+                  }
+                },
+                {
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "id_orden_gasto"
                     ],
                     "namespaceId": "public",
                     "tableName": "deductivo_proveedor"
@@ -39865,6 +39951,14 @@
                   ],
                   "name": "deductivo_proveedor_id_obra_incidencia_idx_fe4f8ed6",
                   "prefix": "deductivo_proveedor_id_obra_incidencia_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "id_orden_gasto"
+                  ],
+                  "name": "deductivo_proveedor_id_orden_gasto_idx_b89c9531",
+                  "prefix": "deductivo_proveedor_id_orden_gasto_idx",
                   "unique": false
                 }
               ],
@@ -41379,6 +41473,11 @@
                   "nativeType": "int4",
                   "nullable": true
                 },
+                "id_contrato_deducible": {
+                  "codecId": "pg/int4@1",
+                  "nativeType": "int4",
+                  "nullable": true
+                },
                 "id_cotizacion": {
                   "codecId": "pg/int4@1",
                   "nativeType": "int4",
@@ -41491,6 +41590,11 @@
                   "typeParams": {
                     "length": 255
                   }
+                },
+                "porcentaje_deducible": {
+                  "codecId": "pg/numeric@1",
+                  "nativeType": "numeric",
+                  "nullable": true
                 },
                 "recepcion_sin_guia_en": {
                   "codecId": "pg/timestamptz-temporal@1",
@@ -56224,7 +56328,8 @@
                 "APOYO",
                 "ADICIONAL",
                 "OTRO",
-                "CAJA_CHICA"
+                "CAJA_CHICA",
+                "COMPRA"
               ]
             },
             "motivo_movimiento": {
@@ -56403,7 +56508,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "d35b2d6275d56fe2c42ac214277e7baf41a2873158ee2685a076c3f64ec3842a"
+    "storageHash": "8da0c6c98832c5731560dcef4be0eb3f789810020e77e58074bd47504a347c28"
   },
   "capabilities": {
     "postgres": {

@@ -8,10 +8,12 @@ import {
   IsNumber,
   IsOptional,
   IsString,
+  Max,
   MaxLength,
   Min,
   ValidateNested,
 } from 'class-validator';
+import type { DescuentoOrdenDto } from '../../valorizaciones/shared/deductivo-de-origen.js';
 import { PaginationQueryDto } from '../../../platform/db/pagination.dto.js';
 
 export const TIPO_OC_VALUES = ['PRODUCTO', 'SERVICIO'] as const;
@@ -217,6 +219,31 @@ export class CreateDocumentoOrigenDto {
   @IsInt()
   @Min(1)
   id_requerimiento?: number;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    description: 'Paquete del presupuesto aprobado de la obra (plan 23). `null` = otro gasto, sin paquete. Una OC de un FUR toma el del FUR',
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  id_ppto_paquete?: number | null;
+
+  @ApiPropertyOptional({ nullable: true, example: 100, description: 'Porcentaje del total (con IGV) que se descuenta al contratista del paquete; 0 o `null` = no se descuenta' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(100)
+  porcentaje_deducible?: number | null;
+
+  @ApiPropertyOptional({ nullable: true, description: 'Contrato al que se descuenta; solo hace falta si el paquete tiene más de un contratista' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  id_contrato_deducible?: number | null;
 
   @ApiPropertyOptional({
     type: [CreateDocumentoOrigenDetalleDto],
@@ -499,6 +526,21 @@ export class DocumentoOrigenResponseDto {
     description: 'Recepción en almacén, calculada sobre las líneas de producto',
   })
   estado_recepcion: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  id_ppto_paquete: number | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  nombre_paquete: string | null;
+
+  @ApiPropertyOptional({ nullable: true, example: '100', description: 'Porcentaje que se descuenta al contratista del paquete' })
+  porcentaje_deducible: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  id_contrato_deducible: number | null;
+
+  @ApiPropertyOptional({ nullable: true, description: 'Descuento al contratista que nació de la orden (solo en el detalle)' })
+  descuento: DescuentoOrdenDto | null;
 
   @ApiPropertyOptional({ type: [DocumentoOrigenDetalleResponseDto] })
   detalles: DocumentoOrigenDetalleResponseDto[];

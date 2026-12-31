@@ -523,7 +523,7 @@ describe('Compras: FUR, OC y recepción (e2e)', () => {
       const borrador = await crearPaquete('E2E-FUR-PQ-C', obra, 'EN_DESARROLLO');
 
       const lista = (await api().get('/paquetes').query({ id_centro_costo: obra }).expect(200)).body;
-      expect(lista).toEqual([{ id: bueno, codigo: 'PQ-01', nombre: 'E2E-FUR-PQ-A PAQUETE', presupuesto: 'E2E-FUR-PQ-A' }]);
+      expect(lista).toEqual([{ id_categoria: null, contratistas: [], id: bueno, codigo: 'PQ-01', nombre: 'E2E-FUR-PQ-A PAQUETE', presupuesto: 'E2E-FUR-PQ-A' }]);
       await api().get('/paquetes').expect(400);
 
       const base = { fecha: '2026-10-10', id_centro_costo: obra, id_solicitante: trabajadorId, justificacion: 'x', lineas: [{ id_producto: productoId, cantidad: '2' }] };

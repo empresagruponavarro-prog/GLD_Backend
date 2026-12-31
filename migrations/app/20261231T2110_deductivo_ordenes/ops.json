@@ -1,0 +1,322 @@
+[
+  {
+    "id": "dropCheckConstraint.deductivo_proveedor.deductivo_proveedor_motivo_check_b364eed8",
+    "label": "Drop check constraint \"deductivo_proveedor_motivo_check_b364eed8\" on \"deductivo_proveedor\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "deductivo_proveedor_motivo_check_b364eed8",
+        "table": "deductivo_proveedor"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"deductivo_proveedor_motivo_check_b364eed8\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "deductivo_proveedor_motivo_check_b364eed8",
+          "public",
+          "\"public\".\"deductivo_proveedor\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"deductivo_proveedor_motivo_check_b364eed8\"",
+        "sql": "ALTER TABLE \"public\".\"deductivo_proveedor\" DROP CONSTRAINT \"deductivo_proveedor_motivo_check_b364eed8\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"deductivo_proveedor_motivo_check_b364eed8\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "deductivo_proveedor_motivo_check_b364eed8",
+          "public",
+          "\"public\".\"deductivo_proveedor\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.deductivo_proveedor.id_orden_gasto",
+    "label": "Add column \"id_orden_gasto\" to \"deductivo_proveedor\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "id_orden_gasto",
+        "table": "deductivo_proveedor"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"id_orden_gasto\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "deductivo_proveedor",
+          "id_orden_gasto"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"id_orden_gasto\"",
+        "sql": "ALTER TABLE \"public\".\"deductivo_proveedor\" ADD COLUMN \"id_orden_gasto\" int4"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"id_orden_gasto\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "deductivo_proveedor",
+          "id_orden_gasto"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.documentosOrigen.id_contrato_deducible",
+    "label": "Add column \"id_contrato_deducible\" to \"documentosOrigen\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "id_contrato_deducible",
+        "table": "documentosOrigen"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"id_contrato_deducible\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "documentosOrigen",
+          "id_contrato_deducible"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"id_contrato_deducible\"",
+        "sql": "ALTER TABLE \"public\".\"documentosOrigen\" ADD COLUMN \"id_contrato_deducible\" int4"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"id_contrato_deducible\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "documentosOrigen",
+          "id_contrato_deducible"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.documentosOrigen.porcentaje_deducible",
+    "label": "Add column \"porcentaje_deducible\" to \"documentosOrigen\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "porcentaje_deducible",
+        "table": "documentosOrigen"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"porcentaje_deducible\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "documentosOrigen",
+          "porcentaje_deducible"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"porcentaje_deducible\"",
+        "sql": "ALTER TABLE \"public\".\"documentosOrigen\" ADD COLUMN \"porcentaje_deducible\" numeric"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"porcentaje_deducible\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "documentosOrigen",
+          "porcentaje_deducible"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.deductivo_proveedor.deductivo_proveedor_motivo_check_0d577425",
+    "label": "Add check constraint \"deductivo_proveedor_motivo_check_0d577425\" on \"deductivo_proveedor\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "deductivo_proveedor_motivo_check_0d577425",
+        "table": "deductivo_proveedor"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"deductivo_proveedor_motivo_check_0d577425\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "deductivo_proveedor_motivo_check_0d577425",
+          "public",
+          "\"public\".\"deductivo_proveedor\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"deductivo_proveedor_motivo_check_0d577425\"",
+        "sql": "ALTER TABLE \"public\".\"deductivo_proveedor\" ADD CONSTRAINT \"deductivo_proveedor_motivo_check_0d577425\" CHECK (\"motivo\" IN ('MATERIAL', 'INCIDENCIA', 'PENALIDAD', 'INCUMPLIMIENTO', 'APOYO', 'ADICIONAL', 'OTRO', 'CAJA_CHICA', 'COMPRA'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"deductivo_proveedor_motivo_check_0d577425\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "deductivo_proveedor_motivo_check_0d577425",
+          "public",
+          "\"public\".\"deductivo_proveedor\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.deductivo_proveedor.deductivo_proveedor_id_orden_gasto_idx_b89c9531",
+    "label": "Create index \"deductivo_proveedor_id_orden_gasto_idx_b89c9531\" on \"deductivo_proveedor\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "deductivo_proveedor_id_orden_gasto_idx_b89c9531",
+        "table": "deductivo_proveedor"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"deductivo_proveedor_id_orden_gasto_idx_b89c9531\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"deductivo_proveedor_id_orden_gasto_idx_b89c9531\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"deductivo_proveedor_id_orden_gasto_idx_b89c9531\"",
+        "sql": "CREATE INDEX \"deductivo_proveedor_id_orden_gasto_idx_b89c9531\" ON \"public\".\"deductivo_proveedor\" (\"id_orden_gasto\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"deductivo_proveedor_id_orden_gasto_idx_b89c9531\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"deductivo_proveedor_id_orden_gasto_idx_b89c9531\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.deductivo_proveedor.deductivo_proveedor_id_orden_gasto_fkey",
+    "label": "Add foreign key \"deductivo_proveedor_id_orden_gasto_fkey\" on \"deductivo_proveedor\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "deductivo_proveedor_id_orden_gasto_fkey",
+        "table": "deductivo_proveedor"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"deductivo_proveedor_id_orden_gasto_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "deductivo_proveedor_id_orden_gasto_fkey",
+          "public",
+          "\"public\".\"deductivo_proveedor\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"deductivo_proveedor_id_orden_gasto_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"deductivo_proveedor\"\nADD CONSTRAINT \"deductivo_proveedor_id_orden_gasto_fkey\"\nFOREIGN KEY (\"id_orden_gasto\")\nREFERENCES \"public\".\"documentosOrigen\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"deductivo_proveedor_id_orden_gasto_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "deductivo_proveedor_id_orden_gasto_fkey",
+          "public",
+          "\"public\".\"deductivo_proveedor\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.deductivo_proveedor.unico_por_orden",
+    "label": "Un descuento vigente por cada orden",
+    "summary": "Unico parcial sobre id_orden_gasto mientras el deductivo no este anulado",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "deductivo_unico_por_orden"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "crear el indice unico parcial",
+        "sql": "CREATE UNIQUE INDEX IF NOT EXISTS \"deductivo_unico_por_orden\" ON \"public\".\"deductivo_proveedor\" (\"id_orden_gasto\") WHERE \"id_orden_gasto\" IS NOT NULL AND \"estado\" <> 'ANULADO'",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "el indice existe",
+        "sql": "SELECT EXISTS (SELECT 1 FROM pg_indexes WHERE schemaname = 'public' AND indexname = 'deductivo_unico_por_orden') AS \"result\"",
+        "params": []
+      }
+    ]
+  }
+]

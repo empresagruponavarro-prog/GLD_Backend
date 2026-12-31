@@ -4,6 +4,7 @@ import { pageParams, toPaginated, type Paginated } from '../../../platform/db/pa
 import { DB, type Database } from '../../../prisma/prisma.module.js';
 import { AlmacenSql, B, I, IN, T, TN, sqlTag, type Tx } from '../../almacen/shared/almacen-sql.js';
 import { insertarFondoCajaChica } from '../../caja-chica/shared/crear-fondo.js';
+import { leerOrdenGasto, sincronizarDeductivoDeOrden } from '../../valorizaciones/shared/deductivo-de-origen.js';
 import { exigirMontosEditables, exigirSinDescuentos, exigirSinValorizaciones } from '../../valorizaciones/shared/guardas.js';
 import { impedimentosDePagoYAlmacen, marcarDocumentoAnulado } from '../shared/anular-documento.js';
 import { InventarioLedger } from '../../almacen/shared/inventario-ledger.js';
@@ -340,7 +341,7 @@ export class AdministracionHandler {
     return this.getById(id);
   }
 
-  async actualizarDeducciones(id: number, dto: UpdateDeduccionesDto): Promise<DocumentoDetalle> {
+  async actualizarDeducciones(id: number, dto: UpdateDeduccionesDto, user?: AuthUser): Promise<DocumentoDetalle> {
     await this.db.transaction(async (tx) => {
       const q = sqlTag(this.sql);
       const [doc] = await q.rows<{
@@ -398,6 +399,7 @@ export class AdministracionHandler {
         if (!a) throw new BadRequestException(`Área ${dto.id_area} no existe o está inactiva`);
       }
 
+      const antes = await leerOrdenGasto(this.sql, tx, id);
       const afecto = dto.afecto_igv ?? doc.afecto;
       const monto = Number(doc.monto);
       const igv = afecto ? redondear((monto * IGV_PCT) / 100) : 0;
@@ -457,6 +459,7 @@ export class AdministracionHandler {
                                    THEN NULLIF(${dto.fecha_vencimiento ?? ''}::text, '')::date ELSE fecha_vencimiento END,
           id_area = CASE WHEN ${dto.id_area !== undefined}::boolean THEN ${dto.id_area ?? 0}::int ELSE id_area END
          WHERE id = ${id}::int`;
+      await sincronizarDeductivoDeOrden(this.sql, tx, id, user?.usuario ?? 'SISTEMA', antes);
     });
     return this.getById(id);
   }

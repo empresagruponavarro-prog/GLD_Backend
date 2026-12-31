@@ -7,10 +7,10 @@ import { apiConSesion, borrarUsuarioE2E, crearUsuarioE2E } from './helpers/sesio
 import { AppModule } from './../src/app.module.js';
 
 /**
- * Plan 23, F2: descuento al contratista de lo que se pagó por él con caja chica. Escribe en la BD de `DATABASE_URL` y limpia
+ * Plan 23, F2 y F3: descuento al contratista de lo que se pagó por él con caja chica o con una orden. Escribe en la BD de `DATABASE_URL` y limpia
  * sus datos (centros de costos y anexos `E2E-DC-*`).
  */
-describe('Caja chica: descuento al contratista (e2e)', () => {
+describe('Descuento al contratista (e2e)', () => {
   let app: INestApplication<App>;
   let db: pg.Client;
   const api = () => apiConSesion(app);
@@ -29,6 +29,9 @@ describe('Caja chica: descuento al contratista (e2e)', () => {
   let ordenA = 0;
   let solicitante = 0;
   let fondoNuevo = 0;
+  let proveedor = 0;
+  let producto = 0;
+  let categoria = 0;
 
   const ccs = `(select id from "CentroCostos" where centro_costo like 'E2E-DC-%')`;
   const personas = `(select id from anexos where "Anexo" like 'E2E-DC-%')`;
@@ -38,6 +41,9 @@ describe('Caja chica: descuento al contratista (e2e)', () => {
     const ordenes = `(select id from "documentosOrigen" where id_centro_costo in ${ccs})`;
     await db.query(`delete from valorizacion where id_contrato in (select id from contrato_valorizacion where id_documento_origen in ${ordenes})`);
     await db.query(`delete from deductivo_proveedor where id_documento_origen in ${ordenes}`);
+    await db.query(`delete from almacen_documento_detalle where id_documento in (select id from almacen_documento where id_centro_costo in ${ccs})`);
+    await db.query(`delete from almacen_documento where id_centro_costo in ${ccs}`);
+    await db.query(`delete from "ordenCompraDetalle" where id_orden_compra in ${ordenes}`);
     await db.query(`delete from tipo_cambio_diario where moneda_id = 'E2X'`);
     const docs = await db.query(`select id_documento_origen as id from caja_rendicion_documento where id_rendicion in (select id from caja_rendicion where id_fondo in ${fondos})`);
     await db.query(`delete from caja_gasto where id_fondo in ${fondos}`);
@@ -95,6 +101,9 @@ describe('Caja chica: descuento al contratista (e2e)', () => {
     ppto = await presupuesto(obraA, 'E2E-DC-P1');
     pqVidrios = await paquete(ppto, 'E01', 'E2E VIDRIOS');
     pqPintura = await paquete(ppto, 'E02', 'E2E PINTURA');
+    ({ id: producto, id_categoria: categoria } = (await db.query(`select id, id_categoria from producto where tipo_producto = 'PRODUCTO' and estado and id_categoria is not null order by id limit 1`)).rows[0]);
+    await db.query('update ppto_paquete set id_categoria = $1 where id = $2', [categoria, pqVidrios]);
+    proveedor = await uno(`insert into anexos ("tipoAnexo", "Anexo", estado) values ('Proveedor', 'E2E-DC-FERRETERIA', true) returning id`);
     pqDeB = await paquete(await presupuesto(obraB, 'E2E-DC-P2'), 'E01', 'E2E DE B');
 
     const trabajador = await uno(`insert into anexos ("tipoAnexo", "Anexo", estado) values ('Trabajador', 'E2E-DC-TRABAJADOR', true) returning id`);
@@ -274,5 +283,142 @@ describe('Caja chica: descuento al contratista (e2e)', () => {
     ).expect(bien);
     const { body } = await api().get(`/operaciones/obra/${obraA}/fondo-fijo`).expect(200);
     expect(body.incidencias.find((i: { id: number }) => i.id === inc)).toMatchObject({ gastado: '90.00', por_descontar: '30.00' });
+  });
+
+  // ─────────────────────────────────────────────────────── órdenes (F3)
+
+  const pedido = (extra: Record<string, unknown> = {}) => ({
+    tipo_oc: 'PRODUCTO', id_centro_costo: obraA, id_ppto_paquete: pqVidrios, id_anexo: proveedor, moneda_id: 'PEN', moneda_simbolo: 'S/', fecha_emision: '2026-11-10',
+    igv: 18, porcentaje_deducible: 100, detalles: [{ id_producto: producto, cantidad: 2, precio: 50 }], ...extra,
+  });
+  const ordenar = (extra: Record<string, unknown> = {}) => api().post('/documentos/origen').send(pedido(extra));
+  const editar = (id: number, extra: Record<string, unknown>) => api().patch(`/documentos/origen/${id}`).send(extra);
+  const deLaOrden = async (id: number) => (await db.query('select * from deductivo_proveedor where id_orden_gasto = $1 order by id', [id])).rows;
+  const anularOrden = (id: number) => api().post(`/administracion/documentos-origen/${id}/anular`).send({ motivo: 'E2E' });
+
+  it('el descuento nace con la orden, se rehace al cambiarla y se anula con ella', async () => {
+    const costo = async () => {
+      const f = await operativo(obraA, pqVidrios);
+      return Number(f.adicionales) - Number(f.descontado);
+    };
+    const antes = await costo();
+    const { body: o } = await ordenar().expect(bien);
+    expect(o).toMatchObject({
+      id_ppto_paquete: pqVidrios, nombre_paquete: 'E2E VIDRIOS', id_categoria: categoria, porcentaje_deducible: '100.00', id_contrato_deducible: contratoA,
+      descuento: { id_contrato: contratoA, proveedor: 'E2E-DC-CONTRATISTA', numero_orden: 'E2E-DC-OS1', monto: '118.00', estado: 'PENDIENTE', aplicado: false, aviso: null },
+    });
+    const [d] = await deLaOrden(o.id);
+    expect([Number(d.monto), Number(d.monto_base), d.motivo, d.id_documento_origen]).toEqual([118, 100, 'COMPRA', ordenA]);
+    // Lo descontado al 100 % no le cuesta nada a la obra.
+    expect(await costo()).toBeCloseTo(antes, 2);
+
+    // Lo ven el contratista en su contrato y en la constancia, y su orden no se puede anular.
+    const suyos = (await api().get(`/valorizaciones/contratos/${contratoA}/deductivos`).expect(200)).body;
+    expect(suyos.find((x: { id: number }) => x.id === d.id)).toMatchObject({ id_orden_gasto: o.id, origen: { orden: o.numero_oc, rendicion: null, importe: '118.00', porcentaje: 100 } });
+    const hoja = (await api().get(`/valorizaciones/contratos/${contratoA}/constancia-descuento?orden=${o.id}`).expect(200)).body;
+    expect(hoja).toMatchObject({ rendiciones: [], ordenes: [o.numero_oc], anulado: false, total: '118.00' });
+    expect(hoja.filas).toHaveLength(1);
+    expect((await anularOrden(ordenA).expect(409)).body).toMatchObject({ codigo: 'CONTRATO_CON_DESCUENTOS', message: expect.stringContaining(o.numero_oc) });
+
+    // Cambiar el % o el importe rehace el mismo descuento; un cambio ajeno no lo toca.
+    await editar(o.id, { porcentaje_deducible: 50 }).expect(bien);
+    await editar(o.id, { comentarios: 'SOLO EL TEXTO' }).expect(bien);
+    expect((await deLaOrden(o.id)).map((x) => [x.id, Number(x.monto), Number(x.monto_base)])).toEqual([[d.id, 59, 50]]);
+    await editar(o.id, { igv: 36, detalles: [{ id_producto: producto, cantidad: 4, precio: 50 }] }).expect(bien);
+    expect((await deLaOrden(o.id)).map((x) => [x.id, Number(x.monto), Number(x.monto_base)])).toEqual([[d.id, 118, 100]]);
+    await api().patch(`/administracion/documentos-origen/${o.id}/deducciones`).send({ afecto_igv: false }).expect(bien);
+    expect((await deLaOrden(o.id)).map((x) => Number(x.monto))).toEqual([100]);
+
+    // Quitar la casilla lo anula; uno anulado desde Valorizaciones no vuelve por editar otra cosa.
+    await editar(o.id, { porcentaje_deducible: null }).expect(bien);
+    expect((await deLaOrden(o.id)).map((x) => x.estado)).toEqual(['ANULADO']);
+    const otra = (await editar(o.id, { porcentaje_deducible: 25 }).expect(bien)).body;
+    await api().post(`/valorizaciones/deductivos/${otra.descuento.id_deductivo}/anular`).send({ motivo: 'NO CORRESPONDE' }).expect(bien);
+    const quieta = (await editar(o.id, { detalles: [{ id_producto: producto, cantidad: 1, precio: 50 }] }).expect(bien)).body;
+    expect(quieta.descuento).toMatchObject({ estado: 'ANULADO', motivo_anulacion: 'NO CORRESPONDE' });
+    await editar(o.id, { porcentaje_deducible: 30 }).expect(bien);
+
+    await anularOrden(o.id).expect(bien);
+    expect((await deLaOrden(o.id)).map((x) => x.estado)).toEqual(['ANULADO', 'ANULADO', 'ANULADO']);
+    expect(await costo()).toBeCloseTo(antes, 2);
+  });
+
+  it('con el descuento en una valorización la orden no se rehace, no se anula ni se elimina', async () => {
+    const { body: o } = await ordenar().expect(bien);
+    const [d] = await deLaOrden(o.id);
+    const v = await uno(
+      `insert into valorizacion (id_contrato, tipo, numero, estado, vigente, fecha_corte, origen_monto) values ($1, 'VALORIZACION', 1, 'BORRADOR', true, now(), 'PLAN') returning id`,
+      [contratoA],
+    );
+    await db.query('insert into valorizacion_deductivo (id_valorizacion, id_deductivo, monto) values ($1, $2, 118)', [v, d.id]);
+    const intentos = [await editar(o.id, { porcentaje_deducible: 50 }), await anularOrden(o.id), await api().delete(`/documentos/origen/${o.id}`)];
+    expect(intentos.map((x) => [x.status, x.body.codigo])).toEqual(Array(3).fill([409, 'DEDUCTIVO_APLICADO']));
+    await editar(o.id, { comentarios: 'EL TEXTO SI' }).expect(bien);
+    expect((await api().get(`/documentos/origen/${o.id}`).expect(200)).body.descuento).toMatchObject({ aplicado: true, monto: '118.00' });
+    await db.query('delete from valorizacion where id = $1', [v]);
+    await api().delete(`/documentos/origen/${o.id}`).expect(200);
+    expect((await db.query('select estado, id_orden_gasto from deductivo_proveedor where id = $1', [d.id])).rows).toEqual([{ estado: 'ANULADO', id_orden_gasto: null }]);
+  });
+
+  it('qué órdenes no se pueden descontar, y el paquete del requerimiento no se cambia', async () => {
+    expect((await ordenar({ id_anexo: contratista }).expect(409)).body.codigo).toBe('CONTRATISTA_ES_PROVEEDOR');
+    expect((await ordenar({ id_ppto_paquete: pqPintura }).expect(409)).body.codigo).toBe('PAQUETE_SIN_CONTRATISTA');
+    expect((await ordenar({ id_ppto_paquete: null }).expect(409)).body.codigo).toBe('PAQUETE_SIN_CONTRATISTA');
+    expect((await ordenar({ id_ppto_paquete: pqDeB }).expect(400)).body.codigo).toBe('PAQUETE_INVALIDO');
+    await ordenar({ porcentaje_deducible: 101 }).expect(400);
+
+    // Sin paquete, la categoría es la elegida; y a una orden ya hecha tampoco se le pone al contratista de proveedor.
+    const libre = (await ordenar({ id_ppto_paquete: null, porcentaje_deducible: null, id_categoria: categoria }).expect(bien)).body;
+    expect(libre).toMatchObject({ id_ppto_paquete: null, id_categoria: categoria, descuento: null });
+    await editar(libre.id, { id_ppto_paquete: pqVidrios, porcentaje_deducible: 10 }).expect(bien);
+    expect((await editar(libre.id, { id_anexo: contratista }).expect(409)).body.codigo).toBe('CONTRATISTA_ES_PROVEEDOR');
+    await anularOrden(libre.id).expect(bien);
+
+    const fur = await uno(`insert into requerimiento (id_centro_costo, id_solicitante, justificacion, numero, fecha, estado, id_ppto_paquete) values ($1, $2, 'E2E', 'F-E2E-DC', now(), 'APROBADO', $3) returning id`, [
+      obraA, solicitante, pqVidrios,
+    ]);
+    const linea = await uno('insert into requerimiento_detalle (id_requerimiento, id_producto, cantidad, cantidad_aprobada) values ($1, $2, 5, 5) returning id', [fur, producto]);
+    const desdeFur = (extra: Record<string, unknown>) =>
+      ordenar({ id_requerimiento: fur, id_ppto_paquete: undefined, detalles: [{ id_producto: producto, cantidad: 1, precio: 50, id_requerimiento_detalle: linea }], ...extra });
+    expect((await desdeFur({ id_ppto_paquete: pqPintura }).expect(400)).body.codigo).toBe('PAQUETE_INVALIDO');
+    const suya = (await desdeFur({}).expect(bien)).body;
+    expect(suya).toMatchObject({ id_ppto_paquete: pqVidrios, descuento: { monto: '68.00' } });
+    expect((await editar(suya.id, { id_ppto_paquete: null }).expect(400)).body.codigo).toBe('PAQUETE_INVALIDO');
+    await anularOrden(suya.id).expect(bien);
+    await db.query('delete from "ordenCompraDetalle" where id_orden_compra = $1', [suya.id]);
+    await db.query('delete from requerimiento_detalle where id = $1', [linea]);
+  });
+
+  it('RN-16: avisa que el material de una PECOSA ya se le descuenta con la orden', async () => {
+    const almacen = await uno('select id from almacen order by id limit 1');
+    const salida = await uno(
+      `insert into almacen_documento (numero, fecha, id_almacen, naturaleza, motivo, id_centro_costo, id_entregado_a) values ('SAL-E2E-DC', '2026-11-12', $1, 'SALIDA', 'CONSUMO', $2, $3) returning id`,
+      [almacen, obraA, contratista],
+    );
+    await db.query('insert into almacen_documento_detalle (id_documento, id_producto, cantidad, costo_unitario) values ($1, $2, 1, 50)', [salida, producto]);
+    const aviso = async () => (await api().get(`/valorizaciones/contratos/${contratoA}/materiales`).expect(200)).body[0].ya_descontado_en;
+    expect(await aviso()).toBeNull();
+    const { body: o } = await ordenar().expect(bien);
+    expect(await aviso()).toBe(o.numero_oc);
+    expect((await api().get(`/valorizaciones/contratos/${contratoA}/resumen`).expect(200)).body.pecosas_pendientes).toMatchObject([{ ya_descontado_en: o.numero_oc }]);
+    await anularOrden(o.id).expect(bien);
+    expect(await aviso()).toBeNull();
+  });
+
+  it('una orden a mano de un paquete de pago simple sigue la regla del viernes; la adjudicada no', async () => {
+    const { body: o } = await ordenar({ porcentaje_deducible: null }).expect(bien);
+    await db.query('update ppto_paquete set pago_simple = true where id = $1', [pqVidrios]);
+    const simple = async (id: number) => (await api().get(`/administracion/documentos-origen/${id}`).expect(200)).body.pago_simple;
+    expect([await simple(o.id), await simple(ordenA)]).toEqual([false, true]);
+    await db.query('update ppto_paquete set pago_simple = false where id = $1', [pqVidrios]);
+    await anularOrden(o.id).expect(bien);
+  });
+
+  it('una orden en dólares se descuenta en soles al cambio del día', async () => {
+    await db.query(`insert into tipo_cambio_diario (fecha, moneda_id, compra, venta) values ('2026-01-01', 'E2X', 3.9, 4) on conflict do nothing`);
+    const { body: o } = await ordenar({ moneda_id: 'E2X', moneda_simbolo: 'X', porcentaje_deducible: 50 }).expect(bien);
+    const [d] = await deLaOrden(o.id);
+    expect([Number(d.monto), Number(d.monto_base)]).toEqual([236, 200]);
+    await anularOrden(o.id).expect(bien);
   });
 });

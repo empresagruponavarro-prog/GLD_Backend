@@ -20,10 +20,14 @@ export class DeductivosController {
   }
 
   @Get('contratos/:id/constancia-descuento')
-  @TambienDesde('caja-chica')
-  @ApiOperation({ summary: 'Constancia de descuento para que la firme el contratista', description: 'Lo descontado por gastos de caja chica; con `rendicion` (id), solo los de esa rendición' })
-  constancia(@Param('id', ParseIntPipe) id: number, @Query('rendicion', new ParseIntPipe({ optional: true })) rendicion?: number) {
-    return this.handler.constancia(id, rendicion);
+  @TambienDesde('caja-chica', 'documentos.origen')
+  @ApiOperation({ summary: 'Constancia de descuento para que la firme el contratista', description: 'Lo descontado por gastos de caja chica y por órdenes; con `rendicion` u `orden` (id), solo lo de esa rendición u orden' })
+  constancia(
+    @Param('id', ParseIntPipe) id: number,
+    @Query('rendicion', new ParseIntPipe({ optional: true })) rendicion?: number,
+    @Query('orden', new ParseIntPipe({ optional: true })) orden?: number,
+  ) {
+    return this.handler.constancia(id, rendicion, orden);
   }
 
   @Get('contratos/:id/materiales')

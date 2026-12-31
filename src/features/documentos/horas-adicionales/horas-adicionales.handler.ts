@@ -249,10 +249,11 @@ export class HorasAdicionalesHandler {
              o.moneda_id::text AS moneda_id, o.moneda_simbolo::text AS moneda_simbolo, COALESCE(o.afecto_igv, true) AS afecto_igv, o.dias_credito,
              COALESCE(NULLIF(o.numero_documento, ''), NULLIF(o.numero_oc, ''))::text AS numero,
              COALESCE(NULLIF(a."NombreComercial", ''), a."Anexo")::text AS proveedor,
-             COALESCE(pq.pago_simple, false) AS pago_simple, pq.nombre::text AS paquete
+             COALESCE(pq.pago_simple AND r.origen::text = 'PPTO_ADJUDICACION', false) AS pago_simple, pq.nombre::text AS paquete
         FROM "documentosOrigen" o
         LEFT JOIN anexos a ON a.id = o.id_anexo
         LEFT JOIN ppto_paquete pq ON pq.id = o.id_ppto_paquete
+        LEFT JOIN requerimiento r ON r.id = o.id_requerimiento
        WHERE o.id = ${idDocumento}::int`;
     if (filas.length === 0) throw new NotFoundException(`Documento de origen ${idDocumento} no encontrado`);
     return filas[0];
@@ -268,7 +269,7 @@ export class HorasAdicionalesHandler {
       throw new ConflictException({ codigo: 'ORDEN_ES_ADICIONAL', message: 'Es una OS adicional: registre las horas en la orden original' });
     }
     if (!o.pago_simple) {
-      throw new ConflictException({ codigo: 'ORDEN_NO_ES_PAGO_SIMPLE', message: 'Solo las órdenes de un paquete de pago simple admiten horas adicionales' });
+      throw new ConflictException({ codigo: 'ORDEN_NO_ES_PAGO_SIMPLE', message: 'Solo las órdenes adjudicadas de un paquete de pago simple admiten horas adicionales' });
     }
     if (o.id_anexo === null || o.id_centro_costo === null) {
       throw new ConflictException({ codigo: 'ORDEN_INCOMPLETA', message: 'La orden no tiene proveedor o centro de costos' });

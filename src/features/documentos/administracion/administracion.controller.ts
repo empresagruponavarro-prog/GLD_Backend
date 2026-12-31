@@ -91,8 +91,8 @@ export class AdministracionController {
   })
   @ApiOkResponse({ description: 'Documento actualizado' })
   @ApiConflictResponse({ description: 'Tiene pagos o el nuevo monto es menor a lo programado' })
-  deducciones(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateDeduccionesDto): Promise<DocumentoDetalle> {
-    return this.handler.actualizarDeducciones(id, dto);
+  deducciones(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateDeduccionesDto, @CurrentUser() user?: AuthUser): Promise<DocumentoDetalle> {
+    return this.handler.actualizarDeducciones(id, dto, user);
   }
 
   @Accion('ver')

@@ -1,5 +1,5 @@
 import { ConflictException } from '@nestjs/common';
-import { AlmacenSql, I, T, sqlTag, type Tx } from '../../almacen/shared/almacen-sql.js';
+import { AlmacenSql, B, I, T, sqlTag, type Tx } from '../../almacen/shared/almacen-sql.js';
 import { contratoDeDocumento, tieneMovimientoDePago } from './datos.js';
 
 /**
@@ -49,15 +49,18 @@ export async function exigirMontosEditables(sql: AlmacenSql, tx: Tx, idDocumento
 }
 
 /**
- * RN-24 (plan 23): descuentos vigentes de la orden que nacieron de un gasto; anularla los dejaría sin contratista. Texto como el de
+ * RN-24 (plan 23): descuentos vigentes de la orden que nacieron de un gasto o de otra orden; anularla los dejaría sin contratista. Texto como el de
  * `impedimentoPorValorizaciones`, o `null`.
  */
 export async function impedimentoPorDescuentos(sql: AlmacenSql, tx: Tx | undefined, idDocumento: number): Promise<string | null> {
-  const filas = await sqlTag(sql).rows<{ numero: string }>({ numero: T }, tx)`
-    SELECT DISTINCT r.numero::text AS numero FROM deductivo_proveedor d JOIN caja_rendicion r ON r.id = d.id_caja_rendicion
-     WHERE d.id_documento_origen = ${idDocumento}::int AND d.estado::text <> 'ANULADO' ORDER BY 1`;
+  const filas = await sqlTag(sql).rows<{ numero: string; es_orden: boolean }>({ numero: T, es_orden: B }, tx)`
+    SELECT DISTINCT COALESCE(r.numero, o.numero_documento, o.numero_oc)::text AS numero, (d.id_orden_gasto IS NOT NULL) AS es_orden
+      FROM deductivo_proveedor d LEFT JOIN caja_rendicion r ON r.id = d.id_caja_rendicion LEFT JOIN "documentosOrigen" o ON o.id = d.id_orden_gasto
+     WHERE d.id_documento_origen = ${idDocumento}::int AND d.estado::text <> 'ANULADO' AND (r.id IS NOT NULL OR o.id IS NOT NULL) ORDER BY 1`;
   if (filas.length === 0) return null;
-  return `la orden tiene descuentos vigentes de caja chica (${filas.map((f) => f.numero).join(', ')}). Anúlelos primero en Valorizaciones o anule la rendición`;
+  const lista = (ordenes: boolean) => filas.filter((f) => f.es_orden === ordenes).map((f) => f.numero).join(', ');
+  const de = [lista(false) && `de caja chica (${lista(false)})`, lista(true) && `de órdenes (${lista(true)})`].filter(Boolean).join(' y ');
+  return `la orden tiene descuentos vigentes ${de}. Anúlelos primero en Valorizaciones, o anule la rendición o la orden de la que vienen`;
 }
 
 export async function exigirSinDescuentos(sql: AlmacenSql, tx: Tx, idDocumento: number, accion: string): Promise<void> {

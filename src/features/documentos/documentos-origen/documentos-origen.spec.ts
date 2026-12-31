@@ -6,6 +6,15 @@ import { DocumentosOrigenController } from './documentos-origen.controller.js';
 import { InventarioLedger } from '../../almacen/shared/inventario-ledger.js';
 import { DocumentosOrigenHandler } from './documentos-origen.handler.js';
 
+/** Los descuentos al contratista corren en SQL: los prueba `test/deducibles-contratista.e2e-spec.ts`. */
+vi.mock('../../valorizaciones/shared/deductivo-de-origen.js', () => ({
+  anularDeductivoDeOrden: vi.fn(),
+  contratoParaOrden: vi.fn(),
+  descuentoDeOrden: vi.fn().mockResolvedValue(null),
+  leerOrdenGasto: vi.fn(),
+  sincronizarDeductivoDeOrden: vi.fn(),
+}));
+
 describe('documentos-origen', () => {
   let controller: DocumentosOrigenController;
   const all = vi.fn();
@@ -56,6 +65,9 @@ describe('documentos-origen', () => {
     hora_creacion: '10:30',
     cotizacion: 'COT-001',
     id_requerimiento: null,
+    id_ppto_paquete: null,
+    porcentaje_deducible: null,
+    id_contrato_deducible: null,
   };
 
   const listResponse = {
@@ -66,6 +78,8 @@ describe('documentos-origen', () => {
     nombre_anexo: null,
     numero_requerimiento: null,
     estado_recepcion: 'SIN_BIENES',
+    nombre_paquete: null,
+    descuento: null,
     detalles: [],
   };
   const itemResponse = {
@@ -73,6 +87,8 @@ describe('documentos-origen', () => {
     nombre_centro_costo: 'CENTRO X',
     nombre_categoria: 'MATERIALES',
     nombre_fase: 'OBRA GRUESA',
+    nombre_paquete: null,
+    descuento: null,
     nombre_anexo: 'ACME S.A.C.',
     numero_requerimiento: null,
     estado_recepcion: 'SIN_BIENES',
